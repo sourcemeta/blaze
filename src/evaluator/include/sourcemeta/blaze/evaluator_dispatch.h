@@ -14,6 +14,7 @@
 #include <sourcemeta/core/uritemplate.h>
 
 #include <cassert> // assert
+#include <unordered_set>
 
 // TODO(C++23): Replace SOURCEMETA_ASSUME with [[assume]] when available
 // across all compilers (Clang 19, GCC 13)
@@ -2929,9 +2930,25 @@ INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
   result = true;
 
   if (!context.evaluator->is_evaluated(&target, context.frame)) {
-    for (std::size_t index = 0; index < target.array_size(); index++) {
+    constexpr std::size_t INITIAL_LINEAR_LOOKUPS{4};
+    constexpr std::size_t MINIMUM_INDEXED_BATCH{32};
+    const auto item_count{target.array_size()};
+    const auto &marks{context.evaluator->evaluated};
+    std::unordered_set<const JSON *> visible_marks;
+    for (std::size_t index = 0; index < item_count; index++) {
+      if (visible_marks.empty() && index >= INITIAL_LINEAR_LOOKUPS &&
+          item_count - index >= MINIMUM_INDEXED_BATCH &&
+          marks.size() - context.frame >= MINIMUM_INDEXED_BATCH) {
+        visible_marks.reserve(marks.size() - context.frame);
+        for (auto mark = context.frame; mark < marks.size(); mark++) {
+          visible_marks.insert(marks[mark]);
+        }
+      }
+
       const auto &new_instance{target.at(index)};
-      if (context.evaluator->is_evaluated(&new_instance, context.frame)) {
+      if (visible_marks.empty()
+              ? context.evaluator->is_evaluated(&new_instance, context.frame)
+              : visible_marks.contains(&new_instance)) {
         continue;
       }
 
