@@ -13,8 +13,9 @@
 #include <sourcemeta/core/time.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <cassert>       // assert
-#include <unordered_set> // std::unordered_set
+#include <algorithm> // std::find
+#include <cassert>   // assert
+#include <vector>    // std::vector
 
 // TODO(C++23): Replace SOURCEMETA_ASSUME with [[assume]] when available
 // across all compilers (Clang 19, GCC 13)
@@ -2923,6 +2924,36 @@ INSTRUCTION_HANDLER(LoopItemsFrom) {
   EVALUATE_END(LoopItemsFrom);
 }
 
+struct UnevaluatedItemsScratch {
+  UnevaluatedItemsScratch() = default;
+  UnevaluatedItemsScratch(const UnevaluatedItemsScratch &) = delete;
+  UnevaluatedItemsScratch(UnevaluatedItemsScratch &&) = delete;
+  auto operator=(const UnevaluatedItemsScratch &)
+      -> UnevaluatedItemsScratch & = delete;
+  auto operator=(UnevaluatedItemsScratch &&)
+      -> UnevaluatedItemsScratch & = delete;
+
+  ~UnevaluatedItemsScratch() {
+    if (this->spare != nullptr &&
+        this->marks.capacity() > this->spare->capacity()) {
+      this->marks.clear();
+      this->marks.swap(*this->spare);
+    }
+  }
+
+  auto acquire(const std::size_t count) -> void {
+    static thread_local std::vector<const JSON *> spare_marks;
+    this->spare = &spare_marks;
+    this->marks.swap(spare_marks);
+    this->marks.reserve(count);
+  }
+
+  std::vector<const JSON *> marks;
+
+private:
+  std::vector<const JSON *> *spare{nullptr};
+};
+
 INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
   EVALUATE_BEGIN_NON_STRING(LoopItemsUnevaluated, target.is_array());
   // The subschema may compile to no children, in which case every item
@@ -2934,21 +2965,25 @@ INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
     constexpr std::size_t MINIMUM_INDEXED_BATCH{32};
     const auto item_count{target.array_size()};
     const auto &marks{context.evaluator->evaluated};
-    std::unordered_set<const JSON *> visible_marks;
+    UnevaluatedItemsScratch scratch;
+    auto &visible_marks{scratch.marks};
     for (std::size_t index = 0; index < item_count; index++) {
       if (visible_marks.empty() && index >= INITIAL_LINEAR_LOOKUPS &&
           item_count - index >= MINIMUM_INDEXED_BATCH &&
           marks.size() - context.frame >= MINIMUM_INDEXED_BATCH) {
-        visible_marks.reserve(marks.size() - context.frame);
+        scratch.acquire(marks.size() - context.frame);
         for (auto mark = context.frame; mark < marks.size(); mark++) {
-          visible_marks.insert(marks[mark]);
+          visible_marks.push_back(marks[mark]);
         }
       }
 
       const auto &new_instance{target.at(index)};
-      if (visible_marks.empty()
+      const auto already_evaluated{
+          visible_marks.empty()
               ? context.evaluator->is_evaluated(&new_instance, context.frame)
-              : visible_marks.contains(&new_instance)) {
+              : std::find(visible_marks.cbegin(), visible_marks.cend(),
+                          &new_instance) != visible_marks.cend()};
+      if (already_evaluated) {
         continue;
       }
 
