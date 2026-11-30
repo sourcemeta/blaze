@@ -13,8 +13,8 @@
 #include <sourcemeta/core/time.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <cassert> // assert
-#include <unordered_set>
+#include <cassert>       // assert
+#include <unordered_set> // std::unordered_set
 
 // TODO(C++23): Replace SOURCEMETA_ASSUME with [[assume]] when available
 // across all compilers (Clang 19, GCC 13)
