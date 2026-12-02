@@ -268,9 +268,12 @@ auto stated_id(const sourcemeta::core::JSON &test) -> std::string_view {
 
 // Compiling takes such a name as one the document answers to in addition to
 // whatever it declares, where canonicalisation takes it as standing in for a
-// declaration that is not there. Framing settles which of the two the document
-// got, whichever spelling of an identifier its dialect uses, and a name that
-// never applied is withheld from everything downstream
+// declaration that is not there. Which of the two the document got turns on
+// whether it declares a name of its own, so framing it with no name offered
+// settles the question: anything left as its base is a name it declared,
+// whichever spelling of an identifier its dialect uses. Asking it this way
+// round compares nothing against the name the fixture wrote, which framing
+// would hand back canonicalised rather than as it was spelled
 auto stated_id_as_given(const sourcemeta::core::JSON &test,
                         const std::string_view default_dialect)
     -> std::string_view {
@@ -280,17 +283,13 @@ auto stated_id_as_given(const sourcemeta::core::JSON &test,
   }
 
   const sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::Locations,
-      test.at("schema"),
-      sourcemeta::core::schema_walker,
-      canonicalizer_test_resolver,
-      default_dialect,
-      name,
-      sourcemeta::core::SchemaFrame::IdentifierMode::Fallback};
+      sourcemeta::core::SchemaFrame::Mode::Locations, test.at("schema"),
+      sourcemeta::core::schema_walker, canonicalizer_test_resolver,
+      default_dialect};
   const auto root{frame.root_location()};
-  return root.has_value() && root.value().get().base == name
-             ? name
-             : std::string_view{};
+  return root.has_value() && !root.value().get().base.empty()
+             ? std::string_view{}
+             : name;
 }
 
 auto canonicalize_schema(const sourcemeta::core::JSON &schema,
