@@ -101,12 +101,6 @@ auto names_dialect(const sourcemeta::core::JSON &schema) -> bool {
   return schema.is_object() && schema.defines("$schema");
 }
 
-// Whether the document says for itself what it is called, in either of the
-// two spellings the dialects of the suite use
-auto names_an_identifier(const sourcemeta::core::JSON &schema) -> bool {
-  return schema.is_object() && (schema.defines("$id") || schema.defines("id"));
-}
-
 // Which keywords put what they hold to the instance in hand every time,
 // without the instance moving on to a part of itself
 auto applies_in_place_always(const sourcemeta::core::SchemaKeywordType type)
@@ -274,13 +268,29 @@ auto stated_id(const sourcemeta::core::JSON &test) -> std::string_view {
 
 // Compiling takes such a name as one the document answers to in addition to
 // whatever it declares, where canonicalisation takes it as standing in for a
-// declaration that is not there. Putting an instance to the document as it
-// came in has to ask what canonicalisation asked, so the name is withheld
-// from a document that already says what it is called
-auto stated_id_as_given(const sourcemeta::core::JSON &test)
+// declaration that is not there. Framing settles which of the two the document
+// got, whichever spelling of an identifier its dialect uses, and a name that
+// never applied is withheld from everything downstream
+auto stated_id_as_given(const sourcemeta::core::JSON &test,
+                        const std::string_view default_dialect)
     -> std::string_view {
-  return names_an_identifier(test.at("schema")) ? std::string_view{}
-                                                : stated_id(test);
+  const auto name{stated_id(test)};
+  if (name.empty()) {
+    return name;
+  }
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::Locations,
+      test.at("schema"),
+      sourcemeta::core::schema_walker,
+      canonicalizer_test_resolver,
+      default_dialect,
+      name,
+      sourcemeta::core::SchemaFrame::IdentifierMode::Fallback};
+  const auto root{frame.root_location()};
+  return root.has_value() && root.value().get().base == name
+             ? name
+             : std::string_view{};
 }
 
 auto canonicalize_schema(const sourcemeta::core::JSON &schema,
@@ -469,12 +479,12 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
     if (!refused &&
         !never_reaches_a_verdict(test.at("schema"), default_dialect)) {
       check_instances(test, "schema", test.at("schema"), default_dialect,
-                      stated_id_as_given(test), disagreements);
+                      stated_id_as_given(test, default_dialect), disagreements);
     }
 
     if (!never_reaches_a_verdict(document, default_dialect)) {
-      check_instances(test, "expected", document, default_dialect, "",
-                      disagreements);
+      check_instances(test, "expected", document, default_dialect,
+                      stated_id_as_given(test, default_dialect), disagreements);
     }
     EXPECT_EQ(disagreements, sourcemeta::core::JSON::make_array());
   }
@@ -504,11 +514,12 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
 
   // A canonical form that is not a fixpoint would mean the same schema has
   // more than one canonical spelling, down to the order the result comes in.
-  // The name a caller offers is left out of the second pass, as the canonical
-  // form declares no identifier for such a name to stand in for, and offering
-  // it again would claim that the result is the document the name belongs to
-  expect_equal_with_ordering(canonicalize_schema(document, default_dialect),
-                             document);
+  // The second pass is told the name the first pass was told it stood for, as
+  // a name the document overrode never applied to either
+  expect_equal_with_ordering(
+      canonicalize_schema(document, default_dialect,
+                          stated_id_as_given(test, default_dialect)),
+      document);
 }
 
 auto register_tests(const std::filesystem::path &directory) -> std::size_t {

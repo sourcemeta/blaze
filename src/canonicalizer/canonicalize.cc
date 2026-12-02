@@ -759,17 +759,26 @@ auto survey_nodes_and_links(
   // vocabulary adds, none of which takes part in whether an instance is
   // valid
   bool unsupported{false};
-  frame.for_each_subschema(
-      [&profile,
-       &unsupported](const core::SchemaFrame::Location &location) -> void {
-        const auto *current{
-            profile_for(location.base_dialect, location.dialect)};
-        if (current == nullptr || (profile != nullptr && profile != current)) {
-          unsupported = true;
-        } else {
-          profile = current;
-        }
-      });
+  frame.for_each_subschema([&profile, &unsupported, &schema](
+                               const core::SchemaFrame::Location &location)
+                               -> void {
+    const auto *current{profile_for(location.base_dialect, location.dialect)};
+    if (current == nullptr || (profile != nullptr && profile != current)) {
+      unsupported = true;
+    } else {
+      profile = current;
+    }
+
+    // A subschema cannot be moved out of a scope that still sets a base
+    // URI, and an identifier still standing means the pass before this
+    // one declined to erase any of them: it also declined to settle what
+    // the references name, which it alone is told the name for
+    const auto &body{core::get(schema, location.pointer)};
+    if (body.is_object() &&
+        body.defines(core::schema_identifier_keyword(location.base_dialect))) {
+      unsupported = true;
+    }
+  });
 
   if (unsupported || profile == nullptr || names_itself(frame, schema)) {
     return false;

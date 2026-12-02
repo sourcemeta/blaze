@@ -572,9 +572,10 @@ auto handle_oneof(const sourcemeta::core::JSON &schema,
          .symbol = symbol(frame, branch_location.value().get())});
   }
 
-  // A document can arrive with a choice of one branch that nothing merges
-  // into what holds it, where what the branch names is reached from elsewhere
-  // too. A choice of one is what that branch leads to
+  // A `oneOf` of one branch asks for exactly what that branch asks for, so it
+  // leads to that branch rather than standing for a union of one. Such a
+  // `oneOf` survives canonicalisation where what the branch names is reached
+  // from elsewhere too, and in any dialect the graph form does not cover
   if (branches.size() == 1) {
     return CodegenIRReference{
         {.pointer = sourcemeta::core::to_pointer(location.pointer),
