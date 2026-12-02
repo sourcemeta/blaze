@@ -258,12 +258,48 @@ auto expect_equal_with_ordering(const sourcemeta::core::JSON &actual,
   EXPECT_EQ(prettify(actual), prettify(expected));
 }
 
+// The name a fixture says the caller offers alongside the document, which
+// stands in for the one the document declares and does nothing where the
+// document declares one of its own
+auto stated_id(const sourcemeta::core::JSON &test) -> std::string_view {
+  const auto *identifier{test.try_at("defaultId")};
+  return identifier == nullptr ? std::string_view{} : identifier->to_string();
+}
+
+// Compiling takes such a name as one the document answers to in addition to
+// whatever it declares, where canonicalisation takes it as standing in for a
+// declaration that is not there. Which of the two the document got turns on
+// whether it declares a name of its own, so framing it with no name offered
+// settles the question: anything left as its base is a name it declared,
+// whichever spelling of an identifier its dialect uses. Asking it this way
+// round compares nothing against the name the fixture wrote, which framing
+// would hand back canonicalised rather than as it was spelled
+auto stated_id_as_given(const sourcemeta::core::JSON &test,
+                        const std::string_view default_dialect)
+    -> std::string_view {
+  const auto name{stated_id(test)};
+  if (name.empty()) {
+    return name;
+  }
+
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::Locations, test.at("schema"),
+      sourcemeta::core::schema_walker, canonicalizer_test_resolver,
+      default_dialect};
+  const auto root{frame.root_location()};
+  return root.has_value() && !root.value().get().base.empty()
+             ? std::string_view{}
+             : name;
+}
+
 auto canonicalize_schema(const sourcemeta::core::JSON &schema,
-                         const std::string_view default_dialect)
+                         const std::string_view default_dialect,
+                         const std::string_view default_id = "")
     -> sourcemeta::core::JSON {
   auto document{schema};
   sourcemeta::blaze::canonicalize(document, sourcemeta::core::schema_walker,
-                                  canonicalizer_test_resolver, default_dialect);
+                                  canonicalizer_test_resolver, default_dialect,
+                                  default_id);
   return document;
 }
 
@@ -276,11 +312,12 @@ auto check_instances(const sourcemeta::core::JSON &test,
                      const std::string_view side,
                      const sourcemeta::core::JSON &schema,
                      const std::string_view default_dialect,
+                     const std::string_view default_id,
                      sourcemeta::core::JSON &disagreements) -> void {
   const auto compiled{sourcemeta::blaze::compile(
       schema, sourcemeta::core::schema_walker, canonicalizer_test_resolver,
       sourcemeta::blaze::default_schema_compiler,
-      sourcemeta::blaze::Mode::FastValidation, default_dialect)};
+      sourcemeta::blaze::Mode::FastValidation, default_dialect, default_id)};
 
   sourcemeta::blaze::Evaluator evaluator;
   for (const auto &instance : test.at("examples").as_array()) {
@@ -311,14 +348,22 @@ auto check_shape(const sourcemeta::core::JSON &test, const std::string &dialect)
     -> void {
   EXPECT_TRUE(test.is_object());
 
+  // A fixture whose document is read under a name the caller offers says so,
+  // as nothing in the document can state one
+  const auto named{test.defines("defaultId")};
+  if (named) {
+    EXPECT_TRUE(test.at("defaultId").is_string());
+  }
+
   // A fixture whose input is a document the dialect itself refuses says so,
-  // and that is the only thing it may say beyond the four the rest carry
+  // and the two above are the only other things it may say beyond the four
+  // the rest carry
   const auto refused{test.defines("invalidSchema")};
   if (refused) {
     EXPECT_EQ(test.at("invalidSchema"), sourcemeta::core::JSON{true});
-    EXPECT_EQ(test.size(), 5);
+    EXPECT_EQ(test.size(), named ? 6 : 5);
   } else {
-    EXPECT_EQ(test.size(), 4);
+    EXPECT_EQ(test.size(), named ? 5 : 4);
   }
   EXPECT_TRUE(test.defines("schema"));
   EXPECT_TRUE(test.defines("expected"));
@@ -412,7 +457,8 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
                                  ? implied_dialect(dialect)
                                  : std::string_view{}};
   const auto refused{test.defines("invalidSchema")};
-  const auto document{canonicalize_schema(test.at("schema"), default_dialect)};
+  const auto document{
+      canonicalize_schema(test.at("schema"), default_dialect, stated_id(test))};
 
   // The instances have their say before any expectation about the shape of the
   // result. An `expected` that turns out wrong would otherwise abort the test
@@ -432,12 +478,12 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
     if (!refused &&
         !never_reaches_a_verdict(test.at("schema"), default_dialect)) {
       check_instances(test, "schema", test.at("schema"), default_dialect,
-                      disagreements);
+                      stated_id_as_given(test, default_dialect), disagreements);
     }
 
     if (!never_reaches_a_verdict(document, default_dialect)) {
       check_instances(test, "expected", document, default_dialect,
-                      disagreements);
+                      stated_id_as_given(test, default_dialect), disagreements);
     }
     EXPECT_EQ(disagreements, sourcemeta::core::JSON::make_array());
   }
@@ -466,9 +512,13 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
   EXPECT_TRUE(evaluator.validate(compiled_metaschema(dialect), document));
 
   // A canonical form that is not a fixpoint would mean the same schema has
-  // more than one canonical spelling, down to the order the result comes in
-  expect_equal_with_ordering(canonicalize_schema(document, default_dialect),
-                             document);
+  // more than one canonical spelling, down to the order the result comes in.
+  // The second pass is told the name the first pass was told it stood for, as
+  // a name the document overrode never applied to either
+  expect_equal_with_ordering(
+      canonicalize_schema(document, default_dialect,
+                          stated_id_as_given(test, default_dialect)),
+      document);
 }
 
 auto register_tests(const std::filesystem::path &directory) -> std::size_t {

@@ -21,6 +21,18 @@ static auto canonicalizer_test_resolver(std::string_view identifier)
         "https://sourcemeta.com/2020-12-custom-vocabulary-optional": false
       }
     })JSON");
+  } else if (identifier == "https://sourcemeta.com/json-schema.org/"
+                           "draft-06/2020-12-vocabularies") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$id": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+        "https://json-schema.org/draft/2020-12/vocab/validation": true,
+        "https://json-schema.org/draft/2020-12/vocab/meta-data": true
+      }
+    })JSON");
   } else if (identifier == "https://example.com") {
     return sourcemeta::core::parse_json(R"JSON({
       "$id": "https://example.com",

@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "$id": "https://example.com/a",
+    "type": "object",
+    "properties": {
+      "other": { "$ref": "https://example.com/external" }
+    }
+  },
+  "defaultId": "https://example.com/external",
+  "expected": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": { "other": { "$ref": "#/definitions/2" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": true,
+      "2": { "$ref": "https://example.com/external" }
+    }
+  },
+  "examples": [
+    {},
+    { "other": "x" },
+    { "z": 1 }
+  ],
+  "counterExamples": [
+    null,
+    true,
+    false,
+    0,
+    1,
+    1.5,
+    "",
+    "x",
+    [],
+    [ 1 ],
+    { "other": 1 },
+    { "other": null }
+  ]
+}

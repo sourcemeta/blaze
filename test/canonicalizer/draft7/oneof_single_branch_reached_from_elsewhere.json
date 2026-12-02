@@ -1,0 +1,52 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "x": { "oneOf": [ { "type": "string", "minLength": 1 } ] },
+      "y": { "$ref": "#/properties/x/oneOf/0" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "x": { "$ref": "#/definitions/2" },
+          "y": { "$ref": "#/definitions/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": true,
+      "2": { "type": "string", "minLength": 1 }
+    }
+  },
+  "examples": [
+    {},
+    { "x": "a" },
+    { "y": "b" },
+    { "x": "a", "y": "b" },
+    { "z": 1 }
+  ],
+  "counterExamples": [
+    null,
+    true,
+    false,
+    0,
+    1,
+    1.5,
+    "",
+    "x",
+    [],
+    [ 1 ],
+    { "x": "" },
+    { "y": "" },
+    { "x": 1 },
+    { "y": 1 }
+  ]
+}
