@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "$schema": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
+    "$ref": "#/$defs/text",
+    "title": "Text",
+    "$defs": { "text": { "type": "string" } }
+  },
+  "expected": {
+    "$schema": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
+    "$defs": {
+      "text": { "type": "string", "minLength": 0 }
+    },
+    "allOf": [ { "$ref": "#/$defs/text", "title": "Text" } ]
+  },
+  "examples": [ "", "text" ],
+  "counterExamples": [ 1, null, true, [], {} ]
+}

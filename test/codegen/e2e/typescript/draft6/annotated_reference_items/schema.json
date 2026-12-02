@@ -1,0 +1,9 @@
+{
+  "$schema": "http://json-schema.org/draft-06/schema#",
+  "type": "array",
+  "items": {
+    "$ref": "#/definitions/item",
+    "title": "Item"
+  },
+  "definitions": { "item": { "type": "string" } }
+}

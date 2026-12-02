@@ -529,6 +529,45 @@ TEST(draft6_graph_form_generates) {
   EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
 }
 
+TEST(draft6_graph_form_negation_of_a_derived_impossible_entry_generates) {
+  const sourcemeta::core::JSON derived{sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "not": {
+      "$schema": "http://json-schema.org/draft-06/schema#",
+      "$id": "https://example.com/child",
+      "type": "integer",
+      "enum": [ "x" ]
+    }
+  })JSON")};
+
+  const sourcemeta::core::JSON spelled{sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "not": false
+  })JSON")};
+
+  // An entry asking for an integer among strings is one nothing satisfies, and
+  // the form says so by negating the schema every instance satisfies, as it
+  // does where a document spells such an entry `false`. Negating either is the
+  // schema every instance satisfies, so the two documents generate alike
+  const auto derived_result{sourcemeta::blaze::compile(
+      derived, sourcemeta::core::schema_walker,
+      sourcemeta::core::schema_resolver, sourcemeta::blaze::default_compiler)};
+
+  std::ostringstream derived_output;
+  sourcemeta::blaze::generate<sourcemeta::blaze::TypeScript>(derived_output,
+                                                             derived_result);
+
+  const auto spelled_result{sourcemeta::blaze::compile(
+      spelled, sourcemeta::core::schema_walker,
+      sourcemeta::core::schema_resolver, sourcemeta::blaze::default_compiler)};
+
+  std::ostringstream spelled_output;
+  sourcemeta::blaze::generate<sourcemeta::blaze::TypeScript>(spelled_output,
+                                                             spelled_result);
+
+  EXPECT_EQ(derived_output.str(), spelled_output.str());
+}
+
 TEST(draft6_graph_form_negation_of_everything_is_impossible) {
   const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-06/schema#",
@@ -979,4 +1018,62 @@ TEST(nested_form_root_contained_by_itself_generates) {
   EXPECT_IR_ANY(result, ir_index_of(result, "/items"), "/items");
   EXPECT_IR_ARRAY(result, ir_index_of(result, ""), "", "/items");
   EXPECT_IR_NOTHING(result, "/contains");
+}
+
+TEST(oneof_single_branch_reached_from_elsewhere_generates) {
+  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": {
+      "x": { "oneOf": [ { "type": "string", "minLength": 1 } ] },
+      "y": { "$ref": "#/properties/x/oneOf/0" }
+    }
+  })JSON")};
+
+  // What is reached from elsewhere keeps the choice that names it where it is,
+  // so a dialect the graph form does not cover hands the generator a choice of
+  // one branch. A choice of one is what that branch leads to
+  const auto result{sourcemeta::blaze::compile(
+      schema, sourcemeta::core::schema_walker,
+      sourcemeta::core::schema_resolver, sourcemeta::blaze::default_compiler)};
+
+  using namespace sourcemeta::blaze;
+
+  EXPECT_IR_SCALAR(result, ir_index_of(result, "/properties/x/oneOf/0"), String,
+                   "/properties/x/oneOf/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/properties/x"),
+                      "/properties/x", "/properties/x/oneOf/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/properties/y"),
+                      "/properties/y", "/properties/x/oneOf/0");
+}
+
+TEST(nested_form_root_referencing_a_deep_subschema_generates) {
+  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/container/properties/value" } ],
+    "$defs": {
+      "container": {
+        "type": "object",
+        "properties": { "value": { "type": "string" } }
+      }
+    }
+  })JSON")};
+
+  // A dialect the graph form does not cover can be written with a wrapper
+  // around a lone reference by hand, so the keywords a document holds do not
+  // say which form it is in. What a reference names in such a document sits
+  // wherever the document put it rather than beside the entries of a graph,
+  // and the type it stands for is declared all the same
+  const auto result{sourcemeta::blaze::compile(
+      schema, sourcemeta::core::schema_walker,
+      sourcemeta::core::schema_resolver, sourcemeta::blaze::default_compiler)};
+
+  using namespace sourcemeta::blaze;
+
+  EXPECT_IR_SCALAR(result,
+                   ir_index_of(result, "/$defs/container/properties/value"),
+                   String, "/$defs/container/properties/value");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
+                      "/$defs/container/properties/value");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
 }

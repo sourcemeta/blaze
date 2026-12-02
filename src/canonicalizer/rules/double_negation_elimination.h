@@ -13,6 +13,7 @@ public:
             const sourcemeta::core::SchemaWalker &,
             const sourcemeta::core::SchemaResolver &) const -> bool override {
     static const sourcemeta::core::JSON::String KEYWORD{"not"};
+    static const sourcemeta::core::JSON::String DIALECT{"$schema"};
     ONLY_CONTINUE_IF(
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR,
@@ -23,8 +24,18 @@ public:
         schema.is_object());
 
     const auto *outer_not{schema.try_at(KEYWORD)};
-    ONLY_CONTINUE_IF(outer_not && outer_not->is_object() &&
-                     outer_not->size() == 1);
+    ONLY_CONTINUE_IF(outer_not && outer_not->is_object());
+
+    // Where canonicalisation arrives at the schema no instance satisfies, it
+    // writes the negation of the schema every instance satisfies in place of
+    // what the subschema said, keeping the dialect that subschema named. A
+    // dialect the operand already reads in says nothing about an instance, so
+    // a negation is still the only thing the operand asserts
+    const auto *operand_dialect{outer_not->try_at(DIALECT)};
+    ONLY_CONTINUE_IF(outer_not->size() == 1 ||
+                     (outer_not->size() == 2 && operand_dialect != nullptr &&
+                      operand_dialect->is_string() &&
+                      operand_dialect->to_string() == location.dialect));
     const auto *inner_not{outer_not->try_at(KEYWORD)};
     ONLY_CONTINUE_IF(inner_not &&
                      !(inner_not->is_boolean() && !inner_not->to_boolean()));
