@@ -5433,6 +5433,62 @@ TEST(top_level_description_4) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(top_level_rules_skip_embedded_resources) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/pet",
+    "title": "Pet",
+    "description": "A pet in the store",
+    "examples": [ { "name": "Rex" } ],
+    "type": "object",
+    "properties": {
+      "name": { "$ref": "name" }
+    },
+    "$defs": {
+      "name": {
+        "$id": "name",
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_TRUE(result.first);
+  EXPECT_EQ(result.second, 100);
+  EXPECT_EQ(traces.size(), 0);
+}
+
+TEST(top_level_rules_skip_bundled_resources) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/order",
+    "title": "Order",
+    "description": "An order in the store",
+    "examples": [ { "pet": { "name": "Rex" } } ],
+    "type": "object",
+    "properties": {
+      "pet": { "$ref": "https://example.com/pet" }
+    },
+    "$defs": {
+      "https://example.com/pet": {
+        "$id": "https://example.com/pet",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" }
+        }
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_TRUE(result.first);
+  EXPECT_EQ(result.second, 100);
+  EXPECT_EQ(traces.size(), 0);
+}
+
 TEST(title_description_equal_1) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",

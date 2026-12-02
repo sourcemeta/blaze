@@ -63,7 +63,7 @@
                             rule_outcome, rule_fixable);                       \
       });
 
-TEST(top_level_rules_on_every_embedded_root) {
+TEST(top_level_rules_stay_quiet_on_every_embedded_root) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "openapi": "3.1.1",
     "info": { "title": "Example", "version": "1.0.0" },
@@ -91,54 +91,53 @@ TEST(top_level_rules_on_every_embedded_root) {
 
   LINT_EMBEDDED_WITHOUT_FIX(document, paths, result, traces);
 
+  EXPECT_TRUE(result.first);
+  EXPECT_EQ(result.second, 100);
+  EXPECT_EQ(traces.size(), 0);
+}
+
+TEST(structural_findings_remain_on_embedded_roots) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "openapi": "3.1.1",
+    "info": { "title": "Example", "version": "1.0.0" },
+    "components": {
+      "schemas": {
+        "Pet": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string" }
+          }
+        },
+        "Order": {
+          "type": "object",
+          "required": [ "id" ]
+        }
+      }
+    }
+  })JSON");
+
+  const sourcemeta::core::Pointer pet{"components", "schemas", "Pet"};
+  const sourcemeta::core::Pointer order{"components", "schemas", "Order"};
+  const sourcemeta::core::SchemaFrame::Paths paths{
+      sourcemeta::core::to_weak_pointer(pet),
+      sourcemeta::core::to_weak_pointer(order)};
+
+  LINT_EMBEDDED_WITHOUT_FIX(document, paths, result, traces);
+
   EXPECT_FALSE(result.first);
-  EXPECT_EQ(result.second, 50);
-  EXPECT_EQ(traces.size(), 6);
+  EXPECT_EQ(result.second, 67);
+  EXPECT_EQ(traces.size(), 1);
 
-  EXPECT_LINT_TRACE(traces, 0, "/components/schemas/Order", "top_level_title",
-                    "Set a concise non-empty title at the top level of the "
-                    "schema to explain what the definition is about",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 0);
+  EXPECT_LINT_TRACE(traces, 0, "/components/schemas/Order",
+                    "required_properties_in_properties",
+                    "Every property listed in the `required` keyword must be "
+                    "explicitly defined using the `properties` keyword",
+                    true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/required/0");
   EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
-
-  EXPECT_LINT_TRACE(traces, 1, "/components/schemas/Order",
-                    "top_level_description",
-                    "Set a non-empty description at the top level of the "
-                    "schema to explain what the definition is about in detail",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(1)).locations.size(), 0);
-  EXPECT_FALSE(std::get<3>(traces.at(1)).description.has_value());
-
-  EXPECT_LINT_TRACE(traces, 2, "/components/schemas/Order",
-                    "top_level_examples",
-                    "Set a non-empty examples array at the top level of the "
-                    "schema to illustrate the expected data",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(2)).locations.size(), 0);
-  EXPECT_FALSE(std::get<3>(traces.at(2)).description.has_value());
-
-  EXPECT_LINT_TRACE(traces, 3, "/components/schemas/Pet", "top_level_title",
-                    "Set a concise non-empty title at the top level of the "
-                    "schema to explain what the definition is about",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(3)).locations.size(), 0);
-  EXPECT_FALSE(std::get<3>(traces.at(3)).description.has_value());
-
-  EXPECT_LINT_TRACE(traces, 4, "/components/schemas/Pet",
-                    "top_level_description",
-                    "Set a non-empty description at the top level of the "
-                    "schema to explain what the definition is about in detail",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(4)).locations.size(), 0);
-  EXPECT_FALSE(std::get<3>(traces.at(4)).description.has_value());
-
-  EXPECT_LINT_TRACE(traces, 5, "/components/schemas/Pet", "top_level_examples",
-                    "Set a non-empty examples array at the top level of the "
-                    "schema to illustrate the expected data",
-                    false);
-  EXPECT_EQ(std::get<3>(traces.at(5)).locations.size(), 0);
-  EXPECT_FALSE(std::get<3>(traces.at(5)).description.has_value());
 }
 
 TEST(orphan_definitions_in_embedded_schema) {
@@ -556,9 +555,6 @@ TEST(clean_description_has_no_findings) {
           "name": "limit",
           "in": "query",
           "schema": {
-            "title": "Limit",
-            "description": "How many items to return",
-            "examples": [ 10 ],
             "type": "integer",
             "minimum": 1
           }
