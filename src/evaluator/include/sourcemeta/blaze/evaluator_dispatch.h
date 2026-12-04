@@ -400,6 +400,16 @@ inline auto integer_within_bounds(const JSON &target,
   return false;
 }
 
+inline auto regex_matches(const ValueRegex &regex, const JSON::String &value)
+    -> bool {
+  const auto result{matches(regex.first, value)};
+  if (result == sourcemeta::core::RegexMatchResult::Exhausted) [[unlikely]] {
+    throw EvaluationRegexExhaustedError{regex.second};
+  }
+
+  return result == sourcemeta::core::RegexMatchResult::Match;
+}
+
 template <typename T>
 inline auto assume_value(const Value &variant) noexcept -> const T & {
   const auto *pointer{std::get_if<T>(&variant)};
@@ -798,7 +808,7 @@ INSTRUCTION_HANDLER(AssertionTypeObjectUpper) {
 INSTRUCTION_HANDLER(AssertionRegex) {
   EVALUATE_BEGIN_IF_STRING(AssertionRegex);
   const auto &value{assume_value<ValueRegex>(instruction.value)};
-  result = matches(value.first, target);
+  result = regex_matches(value, target);
   EVALUATE_END(AssertionRegex);
 }
 
@@ -2078,7 +2088,7 @@ INSTRUCTION_HANDLER(LoopPropertiesUnevaluatedExcept) {
 
       if (std::ranges::any_of(filter_regexes,
                               [&entry](const auto &pattern) -> bool {
-                                return matches(pattern.first, entry.first);
+                                return regex_matches(pattern, entry.first);
                               })) {
         continue;
       }
@@ -2454,7 +2464,7 @@ INSTRUCTION_HANDLER(LoopPropertiesRegex) {
   const auto &value{assume_value<ValueRegex>(instruction.value)};
   result = true;
   for (const auto &entry : target.as_object()) {
-    if (!matches(value.first, entry.first)) {
+    if (!regex_matches(value, entry.first)) {
       continue;
     }
 
@@ -2487,7 +2497,7 @@ INSTRUCTION_HANDLER(LoopPropertiesRegexClosed) {
   result = true;
   const auto &value{assume_value<ValueRegex>(instruction.value)};
   for (const auto &entry : target.as_object()) {
-    if (!matches(value.first, entry.first)) [[unlikely]] {
+    if (!regex_matches(value, entry.first)) [[unlikely]] {
       result = false;
       break;
     }
@@ -2578,7 +2588,7 @@ INSTRUCTION_HANDLER(LoopPropertiesExcept) {
 
     if (std::ranges::any_of(filter_regexes,
                             [&entry](const auto &pattern) -> bool {
-                              return matches(pattern.first, entry.first);
+                              return regex_matches(pattern, entry.first);
                             })) {
       continue;
     }

@@ -828,7 +828,10 @@ inline auto evaluate_value_function(const JSONPath::FilterFunctionCall &call,
 
 // RFC 9535 Sections 2.4.6 and 2.4.7: the match function considers the whole
 // input while the search function considers any substring, and any argument
-// mismatch yields a false outcome rather than an error
+// mismatch yields a false outcome rather than an error. RFC 9535 Section 2.1
+// leaves failure from resource depletion outside the result model, so an
+// expression and a subject that together exhaust the engine have no outcome
+// these functions can report and yield a false one too
 inline auto evaluate_logical_function(const JSONPath::FilterFunctionCall &call,
                                       const JSON &candidate, const JSON &root)
     -> bool {
@@ -842,7 +845,8 @@ inline auto evaluate_logical_function(const JSONPath::FilterFunctionCall &call,
   if (std::holds_alternative<JSON>(call.arguments.back().value) &&
       std::get<JSON>(call.arguments.back().value).is_string()) {
     return call.compiled.has_value() &&
-           matches(call.compiled.value(), subject->to_string());
+           matches(call.compiled.value(), subject->to_string()) ==
+               RegexMatchResult::Match;
   }
 
   std::optional<JSON> pattern_storage;
@@ -858,7 +862,8 @@ inline auto evaluate_logical_function(const JSONPath::FilterFunctionCall &call,
                    ? RegexDialect::IRegexp
                    : RegexDialect::IRegexpSearch)};
   return compiled.has_value() &&
-         matches(compiled.value(), subject->to_string());
+         matches(compiled.value(), subject->to_string()) ==
+             RegexMatchResult::Match;
 }
 
 // RFC 9535 Section 2.3.5.2.2: equality is deep JSON equality where numbers

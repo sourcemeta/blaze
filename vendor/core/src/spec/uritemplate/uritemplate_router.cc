@@ -436,7 +436,7 @@ auto URITemplateRouter::add(const std::string_view uri_template,
   static const Regex OPERATION_ID_REGEX =
       to_regex("^[a-zA-Z][a-zA-Z0-9_-]{0,63}$").value();
 
-  if (!matches(OPERATION_ID_REGEX, operation_id)) {
+  if (matches(OPERATION_ID_REGEX, operation_id) != RegexMatchResult::Match) {
     throw URITemplateRouterInvalidOperationIdError{operation_id};
   }
 

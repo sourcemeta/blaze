@@ -362,7 +362,7 @@ auto oauth_default_response_mode(const std::string_view response_type)
   auto has_id_token{false};
   auto has_none{false};
   std::size_t position{0};
-  while (true) {
+  while (position != std::string_view::npos) {
     const auto space{response_type.find(' ', position)};
     const auto value{space == std::string_view::npos
                          ? response_type.substr(position)
@@ -379,11 +379,9 @@ auto oauth_default_response_mode(const std::string_view response_type)
       return std::nullopt;
     }
 
-    if (space == std::string_view::npos) {
-      break;
-    }
-
-    position = space + 1;
+    // The last value of the list runs to its end, which the search answers for
+    // with the position no value starts at, so that is what ends the scan
+    position = space == std::string_view::npos ? space : space + 1;
   }
 
   // The none response type is registered on its own and no combination with it

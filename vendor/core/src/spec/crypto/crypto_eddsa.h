@@ -10,10 +10,10 @@
 // constant-time field layer, so they do not depend on the secret scalar
 
 #include <sourcemeta/core/crypto_sha512.h>
+#include <sourcemeta/core/crypto_shake256.h>
 
 #include "crypto_bignum.h"
 #include "crypto_helpers.h"
-#include "crypto_shake256.h"
 
 #include <array>       // std::array
 #include <cassert>     // assert

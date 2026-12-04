@@ -1,0 +1,14 @@
+{
+  "comment": "A lone pattern beside a closed object compiles to `LoopPropertiesRegexClosed`, which this name leaves undecided",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "patternProperties": { "^(a+)+$": { "type": "string" } },
+    "additionalProperties": false
+  },
+  "instance": { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": "foo" },
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "comment": "This pattern and this string exhaust a matching resource, leaving `AssertionRegex` no verdict",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "pattern": "^(a+)+$"
+  },
+  "instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}

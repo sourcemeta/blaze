@@ -225,7 +225,7 @@ struct ThrownShape {
   bool regex{false};
 };
 
-constexpr std::array<ThrownShape, 7> KNOWN_THROWN{
+constexpr std::array<ThrownShape, 8> KNOWN_THROWN{
     {{.type = "CompilerError", .base = true, .location = true},
      {.type = "CompilerInvalidEntryPoint", .identifier = true},
      {.type = "CompilerInvalidRegexError",
@@ -236,6 +236,7 @@ constexpr std::array<ThrownShape, 7> KNOWN_THROWN{
       .location = true,
       .identifier = true},
      {.type = "EvaluationError"},
+     {.type = "EvaluationRegexExhaustedError", .regex = true},
      {.type = "SchemaError"},
      {.type = "SchemaReferenceError", .location = true, .identifier = true}}};
 
@@ -932,6 +933,10 @@ auto run_thrown_test(const std::string &name,
     EXPECT_THROWN_MESSAGE(error);
     EXPECT_THROWN_BASE(error);
     EXPECT_THROWN_LOCATION(error);
+  } catch (const sourcemeta::blaze::EvaluationRegexExhaustedError &error) {
+    EXPECT_EQ(type, "EvaluationRegexExhaustedError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_EQ(error.regex(), expected.at("regex").to_string());
   } catch (const sourcemeta::blaze::EvaluationError &error) {
     EXPECT_EQ(type, "EvaluationError");
     EXPECT_THROWN_MESSAGE(error);

@@ -9,6 +9,17 @@
 
 namespace sourcemeta::core {
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_OAUTH_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_OAUTH_LEAVING_CASE(value) case value:
+#endif
+
 auto oauth_transaction_mint() -> OAuthTransactionSecrets {
   return {.state = oauth_random_token(),
           .code_verifier = oauth_pkce_verifier()};
@@ -36,6 +47,10 @@ auto oauth_transaction_check(const OAuthTransaction &transaction,
 
   // RFC 9207 Section 2.4: the issuer defends against a mix-up attack
   switch (issuer_support) {
+    // A value no enumerator names is answered the way an unsupported one is,
+    // which is what leaving the switch here already meant for it
+    SOURCEMETA_CORE_OAUTH_LEAVING_CASE(OAuthIssuerSupport::NotSupported)
+    break;
     case OAuthIssuerSupport::Supported:
       if (response.iss.empty() || response.iss != transaction.issuer) {
         return OAuthCallbackError::Issuer;
@@ -47,8 +62,6 @@ auto oauth_transaction_check(const OAuthTransaction &transaction,
         return OAuthCallbackError::Issuer;
       }
 
-      break;
-    case OAuthIssuerSupport::NotSupported:
       break;
   }
 
@@ -65,5 +78,7 @@ auto oauth_transaction_check(const OAuthTransaction &transaction,
   code = response.code;
   return std::nullopt;
 }
+
+#undef SOURCEMETA_CORE_OAUTH_LEAVING_CASE
 
 } // namespace sourcemeta::core

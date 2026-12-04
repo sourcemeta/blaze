@@ -26,7 +26,12 @@ static auto validate_name(const std::string_view name) -> void {
                                      "The schema rule name must not be empty");
   }
 
-  if (!sourcemeta::core::matches(PATTERN.value(), name)) [[unlikely]] {
+  const auto match{sourcemeta::core::matches(PATTERN.value(), name)};
+  if (match == sourcemeta::core::RegexMatchResult::Exhausted) [[unlikely]] {
+    throw SchemaRegexExhaustedError(NAME_PATTERN);
+  }
+
+  if (match != sourcemeta::core::RegexMatchResult::Match) [[unlikely]] {
     throw SchemaRuleInvalidNamePatternError(name, NAME_PATTERN);
   }
 }
