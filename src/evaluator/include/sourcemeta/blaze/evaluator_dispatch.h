@@ -13,7 +13,9 @@
 #include <sourcemeta/core/time.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <cassert> // assert
+#include <algorithm> // std::find
+#include <cassert>   // assert
+#include <vector>    // std::vector
 
 // TODO(C++23): Replace SOURCEMETA_ASSUME with [[assume]] when available
 // across all compilers (Clang 19, GCC 13)
@@ -2929,9 +2931,32 @@ INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
   result = true;
 
   if (!context.evaluator->is_evaluated(&target, context.frame)) {
-    for (std::size_t index = 0; index < target.array_size(); index++) {
+    constexpr std::size_t INITIAL_LINEAR_LOOKUPS{4};
+    constexpr std::size_t MINIMUM_INDEXED_BATCH{32};
+    const auto item_count{target.array_size()};
+    const auto &marks{context.evaluator->evaluated};
+    std::vector<const JSON *> visible_marks;
+    std::vector<const JSON *> *spare{nullptr};
+    for (std::size_t index = 0; index < item_count; index++) {
+      if (visible_marks.empty() && index >= INITIAL_LINEAR_LOOKUPS &&
+          item_count - index >= MINIMUM_INDEXED_BATCH &&
+          marks.size() - context.frame >= MINIMUM_INDEXED_BATCH) {
+        static thread_local std::vector<const JSON *> spare_marks;
+        spare = &spare_marks;
+        visible_marks.swap(spare_marks);
+        visible_marks.reserve(marks.size() - context.frame);
+        for (auto mark = context.frame; mark < marks.size(); mark++) {
+          visible_marks.push_back(marks[mark]);
+        }
+      }
+
       const auto &new_instance{target.at(index)};
-      if (context.evaluator->is_evaluated(&new_instance, context.frame)) {
+      const auto already_evaluated{
+          visible_marks.empty()
+              ? context.evaluator->is_evaluated(&new_instance, context.frame)
+              : std::find(visible_marks.cbegin(), visible_marks.cend(),
+                          &new_instance) != visible_marks.cend()};
+      if (already_evaluated) {
         continue;
       }
 
@@ -2941,19 +2966,25 @@ INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
       for (const auto &child : instruction.children) {
         if (!EVALUATE_RECURSE(child, new_instance)) [[unlikely]] {
           result = false;
-          if constexpr (HasCallback) {
-            context.evaluator->instance_location.pop_back();
-          }
-          EVALUATE_END(LoopItemsUnevaluated);
+          break;
         }
       }
 
       if constexpr (HasCallback) {
         context.evaluator->instance_location.pop_back();
       }
+      if (!result) [[unlikely]] {
+        break;
+      }
     }
 
-    context.evaluator->evaluate(&target);
+    if (spare != nullptr && visible_marks.capacity() > spare->capacity()) {
+      visible_marks.clear();
+      visible_marks.swap(*spare);
+    }
+    if (result) {
+      context.evaluator->evaluate(&target);
+    }
   }
 
   EVALUATE_END(LoopItemsUnevaluated);
