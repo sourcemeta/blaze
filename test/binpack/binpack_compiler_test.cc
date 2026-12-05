@@ -104,21 +104,26 @@ TEST(dialect_draft3) {
   EXPECT_EQ(schema, expected);
 }
 
+// Mapping an encoding onto a schema starts by canonicalising it, and that
+// pass does not cover the drafts before Draft 3, so neither does this one
 TEST(dialect_draft2) {
   auto schema = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-02/schema#"
   })JSON");
 
-  sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
-                                     sourcemeta::core::schema_resolver);
+  const auto original = schema;
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "tag:sourcemeta.com,2024:jsonbinpack/encoding/v1",
-    "binpackEncoding": "ANY_PACKED_TYPE_TAG_BYTE_PREFIX",
-    "binpackOptions": {}
-  })JSON");
-
-  EXPECT_EQ(schema, expected);
+  try {
+    sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
+                                       sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaError &error) {
+    EXPECT_STREQ(error.what(),
+                 "Cannot canonicalise a JSON Schema older than Draft 3");
+    EXPECT_EQ(schema, original);
+  } catch (...) {
+    FAIL();
+  }
 }
 
 TEST(dialect_draft1) {
@@ -126,16 +131,19 @@ TEST(dialect_draft1) {
     "$schema": "http://json-schema.org/draft-01/schema#"
   })JSON");
 
-  sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
-                                     sourcemeta::core::schema_resolver);
+  const auto original = schema;
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "tag:sourcemeta.com,2024:jsonbinpack/encoding/v1",
-    "binpackEncoding": "ANY_PACKED_TYPE_TAG_BYTE_PREFIX",
-    "binpackOptions": {}
-  })JSON");
-
-  EXPECT_EQ(schema, expected);
+  try {
+    sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
+                                       sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaError &error) {
+    EXPECT_STREQ(error.what(),
+                 "Cannot canonicalise a JSON Schema older than Draft 3");
+    EXPECT_EQ(schema, original);
+  } catch (...) {
+    FAIL();
+  }
 }
 
 TEST(dialect_draft0) {
@@ -143,16 +151,19 @@ TEST(dialect_draft0) {
     "$schema": "http://json-schema.org/draft-00/schema#"
   })JSON");
 
-  sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
-                                     sourcemeta::core::schema_resolver);
+  const auto original = schema;
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "tag:sourcemeta.com,2024:jsonbinpack/encoding/v1",
-    "binpackEncoding": "ANY_PACKED_TYPE_TAG_BYTE_PREFIX",
-    "binpackOptions": {}
-  })JSON");
-
-  EXPECT_EQ(schema, expected);
+  try {
+    sourcemeta::blaze::binpack_compile(schema, sourcemeta::core::schema_walker,
+                                       sourcemeta::core::schema_resolver);
+    FAIL();
+  } catch (const sourcemeta::core::SchemaError &error) {
+    EXPECT_STREQ(error.what(),
+                 "Cannot canonicalise a JSON Schema older than Draft 3");
+    EXPECT_EQ(schema, original);
+  } catch (...) {
+    FAIL();
+  }
 }
 
 TEST(unknown_dialect_default) {

@@ -25,10 +25,7 @@ public:
          vocabularies.contains(
              SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR))};
     const bool type_union_dialect{vocabularies.contains_any(
-        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER})};
     ONLY_CONTINUE_IF((any_of_dialect || type_union_dialect) &&
                      schema.is_object());

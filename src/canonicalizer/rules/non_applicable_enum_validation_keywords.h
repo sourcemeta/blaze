@@ -19,11 +19,7 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2_HYPER,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1_HYPER}) &&
+             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3}) &&
         schema.is_object() && !schema.defines("type"));
 
     const auto *enum_value{schema.try_at("enum")};
