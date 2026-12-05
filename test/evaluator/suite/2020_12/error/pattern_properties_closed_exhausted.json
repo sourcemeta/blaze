@@ -1,5 +1,5 @@
 {
-  "comment": "A lone pattern beside a closed object compiles to `LoopPropertiesRegexClosed`, which this name leaves undecided",
+  "comment": "A closed object still has to read its patterns, and this property name exhausts a matching resource",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "patternProperties": { "^(a+)+$": { "type": "string" } },

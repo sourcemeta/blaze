@@ -1,5 +1,5 @@
 {
-  "comment": "This pattern and this string exhaust a matching resource, leaving `AssertionRegex` no verdict",
+  "comment": "No verdict is reachable here, as this pattern and this string exhaust a matching resource first",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "pattern": "^(a+)+$"

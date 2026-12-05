@@ -1,5 +1,5 @@
 {
-  "comment": "`AssertionRegex` runs out of a matching resource inside a resource that stacked a dynamic anchor binding to undo",
+  "comment": "Two resources claim the same dynamic anchor, so this exhausting pattern runs inside a dynamic scope",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://example.com/root",

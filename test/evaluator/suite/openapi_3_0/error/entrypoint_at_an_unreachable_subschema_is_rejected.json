@@ -1,5 +1,5 @@
 {
-  "comment": "The walker never reaches what hangs under an `x-` container, so `paths` is what says these two locations are schemas",
+  "comment": "A schema parked under an `x-` container is only a schema because `paths` says so",
   "schema": {
     "x-definitions": {
       "good": { "type": "string", "nullable": true },

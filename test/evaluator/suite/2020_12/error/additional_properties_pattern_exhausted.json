@@ -1,5 +1,5 @@
 {
-  "comment": "`additionalProperties` compiles to `LoopPropertiesExcept`, which this name leaves unable to apply the sibling pattern",
+  "comment": "Deciding what `additionalProperties` covers means reading the sibling pattern, which this name exhausts",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "properties": { "foo": { "type": "string" } },

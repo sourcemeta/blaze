@@ -1,5 +1,5 @@
 {
-  "comment": "The frame knows this location, as it is where the subschemas of `properties` hang from, but it is not one itself",
+  "comment": "This location holds subschemas but is not one itself",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "properties": { "foo": { "type": "string" } }

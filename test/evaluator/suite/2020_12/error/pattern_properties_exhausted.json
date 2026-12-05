@@ -1,5 +1,5 @@
 {
-  "comment": "This pattern and this property name exhaust a matching resource, so `LoopPropertiesRegex` cannot place the name",
+  "comment": "The pattern of `patternProperties` exhausts a matching resource against this property name",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "patternProperties": { "^(a+)+$": { "type": "string" } }

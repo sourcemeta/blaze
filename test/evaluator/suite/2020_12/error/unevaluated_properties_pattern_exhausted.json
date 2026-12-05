@@ -1,5 +1,5 @@
 {
-  "comment": "`unevaluatedProperties` compiles to `LoopPropertiesUnevaluatedExcept`, which this name leaves unable to apply the pattern",
+  "comment": "Deciding what `unevaluatedProperties` covers means reading the pattern, which this property name exhausts",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "patternProperties": { "^(a+)+$": true },
