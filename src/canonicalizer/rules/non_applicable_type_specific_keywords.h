@@ -23,12 +23,7 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2_HYPER,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1_HYPER,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0_HYPER}) &&
+             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER}) &&
                 (type_value != nullptr) &&
                 is_known_type_form(*type_value, vocabularies)
             ? parse_schema_type(*type_value)
@@ -41,8 +36,7 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1})) {
+             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER})) {
       const auto *enum_value{schema.try_at("enum")};
       if ((enum_value != nullptr) && enum_value->is_array()) {
         for (const auto &entry : enum_value->as_array()) {
@@ -79,26 +73,6 @@ public:
           vocabularies.contains_any(
               {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
                SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER})) {
-        continue;
-      }
-
-      if (entry.first == "maxDecimal" &&
-          vocabularies.contains_any(
-              {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0_HYPER,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1_HYPER})) {
-        continue;
-      }
-
-      if (entry.first == "optional" &&
-          vocabularies.contains_any(
-              {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0_HYPER,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1_HYPER,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2_HYPER})) {
         continue;
       }
 

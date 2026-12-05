@@ -1,120 +1,51 @@
 #include <sourcemeta/core/test.h>
 
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 
-#include <filesystem> // std::filesystem::path
-
 #include "canonicalizer_test_utils.h"
 
-namespace {
-auto compiled_metaschema() -> const sourcemeta::blaze::Template & {
-  static const sourcemeta::blaze::Template SCHEMA_TEMPLATE{
-      sourcemeta::blaze::compile(
-          sourcemeta::core::read_json(std::filesystem::path{SCHEMAS_PATH} /
-                                      "canonical-draft1.json"),
-          sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver,
-          sourcemeta::blaze::default_schema_compiler)};
-  return SCHEMA_TEMPLATE;
-}
-} // namespace
+// Draft 0 predates the graph form this pass rewrites into, and no suite
+// evaluates what the rules would leave behind, so a document written in it is
+// turned down. Every spelling of the draft lands on the same base dialect,
+// which is what the check reads, so each of them is turned down alike
 
-TEST(type_boolean_as_enum) {
+TEST(dialect) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-00/schema#",
     "type": "boolean"
   })JSON");
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "enum": [ false, true ]
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+  CANONICALIZE_AND_EXPECT_REJECTION(
+      document, "Cannot canonicalise a JSON Schema older than Draft 3");
 }
 
-TEST(integer_minimal) {
+TEST(dialect_without_empty_fragment) {
   auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "integer"
+    "$schema": "http://json-schema.org/draft-00/schema",
+    "type": "boolean"
   })JSON");
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "integer",
-    "maxDecimal": 0
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+  CANONICALIZE_AND_EXPECT_REJECTION(
+      document, "Cannot canonicalise a JSON Schema older than Draft 3");
 }
 
-TEST(array_minimal) {
+TEST(dialect_with_https) {
   auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "array"
+    "$schema": "https://json-schema.org/draft-00/schema#",
+    "type": "boolean"
   })JSON");
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "array",
-    "items": {},
-    "minItems": 0
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+  CANONICALIZE_AND_EXPECT_REJECTION(
+      document, "Cannot canonicalise a JSON Schema older than Draft 3");
 }
 
-TEST(object_with_property_optional_implicit) {
+TEST(hyper_schema_dialect) {
   auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "object",
-    "properties": {
-      "name": { "type": "string" }
-    }
+    "$schema": "http://json-schema.org/draft-00/hyper-schema#",
+    "type": "boolean"
   })JSON");
 
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": "object",
-    "properties": {
-      "name": { "type": "string", "minLength": 0, "optional": false }
-    },
-    "additionalProperties": {}
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
-}
-
-TEST(type_union_schema_variant) {
-  auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": [ "array", { "type": "object" } ]
-  })JSON");
-
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "type": [
-      { "type": "array", "minItems": 0, "items": {} },
-      { "type": "object", "properties": {}, "additionalProperties": {} }
-    ]
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
-}
-
-TEST(unsatisfiable_empty_enum) {
-  auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "enum": []
-  })JSON");
-
-  const auto expected = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "http://json-schema.org/draft-00/schema#",
-    "disallow": [ "any" ]
-  })JSON");
-
-  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+  CANONICALIZE_AND_EXPECT_REJECTION(
+      document, "Cannot canonicalise a JSON Schema older than Draft 3");
 }

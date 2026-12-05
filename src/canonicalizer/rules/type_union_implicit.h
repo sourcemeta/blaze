@@ -13,10 +13,7 @@ public:
     ONLY_CONTINUE_IF(schema.is_object() && !schema.empty());
     ONLY_CONTINUE_IF(
         !vocabularies.contains_any(
-            {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+            {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER}) ||
         !schema.defines("disallow"));
     ONLY_CONTINUE_IF(vocabularies.contains_any(
@@ -26,10 +23,7 @@ public:
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0}));
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER}));
     ONLY_CONTINUE_IF(!schema.defines("type"));
     ONLY_CONTINUE_IF(!schema.defines("enum"));
     ONLY_CONTINUE_IF(

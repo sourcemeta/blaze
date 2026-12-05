@@ -138,16 +138,10 @@ private:
               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
               SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
-              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
-              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0}));
+              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER}));
 
     const bool is_legacy{vocabularies.contains_any(
-        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
@@ -156,10 +150,7 @@ private:
     this->add_additional_properties_ =
         is_legacy && !schema.defines("additionalProperties");
     this->additional_properties_as_object_ = vocabularies.contains_any(
-        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
 
     this->has_work_ = this->add_pattern_properties_ ||
@@ -172,10 +163,7 @@ private:
               const sourcemeta::core::SchemaVocabularies &vocabularies) const
       -> void {
     if (!vocabularies.contains_any(
-            {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+            {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
@@ -192,18 +180,11 @@ private:
     // schemas to offer it. `additionalProperties` is different: every dialect
     // that has it accepts a boolean there
     const bool without_boolean_schemas{vocabularies.contains_any(
-        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4})};
 
-    this->add_unique_items_ =
-        !schema.defines("uniqueItems") &&
-        !vocabularies.contains_any(
-            {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_0,
-             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1});
+    this->add_unique_items_ = !schema.defines("uniqueItems");
 
     this->add_items_ = !is_modern && !schema.defines("items");
     this->items_as_object_ = without_boolean_schemas;
