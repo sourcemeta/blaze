@@ -45,9 +45,10 @@ namespace sourcemeta::blaze {
 /// sourcemeta::core::SchemaError, as bundling does.
 ///
 /// The dialects older than Draft 3 are not supported. A document read in one
-/// of them, whether it names it or is handed it as the default dialect, or
-/// holding a resource that is, likewise leaves the given schema untouched and
-/// throws sourcemeta::core::SchemaError.
+/// of them, or embedding a resource that is, likewise leaves the given schema
+/// untouched and throws sourcemeta::core::SchemaError. Such a document is
+/// turned down whether it names that dialect itself or is handed it as the
+/// default dialect.
 SOURCEMETA_BLAZE_CANONICALIZER_EXPORT
 auto canonicalize(sourcemeta::core::JSON &schema,
                   const sourcemeta::core::SchemaWalker &walker,
