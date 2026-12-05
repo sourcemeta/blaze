@@ -223,9 +223,14 @@ struct ThrownShape {
   bool location{false};
   bool identifier{false};
   bool regex{false};
+  bool uri{false};
+  // Whether the exception answers for a fragment, which is the one answer it
+  // may have nothing for, so a fixture that names none is one whose exception
+  // carries none rather than one that left it out
+  bool fragment{false};
 };
 
-constexpr std::array<ThrownShape, 8> KNOWN_THROWN{
+constexpr std::array<ThrownShape, 10> KNOWN_THROWN{
     {{.type = "CompilerError", .base = true, .location = true},
      {.type = "CompilerInvalidEntryPoint", .identifier = true},
      {.type = "CompilerInvalidRegexError",
@@ -238,7 +243,12 @@ constexpr std::array<ThrownShape, 8> KNOWN_THROWN{
      {.type = "EvaluationError"},
      {.type = "EvaluationRegexExhaustedError", .regex = true},
      {.type = "SchemaError"},
-     {.type = "SchemaReferenceError", .location = true, .identifier = true}}};
+     {.type = "SchemaReferenceError", .location = true, .identifier = true},
+     {.type = "SchemaResolutionError",
+      .location = true,
+      .identifier = true,
+      .fragment = true},
+     {.type = "SchemaVocabularyError", .uri = true}}};
 
 // What the suite knows about an exception that names itself this way, or
 // nothing where it knows of none. This hands back a pointer rather than an
@@ -276,13 +286,19 @@ auto check_fixture_thrown(const std::filesystem::path &path,
   for (const auto &[field, expected] :
        {std::pair{"base", match->base}, std::pair{"location", match->location},
         std::pair{"identifier", match->identifier},
-        std::pair{"regex", match->regex}}) {
+        std::pair{"regex", match->regex}, std::pair{"uri", match->uri}}) {
     if (error.defines(field) != expected) {
       throw std::runtime_error{
           path.string() + ": `" + type + "` " +
           (expected ? "answers for `" : "does not answer for `") + field +
           "`, so the fixture " + (expected ? "has to name it" : "cannot")};
     }
+  }
+
+  if (error.defines("fragment") && !match->fragment) {
+    throw std::runtime_error{
+        path.string() + ": `" + type +
+        "` does not answer for `fragment`, so the fixture cannot"};
   }
 
   if (!error.defines("message") || !error.at("message").is_string()) {
@@ -293,7 +309,8 @@ auto check_fixture_thrown(const std::filesystem::path &path,
   for (const auto &entry : error.as_object()) {
     if (entry.first != "type" && entry.first != "message" &&
         entry.first != "base" && entry.first != "location" &&
-        entry.first != "identifier" && entry.first != "regex") {
+        entry.first != "identifier" && entry.first != "regex" &&
+        entry.first != "uri" && entry.first != "fragment") {
       throw std::runtime_error{path.string() + ": the error defines `" +
                                entry.first + "`, which no exception takes"};
     }
@@ -960,6 +977,21 @@ auto expect_thrown(const std::string &name, const sourcemeta::core::JSON &data,
     EXPECT_THROWN_MESSAGE(error);
     EXPECT_THROWN_LOCATION(error);
     EXPECT_THROWN_IDENTIFIER(error);
+  } catch (const sourcemeta::core::SchemaResolutionError &error) {
+    EXPECT_EQ(type, "SchemaResolutionError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_THROWN_LOCATION(error);
+    EXPECT_THROWN_IDENTIFIER(error);
+    if (expected.defines("fragment")) {
+      EXPECT_EQ(std::string{error.fragment().value_or("")},
+                expected.at("fragment").to_string());
+    } else {
+      EXPECT_FALSE(error.fragment().has_value());
+    }
+  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
+    EXPECT_EQ(type, "SchemaVocabularyError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_EQ(std::string{error.uri()}, expected.at("uri").to_string());
   } catch (const sourcemeta::core::SchemaError &error) {
     EXPECT_EQ(type, "SchemaError");
     EXPECT_THROWN_MESSAGE(error);

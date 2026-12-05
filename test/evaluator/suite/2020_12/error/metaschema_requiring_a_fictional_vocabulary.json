@@ -1,0 +1,18 @@
+{
+  "schema": { "$schema": "https://example.com/metaschema-unsupported-required-vocab" },
+  "resolve": {
+    "https://example.com/metaschema-unsupported-required-vocab": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/metaschema-unsupported-required-vocab",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://example.com/vocab/unsupported-fictional": true
+      }
+    }
+  },
+  "error": {
+    "type": "SchemaVocabularyError",
+    "message": "Cannot compile unsupported vocabulary",
+    "uri": "https://example.com/vocab/unsupported-fictional"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "string"
+  },
+  "entrypoint": "http://[",
+  "error": {
+    "type": "CompilerInvalidEntryPoint",
+    "message": "The given entry point URI does not exist in the schema",
+    "identifier": "http://["
+  }
+}
