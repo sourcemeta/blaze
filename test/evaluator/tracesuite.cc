@@ -875,7 +875,9 @@ auto run_error_test(const std::string &name, const sourcemeta::core::JSON &data,
 auto ask_for(const std::string &name, const sourcemeta::core::JSON &data,
              const std::string &default_dialect,
              const sourcemeta::blaze::Mode mode,
-             const sourcemeta::core::SchemaResolver &resolver) -> void {
+             const sourcemeta::core::SchemaResolver &resolver,
+             sourcemeta::blaze::Evaluator &evaluator, const bool with_callback)
+    -> void {
   const auto compiled_schema{compile_fixture(
       name, data, fixture_schema(data, resolver),
       fixture_default_dialect(data, default_dialect), mode, resolver)};
@@ -885,18 +887,30 @@ auto ask_for(const std::string &name, const sourcemeta::core::JSON &data,
     return;
   }
 
-  sourcemeta::blaze::Evaluator evaluator;
+  if (!with_callback) {
+    [[maybe_unused]] const auto result{
+        evaluator.validate(compiled_schema, *instance)};
+    return;
+  }
+
   [[maybe_unused]] const auto result{
-      evaluator.validate(compiled_schema, *instance)};
+      evaluator.validate(compiled_schema, *instance,
+                         [](const sourcemeta::blaze::EvaluationType, const bool,
+                            const sourcemeta::blaze::Instruction &,
+                            const sourcemeta::blaze::InstructionExtra &,
+                            const sourcemeta::core::WeakPointer &,
+                            const sourcemeta::core::WeakPointer &,
+                            const sourcemeta::core::JSON &) {})};
 }
 
-auto run_thrown_test(const std::string &name,
-                     const sourcemeta::core::JSON &data,
-                     const std::string &default_dialect,
-                     const sourcemeta::blaze::Mode mode) -> void {
+auto expect_thrown(const std::string &name, const sourcemeta::core::JSON &data,
+                   const std::string &default_dialect,
+                   const sourcemeta::blaze::Mode mode,
+                   const sourcemeta::core::SchemaResolver &resolver,
+                   sourcemeta::blaze::Evaluator &evaluator,
+                   const bool with_callback) -> void {
   const auto &expected{data.at("error")};
   const auto &type{expected.at("type").to_string()};
-  const FixtureResolver resolver{data};
 
 #define EXPECT_THROWN_MESSAGE(error)                                           \
   EXPECT_EQ(std::string{(error).what()}, expected.at("message").to_string())
@@ -910,7 +924,8 @@ auto run_thrown_test(const std::string &name,
             expected.at("identifier").to_string())
 
   try {
-    ask_for(name, data, default_dialect, mode, resolver);
+    ask_for(name, data, default_dialect, mode, resolver, evaluator,
+            with_callback);
     FAIL();
   } catch (const sourcemeta::blaze::CompilerInvalidRegexError &error) {
     EXPECT_EQ(type, "CompilerInvalidRegexError");
@@ -960,6 +975,24 @@ auto run_thrown_test(const std::string &name,
 #undef EXPECT_THROWN_BASE
 #undef EXPECT_THROWN_LOCATION
 #undef EXPECT_THROWN_IDENTIFIER
+}
+
+auto run_thrown_test(const std::string &name,
+                     const sourcemeta::core::JSON &data,
+                     const std::string &default_dialect,
+                     const sourcemeta::blaze::Mode mode) -> void {
+  const FixtureResolver resolver{data};
+  sourcemeta::blaze::Evaluator evaluator;
+  expect_thrown(name, data, default_dialect, mode, resolver, evaluator, true);
+
+  // A throw from evaluation must leave the evaluator ready to take on another
+  // instance, which only holds where the state the throw skipped past was
+  // unwound on the way out. The second ask goes without a callback, as the
+  // first one is what pushes the evaluation path
+  if (data.defines("instance")) {
+    expect_thrown(name, data, default_dialect, mode, resolver, evaluator,
+                  false);
+  }
 }
 } // namespace
 

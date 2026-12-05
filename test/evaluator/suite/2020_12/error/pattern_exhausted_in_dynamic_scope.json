@@ -1,0 +1,23 @@
+{
+  "comment": "`AssertionRegex` runs out of a matching resource inside a resource that stacked a dynamic anchor binding to undo",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/root",
+    "$dynamicAnchor": "node",
+    "$ref": "https://example.com/wrapper",
+    "$defs": {
+      "wrapper": {
+        "$id": "https://example.com/wrapper",
+        "$dynamicAnchor": "node",
+        "pattern": "^(a+)+$",
+        "properties": { "foo": { "$dynamicRef": "#node" } }
+      }
+    }
+  },
+  "instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}
