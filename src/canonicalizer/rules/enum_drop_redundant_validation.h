@@ -15,6 +15,7 @@ public:
     ONLY_CONTINUE_IF(
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+             SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
@@ -34,8 +35,9 @@ public:
 
     this->keywords_.clear();
     this->wrap_keywords_.clear();
-    this->is_pre_draft4_ =
-        vocabularies.contains(SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3);
+    this->is_pre_draft4_ = vocabularies.contains_any(
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
     this->has_if_group_ =
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,

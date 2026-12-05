@@ -1543,7 +1543,11 @@ auto canonicalize(sourcemeta::core::JSON &schema,
                   const sourcemeta::core::SchemaResolver &resolver,
                   const std::string_view default_dialect,
                   const std::string_view default_id) -> void {
-  if (schema.is_object()) {
+  // A boolean document declares nothing, so the only dialect it can be read in
+  // is the one the caller offers alongside. Framing one without that name
+  // would ask for a base dialect that nothing settles, which is why the rules
+  // below leave such a document alone rather than frame it
+  if (schema.is_object() || !default_dialect.empty()) {
     const core::SchemaFrame frame{core::SchemaFrame::Mode::Locations,
                                   schema,
                                   walker,
@@ -1575,7 +1579,7 @@ auto canonicalize(sourcemeta::core::JSON &schema,
     // same spelling rather than choose. The document is turned down as it came
     // in, before a rule that drops a keyword can take the last sibling away and
     // leave something that passes for a document naming nothing but a reference
-    if (schema.size() > 1 && schema.defines("$ref")) {
+    if (schema.is_object() && schema.size() > 1 && schema.defines("$ref")) {
       const auto root{frame.root_location()};
       if (root.has_value() && reference_overrides_siblings(frame.vocabularies(
                                   root.value().get(), resolver))) {
