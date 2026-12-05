@@ -64,9 +64,21 @@ private:
   static inline const sourcemeta::core::JSON::String ID_MODERN{"$id"};
   // NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
   static inline const sourcemeta::core::JSON::String ID_DRAFT_4{"id"};
+  static constexpr std::string_view SAFE_ANCHOR_PATTERN{
+      "^[A-Za-z][A-Za-z0-9_.-]*$"};
   // NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
-  static inline const Regex SAFE_ANCHOR_PATTERN{
-      to_regex("^[A-Za-z][A-Za-z0-9_.-]*$").value()};
+  static inline const Regex SAFE_ANCHOR_REGEX{
+      to_regex(SAFE_ANCHOR_PATTERN).value()};
+
+  static auto anchor_name_is_safe(const sourcemeta::core::JSON::String &value)
+      -> bool {
+    const auto match{matches(SAFE_ANCHOR_REGEX, value)};
+    if (match == RegexMatchResult::Exhausted) [[unlikely]] {
+      throw SchemaRegexExhaustedError(SAFE_ANCHOR_PATTERN);
+    }
+
+    return match == RegexMatchResult::Match;
+  }
 
   static auto
   check_anchor_keyword(const sourcemeta::core::JSON &schema,
@@ -81,7 +93,7 @@ private:
       return;
     }
 
-    if (!matches(SAFE_ANCHOR_PATTERN, value)) {
+    if (!anchor_name_is_safe(value)) {
       offenders.push_back(Pointer{keyword});
     }
   }
@@ -104,8 +116,8 @@ private:
       return;
     }
 
-    if (!matches(SAFE_ANCHOR_PATTERN,
-                 sourcemeta::core::JSON::String{fragment.value()})) {
+    if (!anchor_name_is_safe(
+            sourcemeta::core::JSON::String{fragment.value()})) {
       offenders.push_back(Pointer{keyword});
     }
   }

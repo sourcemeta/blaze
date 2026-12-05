@@ -223,9 +223,14 @@ struct ThrownShape {
   bool location{false};
   bool identifier{false};
   bool regex{false};
+  bool uri{false};
+  // Whether the exception answers for a fragment, which is the one answer it
+  // may have nothing for, so a fixture that names none is one whose exception
+  // carries none rather than one that left it out
+  bool fragment{false};
 };
 
-constexpr std::array<ThrownShape, 7> KNOWN_THROWN{
+constexpr std::array<ThrownShape, 10> KNOWN_THROWN{
     {{.type = "CompilerError", .base = true, .location = true},
      {.type = "CompilerInvalidEntryPoint", .identifier = true},
      {.type = "CompilerInvalidRegexError",
@@ -236,8 +241,14 @@ constexpr std::array<ThrownShape, 7> KNOWN_THROWN{
       .location = true,
       .identifier = true},
      {.type = "EvaluationError"},
+     {.type = "EvaluationRegexExhaustedError", .regex = true},
      {.type = "SchemaError"},
-     {.type = "SchemaReferenceError", .location = true, .identifier = true}}};
+     {.type = "SchemaReferenceError", .location = true, .identifier = true},
+     {.type = "SchemaResolutionError",
+      .location = true,
+      .identifier = true,
+      .fragment = true},
+     {.type = "SchemaVocabularyError", .uri = true}}};
 
 // What the suite knows about an exception that names itself this way, or
 // nothing where it knows of none. This hands back a pointer rather than an
@@ -275,13 +286,19 @@ auto check_fixture_thrown(const std::filesystem::path &path,
   for (const auto &[field, expected] :
        {std::pair{"base", match->base}, std::pair{"location", match->location},
         std::pair{"identifier", match->identifier},
-        std::pair{"regex", match->regex}}) {
+        std::pair{"regex", match->regex}, std::pair{"uri", match->uri}}) {
     if (error.defines(field) != expected) {
       throw std::runtime_error{
           path.string() + ": `" + type + "` " +
           (expected ? "answers for `" : "does not answer for `") + field +
           "`, so the fixture " + (expected ? "has to name it" : "cannot")};
     }
+  }
+
+  if (error.defines("fragment") && !match->fragment) {
+    throw std::runtime_error{
+        path.string() + ": `" + type +
+        "` does not answer for `fragment`, so the fixture cannot"};
   }
 
   if (!error.defines("message") || !error.at("message").is_string()) {
@@ -292,7 +309,8 @@ auto check_fixture_thrown(const std::filesystem::path &path,
   for (const auto &entry : error.as_object()) {
     if (entry.first != "type" && entry.first != "message" &&
         entry.first != "base" && entry.first != "location" &&
-        entry.first != "identifier" && entry.first != "regex") {
+        entry.first != "identifier" && entry.first != "regex" &&
+        entry.first != "uri" && entry.first != "fragment") {
       throw std::runtime_error{path.string() + ": the error defines `" +
                                entry.first + "`, which no exception takes"};
     }
@@ -874,7 +892,9 @@ auto run_error_test(const std::string &name, const sourcemeta::core::JSON &data,
 auto ask_for(const std::string &name, const sourcemeta::core::JSON &data,
              const std::string &default_dialect,
              const sourcemeta::blaze::Mode mode,
-             const sourcemeta::core::SchemaResolver &resolver) -> void {
+             const sourcemeta::core::SchemaResolver &resolver,
+             sourcemeta::blaze::Evaluator &evaluator, const bool with_callback)
+    -> void {
   const auto compiled_schema{compile_fixture(
       name, data, fixture_schema(data, resolver),
       fixture_default_dialect(data, default_dialect), mode, resolver)};
@@ -884,18 +904,30 @@ auto ask_for(const std::string &name, const sourcemeta::core::JSON &data,
     return;
   }
 
-  sourcemeta::blaze::Evaluator evaluator;
+  if (!with_callback) {
+    [[maybe_unused]] const auto result{
+        evaluator.validate(compiled_schema, *instance)};
+    return;
+  }
+
   [[maybe_unused]] const auto result{
-      evaluator.validate(compiled_schema, *instance)};
+      evaluator.validate(compiled_schema, *instance,
+                         [](const sourcemeta::blaze::EvaluationType, const bool,
+                            const sourcemeta::blaze::Instruction &,
+                            const sourcemeta::blaze::InstructionExtra &,
+                            const sourcemeta::core::WeakPointer &,
+                            const sourcemeta::core::WeakPointer &,
+                            const sourcemeta::core::JSON &) {})};
 }
 
-auto run_thrown_test(const std::string &name,
-                     const sourcemeta::core::JSON &data,
-                     const std::string &default_dialect,
-                     const sourcemeta::blaze::Mode mode) -> void {
+auto expect_thrown(const std::string &name, const sourcemeta::core::JSON &data,
+                   const std::string &default_dialect,
+                   const sourcemeta::blaze::Mode mode,
+                   const sourcemeta::core::SchemaResolver &resolver,
+                   sourcemeta::blaze::Evaluator &evaluator,
+                   const bool with_callback) -> void {
   const auto &expected{data.at("error")};
   const auto &type{expected.at("type").to_string()};
-  const FixtureResolver resolver{data};
 
 #define EXPECT_THROWN_MESSAGE(error)                                           \
   EXPECT_EQ(std::string{(error).what()}, expected.at("message").to_string())
@@ -909,7 +941,8 @@ auto run_thrown_test(const std::string &name,
             expected.at("identifier").to_string())
 
   try {
-    ask_for(name, data, default_dialect, mode, resolver);
+    ask_for(name, data, default_dialect, mode, resolver, evaluator,
+            with_callback);
     FAIL();
   } catch (const sourcemeta::blaze::CompilerInvalidRegexError &error) {
     EXPECT_EQ(type, "CompilerInvalidRegexError");
@@ -932,6 +965,10 @@ auto run_thrown_test(const std::string &name,
     EXPECT_THROWN_MESSAGE(error);
     EXPECT_THROWN_BASE(error);
     EXPECT_THROWN_LOCATION(error);
+  } catch (const sourcemeta::blaze::EvaluationRegexExhaustedError &error) {
+    EXPECT_EQ(type, "EvaluationRegexExhaustedError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_EQ(error.regex(), expected.at("regex").to_string());
   } catch (const sourcemeta::blaze::EvaluationError &error) {
     EXPECT_EQ(type, "EvaluationError");
     EXPECT_THROWN_MESSAGE(error);
@@ -940,6 +977,21 @@ auto run_thrown_test(const std::string &name,
     EXPECT_THROWN_MESSAGE(error);
     EXPECT_THROWN_LOCATION(error);
     EXPECT_THROWN_IDENTIFIER(error);
+  } catch (const sourcemeta::core::SchemaResolutionError &error) {
+    EXPECT_EQ(type, "SchemaResolutionError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_THROWN_LOCATION(error);
+    EXPECT_THROWN_IDENTIFIER(error);
+    if (expected.defines("fragment")) {
+      EXPECT_EQ(std::string{error.fragment().value_or("")},
+                expected.at("fragment").to_string());
+    } else {
+      EXPECT_FALSE(error.fragment().has_value());
+    }
+  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
+    EXPECT_EQ(type, "SchemaVocabularyError");
+    EXPECT_THROWN_MESSAGE(error);
+    EXPECT_EQ(std::string{error.uri()}, expected.at("uri").to_string());
   } catch (const sourcemeta::core::SchemaError &error) {
     EXPECT_EQ(type, "SchemaError");
     EXPECT_THROWN_MESSAGE(error);
@@ -955,6 +1007,24 @@ auto run_thrown_test(const std::string &name,
 #undef EXPECT_THROWN_BASE
 #undef EXPECT_THROWN_LOCATION
 #undef EXPECT_THROWN_IDENTIFIER
+}
+
+auto run_thrown_test(const std::string &name,
+                     const sourcemeta::core::JSON &data,
+                     const std::string &default_dialect,
+                     const sourcemeta::blaze::Mode mode) -> void {
+  const FixtureResolver resolver{data};
+  sourcemeta::blaze::Evaluator evaluator;
+  expect_thrown(name, data, default_dialect, mode, resolver, evaluator, true);
+
+  // A throw from evaluation must leave the evaluator ready to take on another
+  // instance, which only holds where the state the throw skipped past was
+  // unwound on the way out. The second ask goes without a callback, as the
+  // first one is what pushes the evaluation path
+  if (data.defines("instance")) {
+    expect_thrown(name, data, default_dialect, mode, resolver, evaluator,
+                  false);
+  }
 }
 } // namespace
 

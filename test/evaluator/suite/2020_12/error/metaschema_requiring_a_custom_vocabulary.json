@@ -1,0 +1,18 @@
+{
+  "schema": { "$schema": "https://example.com/metaschema" },
+  "resolve": {
+    "https://example.com/metaschema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/metaschema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://example.com/vocab/custom": true
+      }
+    }
+  },
+  "error": {
+    "type": "SchemaVocabularyError",
+    "message": "Cannot compile unsupported vocabulary",
+    "uri": "https://example.com/vocab/custom"
+  }
+}

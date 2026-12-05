@@ -1,0 +1,17 @@
+{
+  "comment": "A schema parked under an `x-` container is only a schema because `paths` says so",
+  "schema": {
+    "x-definitions": {
+      "good": { "type": "string", "nullable": true },
+      "bad": { "type": "null" }
+    }
+  },
+  "paths": [ "/x-definitions/good", "/x-definitions/bad" ],
+  "entrypoint": "#/x-definitions/bad",
+  "error": {
+    "type": "CompilerError",
+    "message": "The value this keyword is set to is not supported by this dialect",
+    "base": "",
+    "location": "/x-definitions/bad/type"
+  }
+}

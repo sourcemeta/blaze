@@ -383,6 +383,11 @@ auto main(int argc, char **argv) noexcept -> int {
              {"location", sourcemeta::core::to_string(error.location())}})) {
       return EXIT_FAILURE;
     }
+  } catch (const sourcemeta::blaze::EvaluationRegexExhaustedError &error) {
+    if (!report(options, error, "EvaluationRegexExhaustedError",
+                {{"regex", error.regex()}})) {
+      return EXIT_FAILURE;
+    }
   } catch (const sourcemeta::blaze::EvaluationError &error) {
     if (!report(options, error, "EvaluationError", {})) {
       return EXIT_FAILURE;
@@ -392,6 +397,23 @@ auto main(int argc, char **argv) noexcept -> int {
             options, error, "SchemaReferenceError",
             {{"identifier", std::string{error.identifier()}},
              {"location", sourcemeta::core::to_string(error.location())}})) {
+      return EXIT_FAILURE;
+    }
+  } catch (const sourcemeta::core::SchemaResolutionError &error) {
+    std::map<std::string, std::string> fields{
+        {"identifier", std::string{error.identifier()}},
+        {"location", sourcemeta::core::to_string(error.location())}};
+    // Leaving it out is how a fixture spells an error that resolved whole
+    if (error.fragment().has_value()) {
+      fields.emplace("fragment", std::string{error.fragment().value()});
+    }
+
+    if (!report(options, error, "SchemaResolutionError", fields)) {
+      return EXIT_FAILURE;
+    }
+  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
+    if (!report(options, error, "SchemaVocabularyError",
+                {{"uri", std::string{error.uri()}}})) {
       return EXIT_FAILURE;
     }
   } catch (const sourcemeta::core::SchemaError &error) {

@@ -1222,8 +1222,13 @@ inline auto clitest_command_replace(const CLITestCommand &command) -> void {
     command.fail("bad pattern", command.at(1));
   }
 
-  command.write(target, sourcemeta::core::replace_all(regex.value(), content,
-                                                      replacement));
+  const auto replaced{
+      sourcemeta::core::replace_all(regex.value(), content, replacement)};
+  if (!replaced.has_value()) {
+    command.fail("exhausted pattern", command.at(1));
+  }
+
+  command.write(target, replaced.value());
 }
 
 inline auto clitest_command_drop(const CLITestCommand &command) -> void {
@@ -1251,8 +1256,15 @@ inline auto clitest_command_drop(const CLITestCommand &command) -> void {
     // The terminator is kept out of the subject, so that an anchor in a pattern
     // means the end of the line an author was looking at
     std::erase_if(lines.values,
-                  [&regex](const std::string_view candidate) -> bool {
-                    return sourcemeta::core::matches(regex.value(), candidate);
+                  [&regex, &command](const std::string_view candidate) -> bool {
+                    const auto result{
+                        sourcemeta::core::matches(regex.value(), candidate)};
+                    if (result ==
+                        sourcemeta::core::RegexMatchResult::Exhausted) {
+                      command.fail("exhausted pattern", command.at(2));
+                    }
+
+                    return result == sourcemeta::core::RegexMatchResult::Match;
                   });
   }
 

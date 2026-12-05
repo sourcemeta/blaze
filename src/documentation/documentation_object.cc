@@ -23,6 +23,7 @@
 namespace {
 
 using sourcemeta::blaze::also;
+using sourcemeta::blaze::fail;
 using sourcemeta::blaze::make_value;
 using sourcemeta::core::JSON;
 using sourcemeta::core::Pointer;
@@ -63,9 +64,25 @@ auto requires_properties(const JSON &names) -> JSON {
   return object;
 }
 
+// Whether a pattern covers a name. One that cannot be read covers nothing,
+// and one the engine never reached a verdict on leaves the table unable to
+// state what is certain.
+auto pattern_covers(const JSON::String &pattern, const JSON::String &name,
+                    const Pointer &pointer) -> bool {
+  const auto match{sourcemeta::core::matches_if_valid(pattern, name)};
+  if (match == sourcemeta::core::RegexMatchResult::Exhausted) {
+    fail("This regular expression exhausted a matching resource without "
+         "reaching a verdict",
+         pointer, pattern);
+  }
+
+  return match == sourcemeta::core::RegexMatchResult::Match;
+}
+
 // Whether a key rule lets a name through. What it cannot decide, it allows,
 // since the table may only state what is certain.
-auto name_allowed(const JSON &keys, const JSON::String &name) -> bool {
+auto name_allowed(const JSON &keys, const JSON::String &name,
+                  const Pointer &pointer) -> bool {
   if (!keys.is_object()) {
     return true;
   }
@@ -85,8 +102,7 @@ auto name_allowed(const JSON &keys, const JSON::String &name) -> bool {
   }
 
   if (keys.defines("pattern") && keys.at("pattern").is_string() &&
-      !sourcemeta::core::matches_if_valid(keys.at("pattern").to_string(),
-                                          name)) {
+      !pattern_covers(keys.at("pattern").to_string(), name, pointer)) {
     return false;
   }
 
@@ -111,10 +127,10 @@ auto name_allowed(const JSON &keys, const JSON::String &name) -> bool {
 
 // Whether a name matches one of the given patterns.
 auto matches_any(const std::vector<JSON::String> &patterns,
-                 const JSON::String &name) -> bool {
+                 const JSON::String &name, const Pointer &pointer) -> bool {
   return std::any_of(patterns.cbegin(), patterns.cend(),
-                     [&name](const auto &pattern) {
-                       return sourcemeta::core::matches_if_valid(pattern, name);
+                     [&name, &pointer](const auto &pattern) {
+                       return pattern_covers(pattern, name, pointer);
                      });
 }
 
@@ -163,9 +179,10 @@ auto held_by(const JSON::String *pattern, const JSON &except, const JSON &value)
 // Whether an entry of `patternProperties`, as the format writes it, is about a
 // given name: one its pattern matches, or any name when it has none, and not
 // one of its exceptions.
-auto entry_covers(const JSON &entry, const JSON::String &name) -> bool {
-  if (entry.defines("pattern") && !sourcemeta::core::matches_if_valid(
-                                      entry.at("pattern").to_string(), name)) {
+auto entry_covers(const JSON &entry, const JSON::String &name,
+                  const Pointer &pointer) -> bool {
+  if (entry.defines("pattern") &&
+      !pattern_covers(entry.at("pattern").to_string(), name, pointer)) {
     return false;
   }
 
@@ -184,7 +201,7 @@ auto entry_covers(const JSON &entry, const JSON::String &name) -> bool {
 
   if (except.defines("patterns")) {
     for (const auto &excluded : except.at("patterns").as_array()) {
-      if (sourcemeta::core::matches_if_valid(excluded.to_string(), name)) {
+      if (pattern_covers(excluded.to_string(), name, pointer)) {
         return false;
       }
     }
@@ -223,9 +240,9 @@ auto hold_to_names(std::vector<JSON> &properties,
                    const std::set<JSON::String> &held,
                    const std::set<JSON::String> &own,
                    const std::vector<JSON::String> &own_patterns,
-                   const JSON &other) -> void {
+                   const JSON &other, const Pointer &pointer) -> void {
   for (const auto &name : held) {
-    if (own.contains(name) || matches_any(own_patterns, name)) {
+    if (own.contains(name) || matches_any(own_patterns, name, pointer)) {
       continue;
     }
 
@@ -360,7 +377,7 @@ auto object_facts(DocumentationContext &context, JSON &value,
       held.insert(required.cbegin(), required.cend());
       held.insert(triggers.cbegin(), triggers.cend());
       hold_to_names(properties, position, required, held, own, own_patterns,
-                    other);
+                    other, pointer);
 
       // A name this subschema names itself, or matches by a pattern of its
       // own, is not held to it, so what is held leaves those names out.
@@ -434,7 +451,7 @@ auto object_facts(DocumentationContext &context, JSON &value,
       }
 
       for (const auto &entry : value.at("patternProperties").as_array()) {
-        if (!entry_covers(entry, property.at("name").to_string())) {
+        if (!entry_covers(entry, property.at("name").to_string(), pointer)) {
           continue;
         }
 
@@ -448,7 +465,7 @@ auto object_facts(DocumentationContext &context, JSON &value,
   if (value.defines("properties") && value.defines("keys")) {
     const auto &keys{value.at("keys")};
     for (auto &property : value.at("properties").as_array()) {
-      if (!name_allowed(keys, property.at("name").to_string())) {
+      if (!name_allowed(keys, property.at("name").to_string(), pointer)) {
         property.assign("value", make_value("never"));
       }
     }

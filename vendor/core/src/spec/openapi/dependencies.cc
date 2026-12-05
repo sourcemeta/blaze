@@ -875,8 +875,10 @@ auto read_closure(Walk &walk, const Fetched &entry) -> void {
               // dependency that the walk reporting it reads nothing
               // of, so it is queued for that pass alone. Its own
               // closure is what that walk already reported, which is
-              // why it is not read a second time
-              assert(is_traversable(dependency.destination));
+              // why it is not read a second time. Any schema may
+              // arrive here, a dialect that JSON Schema itself
+              // publishes among them, as what a Schema Object names is
+              // that specification's to resolve rather than this one's
               if (holds_discriminator(*dependency.document)) {
                 walk.schemas.emplace_back(
                     Fetched{.identifier = JSON::String{dependency.destination},

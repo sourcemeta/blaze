@@ -964,6 +964,7 @@ auto resolve_metaschema_ref(const InternalEntry &entry,
   }
 
   metaschema.canonicalize();
+  canonicalize_pointer_fragment(metaschema);
   assert(entry.common.subschema.get().defines(
       "$schema"sv, sourcemeta::core::JSONSCHEMA_HASH_SCHEMA));
   auto schema_pointer{entry.common.pointer};

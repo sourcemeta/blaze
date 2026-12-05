@@ -1,0 +1,13 @@
+{
+  "comment": "Nothing gives this document an identity, so there is no base for a relative reference to be resolved against",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$ref": "schema"
+  },
+  "error": {
+    "type": "SchemaResolutionError",
+    "message": "Could not resolve the reference to an external schema",
+    "identifier": "schema",
+    "location": "/$ref"
+  }
+}

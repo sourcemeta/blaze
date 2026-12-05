@@ -177,6 +177,26 @@ inline auto falls_within(const WeakPointer &pointer, const WeakPointer &path)
                     names_the_same_place);
 }
 
+// Whether a reference is the one a document makes by declaring the dialect it
+// is written against, which framing records at the keyword that declares it
+// rather than anywhere else
+inline auto declares_a_dialect(const WeakPointer &pointer) -> bool {
+  assert(!pointer.empty());
+  assert(pointer.back().is_property());
+  return pointer.back().to_property() == "$schema";
+}
+
+// Naming an official dialect to declare one asks nothing of whoever reads the
+// document, as every reader of those specifications is expected to know them
+// already, while naming one by reference asks for the document itself. Any
+// other dialect counts like every other destination, as a reader that does not
+// have it cannot tell what the document means without fetching it first
+inline auto
+is_skippable_metaschema_reference(const WeakPointer &pointer,
+                                  const JSON::StringView destination) -> bool {
+  return declares_a_dialect(pointer) && schema_is_official(destination);
+}
+
 // Asking whether a URI is already known happens from whatever view the caller
 // holds, so the question has to be answerable without an owned string
 struct URIHash {

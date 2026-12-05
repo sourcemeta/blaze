@@ -70,15 +70,19 @@ auto dpop_normalize_target(const std::string_view url)
   uri->canonicalize();
   uri->query("");
   uri->userinfo("");
-  if (!uri->scheme().has_value() || !uri->host().has_value()) {
+  // A parse admits only a URI, which names a scheme (RFC 3986 Section 3)
+  assert(uri->scheme().has_value());
+  if (!uri->host().has_value()) {
     return std::nullopt;
   }
 
   // RFC 3986 Section 6.2.3: an authority with an empty path is equivalent to
-  // one with a path of "/". Canonicalizing above settles that wherever the
-  // authority names a host, which leaves the one case it passes over, and a
-  // target that reaches here goes on to be signed or compared either way
-  if (!uri->path().has_value() || uri->path().value().empty()) {
+  // one with a path of "/". Canonicalizing above settles that for the two
+  // schemes the section names, which leaves the rest to be rooted here so that
+  // a target that reaches here is signed or compared the one way. An empty path
+  // is answered with no path at all rather than with an empty one
+  assert(!uri->path().has_value() || !uri->path().value().empty());
+  if (!uri->path().has_value()) {
     uri->path(std::string{"/"});
   }
 
@@ -354,8 +358,10 @@ auto oauth_dpop_verify(const std::string_view proof,
 
   if (options.bound_thumbprint.has_value()) {
     const auto proof_thumbprint{public_key.value().thumbprint()};
-    if (!proof_thumbprint.has_value() ||
-        !secure_equals(proof_thumbprint.value(),
+    // A thumbprint is the digest of a canonical form every kind of key has, so
+    // taking one cannot fail (RFC 7638 Section 3.2)
+    assert(proof_thumbprint.has_value());
+    if (!secure_equals(proof_thumbprint.value(),
                        options.bound_thumbprint.value())) {
       return OAuthDPoPError::KeyMismatch;
     }

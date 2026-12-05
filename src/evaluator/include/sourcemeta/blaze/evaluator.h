@@ -270,6 +270,15 @@ public:
     }
   }
 
+  // An instruction that throws never reaches the step that undoes what taking
+  // it there pushed, so this puts back what those steps left behind, which is
+  // what lets the same evaluator take on another instance afterwards
+  auto unwind() -> void {
+    this->evaluate_path.pop_back(this->evaluate_path.size());
+    this->instance_location.pop_back(this->instance_location.size());
+    this->binding_undo.clear();
+  }
+
   // What a dynamic reference resolves to, given the name it carries and the
   // static target it fell back on
   [[nodiscard]] auto dynamic_target(const std::size_t anchor,
@@ -325,12 +334,17 @@ auto sourcemeta::blaze::Evaluator::evaluate_impl(
   }
 
   bool overall{true};
-  for (const auto &instruction : schema.targets[0]) {
-    if (!dispatch::evaluate_instruction(instruction, instance, 0, context))
-        [[unlikely]] {
-      overall = false;
-      break;
+  try {
+    for (const auto &instruction : schema.targets[0]) {
+      if (!dispatch::evaluate_instruction(instruction, instance, 0, context))
+          [[unlikely]] {
+        overall = false;
+        break;
+      }
     }
+  } catch (...) {
+    this->unwind();
+    throw;
   }
 
   if constexpr (HasCallback) {
