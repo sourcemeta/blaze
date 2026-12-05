@@ -163,4 +163,41 @@ static auto canonicalizer_test_resolver(std::string_view identifier)
     EXPECT_EQ(_again, document);                                               \
   }
 
+// A document this pass does not cover is turned down exactly as it came in,
+// so that no caller is handed one the rules got halfway through
+#define CANONICALIZE_AND_EXPECT_REJECTION(document, message)                   \
+  {                                                                            \
+    const auto _original{document};                                            \
+    try {                                                                      \
+      sourcemeta::blaze::canonicalize(document,                                \
+                                      sourcemeta::core::schema_walker,         \
+                                      canonicalizer_test_resolver);            \
+      FAIL();                                                                  \
+    } catch (const sourcemeta::core::SchemaError &_error) {                    \
+      EXPECT_STREQ(_error.what(), (message));                                  \
+      EXPECT_EQ(document, _original);                                          \
+    } catch (...) {                                                            \
+      FAIL();                                                                  \
+    }                                                                          \
+  }
+
+// The same, for a document that declares no dialect of its own and is read in
+// the one the caller offers alongside
+#define CANONICALIZE_WITH_DIALECT_AND_EXPECT_REJECTION(                        \
+    document, default_dialect, message)                                        \
+  {                                                                            \
+    const auto _original{document};                                            \
+    try {                                                                      \
+      sourcemeta::blaze::canonicalize(                                         \
+          document, sourcemeta::core::schema_walker,                           \
+          canonicalizer_test_resolver, (default_dialect));                     \
+      FAIL();                                                                  \
+    } catch (const sourcemeta::core::SchemaError &_error) {                    \
+      EXPECT_STREQ(_error.what(), (message));                                  \
+      EXPECT_EQ(document, _original);                                          \
+    } catch (...) {                                                            \
+      FAIL();                                                                  \
+    }                                                                          \
+  }
+
 #endif

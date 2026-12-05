@@ -31,9 +31,7 @@ public:
          SchemaVocabularies::Known::JSON_SCHEMA_2019_09_VALIDATION,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_2,
-         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_1})};
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4})};
 
     const auto has_const_vocabulary{vocabularies.contains_any(
         {SchemaVocabularies::Known::JSON_SCHEMA_2020_12_VALIDATION,
