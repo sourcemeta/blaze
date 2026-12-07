@@ -1,0 +1,14 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "type": "string",
+    "minimum": 3
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": { "0": { "type": "string", "minLength": 0 } }
+  },
+  "examples": [ "a", "", "zzz" ],
+  "counterExamples": [ 3, 4, null, [], {}, true ]
+}

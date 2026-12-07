@@ -1,6 +1,4 @@
 SCHEMAS = \
-	canonical-draft1.json \
-	canonical-draft2.json \
 	canonical-draft3.json \
 	canonical-draft4.json \
 	canonical-draft6.json \
@@ -13,8 +11,6 @@ SCHEMAS = \
 	sourcemeta-extension/v1/2020-12/dialect.json \
 	table-format.json
 TESTS = \
-	canonical-draft1.test.json \
-	canonical-draft2.test.json \
 	canonical-draft3.test.json \
 	canonical-draft4.test.json \
 	canonical-draft6.test.json \

@@ -25,13 +25,7 @@ public:
         dialect == "http://json-schema.org/draft-04/schema" ||
         dialect == "http://json-schema.org/draft-04/hyper-schema" ||
         dialect == "http://json-schema.org/draft-03/schema" ||
-        dialect == "http://json-schema.org/draft-03/hyper-schema" ||
-        dialect == "http://json-schema.org/draft-02/schema" ||
-        dialect == "http://json-schema.org/draft-02/hyper-schema" ||
-        dialect == "http://json-schema.org/draft-01/schema" ||
-        dialect == "http://json-schema.org/draft-01/hyper-schema" ||
-        dialect == "http://json-schema.org/draft-00/schema" ||
-        dialect == "http://json-schema.org/draft-00/hyper-schema");
+        dialect == "http://json-schema.org/draft-03/hyper-schema");
     return true;
   }
 

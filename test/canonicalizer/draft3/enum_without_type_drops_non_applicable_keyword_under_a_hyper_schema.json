@@ -1,0 +1,14 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "enum": [ "a", "b" ],
+    "minimum": 3
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": { "0": { "enum": [ "a", "b" ] } }
+  },
+  "examples": [ "a", "b" ],
+  "counterExamples": [ "c", "", 3, 4, null, [], {}, true ]
+}
