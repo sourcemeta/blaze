@@ -8,6 +8,7 @@
 #include "oauth_json.h"
 
 #include <array>       // std::array
+#include <cassert>     // assert
 #include <chrono>      // std::chrono::seconds, std::chrono::steady_clock
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int64_t, std::uint8_t
@@ -45,8 +46,10 @@ auto normalize_user_code(const std::string_view value) -> SecureString {
       continue;
     }
 
-    // The alphabet is uppercase, so a lowercase ASCII letter is folded up
-    if (character >= 'a' && character <= 'z') {
+    // The alphabet is uppercase, so a lowercase ASCII letter is folded up. The
+    // test above leaves nothing above the letters to fold
+    assert(character <= 'z');
+    if (character >= 'a') {
       result.push_back(static_cast<char>(character - ('a' - 'A')));
     } else {
       result.push_back(character);
@@ -121,9 +124,9 @@ auto OAuthDeviceAuthorizationResponse::expires_in() const
   // as an immediate expiry to a poller
   const auto value{
       oauth_json_seconds_member(*this->data_, "expires_in"sv, HASH_EXPIRES_IN)};
-  return (value.has_value() && value.value() > std::chrono::seconds{0})
-             ? value
-             : std::nullopt;
+  const auto positive{value.has_value() &&
+                      value.value() > std::chrono::seconds{0}};
+  return positive ? value : std::nullopt;
 }
 
 auto OAuthDeviceAuthorizationResponse::interval() const
@@ -133,9 +136,9 @@ auto OAuthDeviceAuthorizationResponse::interval() const
   // driving overly aggressive polling
   const auto value{
       oauth_json_seconds_member(*this->data_, "interval"sv, HASH_INTERVAL)};
-  return (value.has_value() && value.value() > std::chrono::seconds{0})
-             ? value.value()
-             : DEFAULT_INTERVAL;
+  const auto positive{value.has_value() &&
+                      value.value() > std::chrono::seconds{0}};
+  return positive ? value.value() : DEFAULT_INTERVAL;
 }
 
 auto OAuthDeviceAuthorizationResponse::data() const -> const JSON & {

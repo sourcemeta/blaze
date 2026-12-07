@@ -125,9 +125,9 @@ auto OAuthPARResponse::expires_in() const
   // negative value is malformed and reported as absent
   const auto value{
       oauth_json_seconds_member(*this->data_, "expires_in"sv, HASH_EXPIRES_IN)};
-  return (value.has_value() && value.value() > std::chrono::seconds{0})
-             ? value
-             : std::nullopt;
+  const auto positive{value.has_value() &&
+                      value.value() > std::chrono::seconds{0}};
+  return positive ? value : std::nullopt;
 }
 
 auto OAuthPARResponse::data() const -> const JSON & { return *this->data_; }

@@ -1,0 +1,15 @@
+{
+  "comment": "Deciding what `additionalProperties` covers means reading the sibling pattern, which this name exhausts",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": { "foo": { "type": "string" } },
+    "patternProperties": { "^(a+)+$": true },
+    "additionalProperties": { "type": "string" }
+  },
+  "instance": { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": "foo" },
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}

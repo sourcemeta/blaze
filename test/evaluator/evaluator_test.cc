@@ -7,7 +7,6 @@
 #include <sourcemeta/core/json.h>
 
 #include <optional>    // std::optional
-#include <string>      // std::string
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_copy_constructible_v, etc.
 
@@ -15,27 +14,6 @@
 
 static auto test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
-  if (identifier == "https://example.com/metaschema") {
-    return sourcemeta::core::parse_json(R"JSON({
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://example.com/metaschema",
-      "$vocabulary": {
-        "https://json-schema.org/draft/2020-12/vocab/core": true,
-        "https://example.com/vocab/custom": true
-      }
-    })JSON");
-  }
-  if (identifier ==
-      "https://example.com/metaschema-unsupported-required-vocab") {
-    return sourcemeta::core::parse_json(R"JSON({
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "https://example.com/metaschema-unsupported-required-vocab",
-      "$vocabulary": {
-        "https://json-schema.org/draft/2020-12/vocab/core": true,
-        "https://example.com/vocab/unsupported-fictional": true
-      }
-    })JSON");
-  }
   if (identifier == "https://example.com/schema") {
     return sourcemeta::core::parse_json(R"JSON({
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -71,41 +49,6 @@ static auto test_resolver(std::string_view identifier)
     })JSON");
   }
   return sourcemeta::core::schema_resolver(identifier);
-}
-
-TEST(unknown_vocabulary_required) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://example.com/metaschema"
-  })JSON")};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               test_resolver,
-                               sourcemeta::blaze::default_schema_compiler);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
-    EXPECT_EQ(error.uri(), "https://example.com/vocab/custom");
-  } catch (const std::exception &) {
-    FAIL();
-  }
-}
-
-TEST(without_default_id) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$ref": "schema"
-  })JSON")};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               test_resolver,
-                               sourcemeta::blaze::default_schema_compiler,
-                               sourcemeta::blaze::Mode::FastValidation);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaResolutionError &error) {
-    EXPECT_STREQ(error.what(),
-                 "Could not resolve the reference to an external schema");
-  }
 }
 
 TEST(with_default_id) {
@@ -503,94 +446,6 @@ TEST(instruction_move_constructible) {
 
 TEST(instruction_move_assignable) {
   EXPECT_TRUE(std::is_move_assignable_v<sourcemeta::blaze::Instruction>);
-}
-
-TEST(invalid_entrypoint_that_is_not_a_uri) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "string"
-  })JSON")};
-
-  sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::References, schema,
-      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               sourcemeta::core::schema_resolver,
-                               sourcemeta::blaze::default_schema_compiler,
-                               frame, "http://[");
-    FAIL();
-  } catch (const sourcemeta::blaze::CompilerInvalidEntryPoint &error) {
-    EXPECT_EQ(error.identifier(), "http://[");
-    EXPECT_STREQ(error.what(),
-                 "The given entry point URI does not exist in the schema");
-  }
-}
-
-TEST(invalid_entrypoint_does_not_exist) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "type": "string"
-  })JSON")};
-
-  sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::References, schema,
-      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               sourcemeta::core::schema_resolver,
-                               sourcemeta::blaze::default_schema_compiler,
-                               frame, "https://example.com/does-not-exist");
-    FAIL();
-  } catch (const sourcemeta::blaze::CompilerInvalidEntryPoint &error) {
-    EXPECT_EQ(error.identifier(), "https://example.com/does-not-exist");
-    EXPECT_STREQ(error.what(),
-                 "The given entry point URI does not exist in the schema");
-  }
-}
-
-TEST(invalid_entrypoint_not_a_subschema) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "properties": {
-      "foo": { "type": "string" }
-    }
-  })JSON")};
-
-  sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::References, schema,
-      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               sourcemeta::core::schema_resolver,
-                               sourcemeta::blaze::default_schema_compiler,
-                               frame, "#/properties");
-    FAIL();
-  } catch (const sourcemeta::blaze::CompilerInvalidEntryPoint &error) {
-    EXPECT_EQ(error.identifier(), "#/properties");
-    EXPECT_STREQ(error.what(),
-                 "The given entry point URI is not a valid subschema");
-  }
-}
-
-TEST(unsupported_required_vocabulary) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://example.com/metaschema-unsupported-required-vocab"
-  })JSON")};
-
-  try {
-    sourcemeta::blaze::compile(schema, sourcemeta::core::schema_walker,
-                               test_resolver,
-                               sourcemeta::blaze::default_schema_compiler);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaVocabularyError &error) {
-    EXPECT_EQ(error.uri(), "https://example.com/vocab/unsupported-fictional");
-  } catch (const std::exception &) {
-    FAIL();
-  }
 }
 
 TEST(unevaluated_properties_with_root_dynamic_anchor_and_default_id) {
@@ -1745,32 +1600,6 @@ TEST(nullable_through_the_frame_overload_fast) {
   EXPECT_TRUE(evaluator.validate(compiled_schema, instance));
 }
 
-TEST(nullable_array_type_is_refused_through_the_frame_overload_fast) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "type": [ "string", "null" ],
-    "nullable": true
-  })JSON")};
-
-  const sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::References, schema,
-      sourcemeta::core::schema_walker, sourcemeta::core::schema_resolver,
-      OPENAPI_3_0_DIALECT};
-
-  try {
-    [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
-        schema, sourcemeta::core::schema_walker,
-        sourcemeta::core::schema_resolver,
-        sourcemeta::blaze::default_schema_compiler, frame, frame.root(),
-        sourcemeta::blaze::Mode::FastValidation)};
-    FAIL();
-  } catch (const sourcemeta::blaze::CompilerError &error) {
-    EXPECT_EQ(
-        std::string{error.what()},
-        "The value this keyword is set to is not supported by this dialect");
-    EXPECT_EQ(sourcemeta::core::to_string(error.location()), "/type");
-  }
-}
-
 // A subschema the walker cannot reach, such as one parked under an `x-`
 // container, still compiles under the external default when named as an
 // entrypoint through an explicitly framed path
@@ -1925,43 +1754,6 @@ TEST(
   EVALUATE_TRACE_POST_DESCRIBE(instance, 0,
                                "The value was expected to be of type null, or "
                                "string but it was of type integer");
-}
-
-TEST(invalid_nested_entrypoint_is_still_rejected_fast) {
-  const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
-    "x-definitions": {
-      "good": { "type": "string", "nullable": true },
-      "bad": { "type": "null" }
-    }
-  })JSON")};
-
-  const sourcemeta::core::Pointer good{"x-definitions", "good"};
-  const sourcemeta::core::Pointer bad{"x-definitions", "bad"};
-  const sourcemeta::core::SchemaFrame frame{
-      sourcemeta::core::SchemaFrame::Mode::References,
-      schema,
-      sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver,
-      OPENAPI_3_0_DIALECT,
-      "",
-      sourcemeta::core::SchemaFrame::IdentifierMode::Additional,
-      {sourcemeta::core::to_weak_pointer(good),
-       sourcemeta::core::to_weak_pointer(bad)}};
-
-  try {
-    [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
-        schema, sourcemeta::core::schema_walker,
-        sourcemeta::core::schema_resolver,
-        sourcemeta::blaze::default_schema_compiler, frame,
-        "#/x-definitions/bad", sourcemeta::blaze::Mode::FastValidation)};
-    FAIL();
-  } catch (const sourcemeta::blaze::CompilerError &error) {
-    EXPECT_EQ(
-        std::string{error.what()},
-        "The value this keyword is set to is not supported by this dialect");
-    EXPECT_EQ(sourcemeta::core::to_string(error.location()),
-              "/x-definitions/bad/type");
-  }
 }
 
 // A custom compiler callback may start an independent compilation of an

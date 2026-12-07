@@ -35,6 +35,26 @@ private:
   const char *message_;
 };
 
+/// @ingroup evaluator
+/// An error that represents a regular expression that ran out of a matching
+/// resource before reaching a verdict
+class SOURCEMETA_BLAZE_EVALUATOR_EXPORT EvaluationRegexExhaustedError
+    : public EvaluationError {
+public:
+  EvaluationRegexExhaustedError(const std::string_view regex)
+      : EvaluationError{"The regular expression exhausted a matching "
+                        "resource without reaching a verdict"},
+        regex_{regex} {}
+
+  /// The regular expression that ran out of a matching resource
+  [[nodiscard]] auto regex() const noexcept -> const std::string & {
+    return this->regex_;
+  }
+
+private:
+  std::string regex_;
+};
+
 #if defined(_MSC_VER)
 #pragma warning(default : 4251 4275)
 #endif

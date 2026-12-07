@@ -74,3 +74,60 @@ TEST(2020_12_a_reference_to_where_subschemas_are_kept_is_refused) {
       "This keyword names something that is not a schema", "$ref",
       "/properties/a");
 }
+
+TEST(2020_12_a_key_rule_whose_pattern_exhausts_a_resource_is_refused) {
+  EXPECT_DOCUMENTATION_REFUSED(
+      R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": { "type": "string" }
+    },
+    "propertyNames": { "pattern": "^(a+)+$" }
+  })JSON",
+      "This regular expression exhausted a matching resource without reaching "
+      "a verdict",
+      "^(a+)+$", "");
+}
+
+TEST(
+    2020_12_a_pattern_that_exhausts_a_resource_on_a_named_property_is_refused) {
+  EXPECT_DOCUMENTATION_REFUSED(
+      R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": {
+      "nested": {
+        "properties": {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": { "type": "string" }
+        },
+        "patternProperties": {
+          "^(a+)+$": { "type": "string" }
+        }
+      }
+    }
+  })JSON",
+      "This regular expression exhausted a matching resource without reaching "
+      "a verdict",
+      "^(a+)+$", "/properties/nested");
+}
+
+TEST(
+    2020_12_a_pattern_that_exhausts_a_resource_on_a_reached_property_is_refused) {
+  EXPECT_DOCUMENTATION_REFUSED(
+      R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "patternProperties": {
+      "^(a+)+$": { "type": "string" }
+    },
+    "additionalProperties": { "type": "integer" },
+    "allOf": [
+      {
+        "properties": {
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": { "type": "string" }
+        }
+      }
+    ]
+  })JSON",
+      "This regular expression exhausted a matching resource without reaching "
+      "a verdict",
+      "^(a+)+$", "");
+}

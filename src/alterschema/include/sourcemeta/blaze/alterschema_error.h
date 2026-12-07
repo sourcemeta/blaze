@@ -88,6 +88,28 @@ private:
 };
 
 /// @ingroup alterschema
+/// An error that represents a regular expression that ran out of a matching
+/// resource before reaching a verdict
+class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaRegexExhaustedError
+    : public std::exception {
+public:
+  SchemaRegexExhaustedError(const std::string_view regex) : regex_{regex} {}
+
+  [[nodiscard]] auto what() const noexcept -> const char * override {
+    return "The regular expression exhausted a matching resource without "
+           "reaching a verdict";
+  }
+
+  /// The regular expression that ran out of a matching resource
+  [[nodiscard]] auto regex() const noexcept -> const std::string & {
+    return this->regex_;
+  }
+
+private:
+  std::string regex_;
+};
+
+/// @ingroup alterschema
 /// An error that represents that a schema operation cannot continue
 class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaAbortError
     : public std::exception {

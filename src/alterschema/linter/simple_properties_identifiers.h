@@ -57,11 +57,18 @@ public:
                        base_with_hash != location.dialect);
     }
 
+    static constexpr std::string_view IDENTIFIER_PATTERN{
+        "^[A-Za-z_][A-Za-z0-9_]*$"};
+    static const Regex IDENTIFIER_REGEX{to_regex(IDENTIFIER_PATTERN).value()};
+
     std::vector<Pointer> offenders;
     for (const auto &entry : properties->as_object()) {
-      static const Regex IDENTIFIER_PATTERN{
-          to_regex("^[A-Za-z_][A-Za-z0-9_]*$").value()};
-      if (!matches(IDENTIFIER_PATTERN, entry.first)) {
+      const auto match{matches(IDENTIFIER_REGEX, entry.first)};
+      if (match == RegexMatchResult::Exhausted) [[unlikely]] {
+        throw SchemaRegexExhaustedError(IDENTIFIER_PATTERN);
+      }
+
+      if (match != RegexMatchResult::Match) {
         offenders.push_back(Pointer{"properties", entry.first});
       }
     }

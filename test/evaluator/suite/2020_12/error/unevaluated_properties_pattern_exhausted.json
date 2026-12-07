@@ -1,0 +1,18 @@
+{
+  "comment": "Deciding what `unevaluatedProperties` covers means reading the pattern, which this property name exhausts",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "patternProperties": { "^(a+)+$": true },
+    "unevaluatedProperties": false,
+    "anyOf": [
+      { "properties": { "bar": { "const": "bar" } } },
+      { "properties": { "baz": { "const": "baz" } } }
+    ]
+  },
+  "instance": { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": "foo", "bar": "bar" },
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}

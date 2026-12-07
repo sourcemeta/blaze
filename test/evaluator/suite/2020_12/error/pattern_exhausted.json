@@ -1,0 +1,13 @@
+{
+  "comment": "No verdict is reachable here, as this pattern and this string exhaust a matching resource first",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "pattern": "^(a+)+$"
+  },
+  "instance": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab",
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}

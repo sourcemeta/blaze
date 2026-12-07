@@ -15,13 +15,24 @@
 
 namespace sourcemeta::core {
 
+// Clang reads an exhaustive switch as carrying an arm for the value that never
+// arrives, which this fold closes by labelling as the default the one arm that
+// leaves the switch for the answer below it, so every compiler answers a value
+// no enumerator names the same way. The directives sit at file scope, since one
+// inside a function takes a region nothing reaches
+#if defined(__clang__)
+#define SOURCEMETA_CORE_OAUTH_LEAVING_CASE(value) default:
+#else
+#define SOURCEMETA_CORE_OAUTH_LEAVING_CASE(value) case value:
+#endif
+
 auto oauth_pkce_method_code(const OAuthPKCEMethod method) noexcept
     -> std::string_view {
   switch (method) {
+    SOURCEMETA_CORE_OAUTH_LEAVING_CASE(OAuthPKCEMethod::Plain)
+    break;
     case OAuthPKCEMethod::S256:
       return "S256";
-    case OAuthPKCEMethod::Plain:
-      break;
   }
 
   return "plain";
@@ -92,6 +103,8 @@ auto oauth_pkce_verify(const std::string_view verifier,
   }
 
   switch (method) {
+    SOURCEMETA_CORE_OAUTH_LEAVING_CASE(OAuthPKCEMethod::S256)
+    break;
     case OAuthPKCEMethod::Plain:
       // RFC 9700 Section 2.1.1 hardening: the plain method is rejected under
       // the strict profile
@@ -106,8 +119,6 @@ auto oauth_pkce_verify(const std::string_view verifier,
       // RFC 7636 Section 4.6: the plain method compares the two values directly
       return secure_equals(verifier, challenge) ? OAuthPKCEOutcome::Match
                                                 : OAuthPKCEOutcome::Mismatch;
-    case OAuthPKCEMethod::S256:
-      break;
   }
 
   // RFC 7636 Section 4.2: an S256 challenge is the base64url of a SHA-256
@@ -122,5 +133,7 @@ auto oauth_pkce_verify(const std::string_view verifier,
              ? OAuthPKCEOutcome::Match
              : OAuthPKCEOutcome::Mismatch;
 }
+
+#undef SOURCEMETA_CORE_OAUTH_LEAVING_CASE
 
 } // namespace sourcemeta::core

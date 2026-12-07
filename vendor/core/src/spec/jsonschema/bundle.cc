@@ -24,19 +24,6 @@ namespace sourcemeta::core {
 
 namespace {
 
-auto is_skippable_metaschema_reference(const SchemaBundleOptions::Mode mode,
-                                       const WeakPointer &pointer,
-                                       const std::string &destination) -> bool {
-  assert(!pointer.empty());
-  assert(pointer.back().is_property());
-  if (pointer.back().to_property() != "$schema") {
-    return false;
-  }
-
-  return mode == SchemaBundleOptions::Mode::References ||
-         schema_is_official(destination);
-}
-
 // RFC 3986, section 4.4 calls a reference that leads back to the document
 // holding it a same-document reference, whose "most frequent examples [...] are
 // relative references that are empty or include only the number sign ('#')
@@ -1402,7 +1389,9 @@ auto expand_unresolved_reference(
   // We don't want to bundle official schemas, as we can expect
   // virtually all implementations to understand them out of the box.
   // Depending on the bundling strategy, we may skip meta-schemas entirely
-  if (is_skippable_metaschema_reference(mode, pointer, reference.destination)) {
+  if (declares_a_dialect(pointer) &&
+      (mode == SchemaBundleOptions::Mode::References ||
+       schema_is_official(reference.destination))) {
     return;
   }
 

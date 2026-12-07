@@ -1,0 +1,14 @@
+{
+  "comment": "A closed object still has to read its patterns, and this property name exhausts a matching resource",
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "patternProperties": { "^(a+)+$": { "type": "string" } },
+    "additionalProperties": false
+  },
+  "instance": { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaab": "foo" },
+  "error": {
+    "type": "EvaluationRegexExhaustedError",
+    "message": "The regular expression exhausted a matching resource without reaching a verdict",
+    "regex": "^(a+)+$"
+  }
+}
