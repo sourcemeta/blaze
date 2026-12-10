@@ -5,12 +5,12 @@
 
 #include "alterschema_transform_rules.h"
 
-#include <memory>
-#include <optional>
-#include <set>
-#include <string>
-#include <tuple>
-#include <vector>
+#include <memory>   // std::unique_ptr, std::make_unique
+#include <optional> // std::optional
+#include <set>      // std::set
+#include <string>   // std::string
+#include <tuple>    // std::tuple, std::get
+#include <vector>   // std::vector
 
 static auto transformer_callback_noop(
     const sourcemeta::core::Pointer &, const std::string_view,

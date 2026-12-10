@@ -8,7 +8,6 @@
 #include <cassert>     // assert
 #include <filesystem>  // std::filesystem
 #include <functional>  // std::ref
-#include <optional>    // std::optional
 #include <string_view> // std::string_view
 
 static constexpr std::string_view WOT_IDENTIFIER{

@@ -7,22 +7,21 @@
 
 #include "internal_html.h"
 
-#include <algorithm>   // std::all_of, std::ranges::all_of, std::erase_if
+#include <algorithm>   // std::all_of, std::ranges::all_of, std::ranges::any_of
 #include <array>       // std::array
 #include <cctype>      // std::toupper
 #include <cmath>       // std::floor, std::fabs, std::isfinite
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint32_t, std::int64_t
+#include <cstdint>     // std::int64_t, std::uint8_t
 #include <cstdio>      // std::snprintf
 #include <deque>       // std::deque
-#include <iterator>    // std::prev
 #include <map>         // std::map
 #include <optional>    // std::optional
 #include <set>         // std::set
 #include <sstream>     // std::ostringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <utility>     // std::move, std::pair
+#include <utility>     // std::move
 #include <vector>      // std::vector
 
 // Reading the table format, and the words a page says about what it reads.

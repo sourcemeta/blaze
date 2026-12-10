@@ -3,7 +3,6 @@
 
 #include <cassert> // assert
 #include <cstdint> // std::uint8_t, std::uint64_t
-#include <utility> // std::move
 
 namespace sourcemeta::blaze {
 

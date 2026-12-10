@@ -5,7 +5,7 @@
 
 #include "alterschema_test_utils.h"
 
-#include <optional>
+#include <optional> // std::optional
 
 // The trace vector and the outcome are declared by these macros and captured
 // by the callback they install, none of which can be parenthesized

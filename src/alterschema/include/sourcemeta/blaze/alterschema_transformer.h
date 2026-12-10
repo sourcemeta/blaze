@@ -15,8 +15,7 @@
 #include <functional>  // std::function
 #include <iterator>    // std::make_move_iterator, std::begin, std::end
 #include <memory>      // std::make_unique, std::unique_ptr
-#include <optional>    // std::optional, std::nullopt
-#include <set>         // std::set
+#include <optional>    // std::optional
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <tuple>       // std::tuple

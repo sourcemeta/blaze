@@ -18,7 +18,6 @@
 #include <filesystem> // std::filesystem
 #include <functional> // std::function
 #include <optional>   // std::optional
-#include <string>     // std::string
 #include <vector>     // std::vector
 
 /// @defgroup test Test

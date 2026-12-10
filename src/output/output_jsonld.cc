@@ -8,7 +8,7 @@
 
 #include <algorithm> // std::ranges::sort, std::ranges::any_of, std::ranges::find
 #include <cassert>   // assert
-#include <functional>       // std::ref, std::reference_wrapper
+#include <functional>       // std::cref, std::ref
 #include <initializer_list> // std::initializer_list
 #include <memory>           // std::unique_ptr, std::make_unique
 #include <optional>         // std::optional

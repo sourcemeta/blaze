@@ -3,7 +3,7 @@
 
 #include "unreachable.h"
 
-#include <algorithm> // std::find_if
+#include <algorithm> // std::ranges::find, std::ranges::find_if
 #include <cassert>   // assert
 #include <cstdint>   // std::uint8_t, std::int64_t, std::uint64_t
 #include <iterator>  // std::cbegin, std::cend, std::distance

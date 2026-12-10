@@ -3,7 +3,7 @@
 #include <sourcemeta/blaze/output.h>
 #include <sourcemeta/core/test.h>
 
-#include <sstream>
+#include <sstream> // std::ostringstream
 
 TEST(prettify_annotations) {
   const auto schema{sourcemeta::core::parse_json(R"JSON({

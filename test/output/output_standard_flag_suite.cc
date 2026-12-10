@@ -10,7 +10,7 @@
 #include <cstdlib>    // EXIT_FAILURE, EXIT_SUCCESS
 #include <filesystem> // std::filesystem::path
 #include <string>     // std::string
-#include <utility>    // std::move, std::pair
+#include <utility>    // std::pair
 
 namespace {
 auto run_standard_flag_test(const sourcemeta::core::JSON &data,

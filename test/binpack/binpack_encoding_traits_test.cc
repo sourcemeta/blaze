@@ -2,7 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <type_traits>
+#include <type_traits> // std::is_copy_constructible_v, etc.
 
 TEST(encoding_movable) {
   using namespace sourcemeta::blaze;

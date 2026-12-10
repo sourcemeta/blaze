@@ -11,7 +11,7 @@
 
 #include <cstddef>    // std::size_t
 #include <filesystem> // std::filesystem::path
-#include <optional>   // std::optional, std::nullopt
+#include <optional>   // std::optional
 #include <string>     // std::string
 #include <tuple>      // std::tuple, std::get
 #include <vector>     // std::vector

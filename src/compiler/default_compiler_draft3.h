@@ -8,9 +8,12 @@
 #include "compile_helpers.h"
 #include "upstream.h"
 
-#include <algorithm> // std::sort, std::ranges::any_of, std::ranges::all_of, std::find_if, std::ranges::none_of
-#include <cassert>   // assert
-#include <cstdint>   // std::int32_t, std::int64_t
+#include <algorithm>        // std::max, std::min, std::rotate,
+                            // std::ranges::all_of, std::ranges::any_of,
+                            // std::ranges::find, std::ranges::find_if,
+                            // std::ranges::none_of, std::ranges::sort
+#include <cassert>          // assert
+#include <cstdint>          // std::int32_t, std::int64_t
 #include <initializer_list> // std::initializer_list
 #include <limits>           // std::numeric_limits
 #include <optional>         // std::optional, std::nullopt

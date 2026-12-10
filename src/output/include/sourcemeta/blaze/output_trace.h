@@ -11,10 +11,9 @@
 #include <sourcemeta/core/jsonschema.h>
 
 #include <cstdint>     // std::uint8_t
-#include <functional>  // std::function, std::reference_wrapper
-#include <optional>    // std::optional, std::nullopt
+#include <functional>  // std::function
+#include <optional>    // std::optional
 #include <string_view> // std::string_view
-#include <utility>     // std::pair
 
 namespace sourcemeta::blaze {
 

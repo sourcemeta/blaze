@@ -5,8 +5,8 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 
-#include <tuple>
-#include <vector>
+#include <tuple>  // std::tuple, std::get
+#include <vector> // std::vector
 
 static auto alterschema_test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {

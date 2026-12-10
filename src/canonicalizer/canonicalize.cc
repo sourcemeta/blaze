@@ -17,7 +17,7 @@
 #include <concepts>      // std::derived_from
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint64_t
-#include <functional>    // std::hash, std::ref
+#include <functional>    // std::hash, std::cref, std::reference_wrapper
 #include <limits>        // std::numeric_limits
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr

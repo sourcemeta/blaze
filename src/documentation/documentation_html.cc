@@ -9,17 +9,13 @@
 
 #include <algorithm>   // std::ranges::find, std::ranges::find_if
 #include <array>       // std::array
-#include <cctype>      // std::toupper
-#include <cmath>       // std::floor, std::fabs, std::isfinite
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::uint32_t, std::int64_t
-#include <cstdio>      // std::snprintf
+#include <cstdint>     // std::uint8_t
 #include <deque>       // std::deque
 #include <iterator>    // std::prev
 #include <map>         // std::map
 #include <optional>    // std::optional
 #include <set>         // std::set
-#include <sstream>     // std::ostringstream
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move, std::pair

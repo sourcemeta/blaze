@@ -8,7 +8,6 @@
 #include <sourcemeta/core/test.h>
 
 #include <array>         // std::array
-#include <optional>      // std::optional
 #include <string_view>   // std::string_view
 #include <unordered_set> // std::unordered_set
 #include <variant>       // std::get, std::holds_alternative

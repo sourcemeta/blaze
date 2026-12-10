@@ -6,7 +6,7 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <algorithm>   // std::ranges::find, std::ranges::any_of
+#include <algorithm>   // std::ranges::find, std::max
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
 #include <filesystem>  // std::filesystem

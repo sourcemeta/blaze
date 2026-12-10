@@ -8,13 +8,13 @@
 #include <algorithm>   // std::ranges::any_of, std::ranges::find
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::int64_t, std::uint8_t, std::uint32_t
+#include <cstdint>     // std::int64_t, std::uint8_t
 #include <map>         // std::map
 #include <optional>    // std::optional
 #include <set>         // std::set
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <utility>     // std::move, std::pair
+#include <utility>     // std::move
 #include <vector>      // std::vector
 
 // What an object holds: its properties, which of them are required, what

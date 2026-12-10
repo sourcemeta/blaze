@@ -2,7 +2,6 @@
 #include <sourcemeta/core/jsonschema.h>
 
 #include <utility> // std::move, std::to_underlying
-#include <variant> // std::visit
 
 namespace sourcemeta::blaze {
 

@@ -4,7 +4,7 @@
 #include <sourcemeta/core/test.h>
 
 #include <cstddef> // std::byte
-#include <vector>
+#include <vector>  // std::vector
 
 TEST(FIXED_TYPED_ARRAY_0_1_2__no_prefix_encodings) {
   using namespace sourcemeta::blaze;

@@ -1,7 +1,7 @@
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/test.h>
 
-#include <type_traits>
+#include <type_traits> // std::is_copy_constructible_v, etc.
 
 TEST(not_copy_constructible) {
   const bool result{

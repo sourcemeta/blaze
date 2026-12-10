@@ -1,8 +1,8 @@
 #ifndef SOURCEMETA_BLAZE_EVALUATOR_UTILS_H_
 #define SOURCEMETA_BLAZE_EVALUATOR_UTILS_H_
 
-#include <tuple>
-#include <vector>
+#include <tuple>  // std::tuple, std::get
+#include <vector> // std::vector
 
 #define EVALUATE_WITH_TRACE(schema_template, instance, count)                  \
   [[maybe_unused]] const sourcemeta::blaze::Template &trace_template{          \

@@ -8,13 +8,13 @@
 #include <algorithm>   // std::any_of, std::count_if, std::ranges::find
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
-#include <cstdint>     // std::int64_t, std::uint8_t, std::uint32_t
+#include <cstdint>     // std::uint8_t
 #include <map>         // std::map
 #include <optional>    // std::optional
 #include <set>         // std::set
 #include <string>      // std::string
 #include <string_view> // std::string_view
-#include <utility>     // std::move, std::pair
+#include <utility>     // std::move
 #include <vector>      // std::vector
 
 // Turning one subschema into one value of the table format. Every rule it
