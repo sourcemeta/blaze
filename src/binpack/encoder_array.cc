@@ -1,5 +1,4 @@
 #include <sourcemeta/blaze/binpack_encoder.h>
-
 #include <sourcemeta/core/numeric.h>
 
 #include <cassert> // assert
@@ -18,7 +17,7 @@ auto BinPackEncoder::FIXED_TYPED_ARRAY(const sourcemeta::core::JSON &document,
   for (std::size_t index = 0; index < options.size; index++) {
     const BinPackEncoding &encoding{prefix_encodings > index
                                         ? options.prefix_encodings[index]
-                                        : *(options.encoding)};
+                                        : *options.encoding};
     this->write(document.at(index), encoding);
   }
 }

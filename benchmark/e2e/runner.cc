@@ -1,16 +1,14 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/core/benchmark.h>
-
-#include <cassert>    // assert
-#include <filesystem> // std::filesystem
-#include <vector>     // std::vector
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonl.h>
 #include <sourcemeta/core/jsonschema.h>
 
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
+#include <cassert>    // assert
+#include <filesystem> // std::filesystem
+#include <vector>     // std::vector
 
 #define REGISTER_E2E_COMPILER(name, directory_name)                            \
   BENCHMARK(E2E_Compiler_##name) {                                             \

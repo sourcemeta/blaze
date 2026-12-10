@@ -8,9 +8,11 @@ class ExampleRule1 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule1()
-      : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_1", "Keyword foo is not permitted") {};
+      : sourcemeta::blaze::SchemaTransformRule("example_rule_1",
+                                               "Keyword foo is not permitted") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -35,9 +37,11 @@ class ExampleRule1WithPointer final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule1WithPointer()
-      : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_1", "Keyword foo is not permitted") {};
+      : sourcemeta::blaze::SchemaTransformRule("example_rule_1",
+                                               "Keyword foo is not permitted") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -66,9 +70,11 @@ class ExampleRule1WithDescription final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule1WithDescription()
-      : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_1", "Keyword foo is not permitted") {};
+      : sourcemeta::blaze::SchemaTransformRule("example_rule_1",
+                                               "Keyword foo is not permitted") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -99,9 +105,11 @@ class ExampleRuleWithManyPointers final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleWithManyPointers()
       : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_with_many_pointers", "Foo Bar") {};
+            "example_rule_with_many_pointers", "Foo Bar") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -132,9 +140,11 @@ class ExampleRule2 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule2()
-      : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_2", "Keyword bar is not permitted") {};
+      : sourcemeta::blaze::SchemaTransformRule("example_rule_2",
+                                               "Keyword bar is not permitted") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -158,9 +168,11 @@ class ExampleRule3 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule3()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_3",
-                                               "Example rule 3") {};
+                                               "Example rule 3") {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
@@ -185,9 +197,11 @@ class ExampleRule4 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule4()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_4",
-                                               "Example rule 4") {};
+                                               "Example rule 4") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -211,9 +225,11 @@ class ExampleRule5 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule5()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_5",
-                                               "Example rule 5") {};
+                                               "Example rule 5") {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
@@ -240,9 +256,11 @@ class ExampleRule6 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule6()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_6",
-                                               "Example rule 6") {};
+                                               "Example rule 6") {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
@@ -268,9 +286,11 @@ class ExampleRule7 final : public sourcemeta::blaze::SchemaTransformRule {
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRule7()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_1",
-                                               "My custom message") {};
+                                               "My custom message") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -295,10 +315,12 @@ class ExampleRuleConflictsWith1 final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleConflictsWith1()
       : sourcemeta::blaze::SchemaTransformRule(
             "example_rule_conflicts_with_1",
-            "Example rule that conflicts with rule 1") {};
+            "Example rule that conflicts with rule 1") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -323,10 +345,12 @@ class ExampleRuleUnfixable1 final
 public:
   using mutates = std::false_type;
   using reframe_after_transform = std::false_type;
+
   ExampleRuleUnfixable1()
       : sourcemeta::blaze::SchemaTransformRule(
             "example_rule_unfixable_1",
-            "An example rule that cannot be fixed") {};
+            "An example rule that cannot be fixed") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -345,10 +369,12 @@ class ExampleRuleDefinitionsToDefsNoRereference final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleDefinitionsToDefsNoRereference()
       : sourcemeta::blaze::SchemaTransformRule(
             "example_rule_definitions_to_defs_no_rereference",
-            "Rename `definitions` to `$defs`") {};
+            "Rename `definitions` to `$defs`") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -373,10 +399,12 @@ class ExampleRuleDefinitionsToDefsWithRereference final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleDefinitionsToDefsWithRereference()
       : sourcemeta::blaze::SchemaTransformRule(
             "example_rule_definitions_to_defs_with_rereference",
-            "Rename `definitions` to `$defs`") {};
+            "Rename `definitions` to `$defs`") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -410,9 +438,11 @@ class ExampleRuleRemoveIdentifiers final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleRemoveIdentifiers()
       : sourcemeta::blaze::SchemaTransformRule(
-            "example_rule_remove_identifiers", "Remove all identifiers") {};
+            "example_rule_remove_identifiers", "Remove all identifiers") {
+  }
 
   [[nodiscard]] auto condition(const sourcemeta::core::JSON &schema,
                                const sourcemeta::core::JSON &,
@@ -438,8 +468,10 @@ class ExampleRuleDraftTag final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleDraftTag()
-      : sourcemeta::blaze::SchemaTransformRule("example_rule_draft_tag", "") {};
+      : sourcemeta::blaze::SchemaTransformRule("example_rule_draft_tag", "") {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
@@ -474,9 +506,10 @@ class ExampleRuleModernTag final
 public:
   using mutates = std::true_type;
   using reframe_after_transform = std::true_type;
+
   ExampleRuleModernTag()
       : sourcemeta::blaze::SchemaTransformRule("example_rule_modern_tag", "") {
-        };
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

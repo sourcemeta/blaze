@@ -44,6 +44,7 @@ using RegexTypeRange = std::pair<std::size_t, std::size_t>;
 struct RegexTypePCRE2 {
   /// The opaque handle to the compiled expression.
   std::shared_ptr<void> code;
+
   auto operator==(const RegexTypePCRE2 &other) const noexcept -> bool {
     return this->code == other.code;
   }

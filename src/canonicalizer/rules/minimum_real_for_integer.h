@@ -1,7 +1,9 @@
 class MinimumRealForInteger final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::false_type;
-  MinimumRealForInteger() : SchemaTransformRule{"minimum_real_for_integer"} {};
+
+  MinimumRealForInteger() : SchemaTransformRule{"minimum_real_for_integer"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

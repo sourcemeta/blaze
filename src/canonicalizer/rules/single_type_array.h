@@ -1,7 +1,9 @@
 class SingleTypeArray final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::false_type;
-  SingleTypeArray() : SchemaTransformRule{"single_type_array"} {};
+
+  SingleTypeArray() : SchemaTransformRule{"single_type_array"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

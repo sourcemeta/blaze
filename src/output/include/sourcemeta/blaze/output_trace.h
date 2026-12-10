@@ -6,10 +6,9 @@
 #endif
 
 #include <sourcemeta/blaze/evaluator.h>
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cstdint>     // std::uint8_t
 #include <functional>  // std::function, std::reference_wrapper
@@ -87,6 +86,9 @@ public:
   // Prevent accidental copies
   TraceOutput(const TraceOutput &) = delete;
   auto operator=(const TraceOutput &) -> TraceOutput & = delete;
+  TraceOutput(TraceOutput &&) = delete;
+  auto operator=(TraceOutput &&) -> TraceOutput & = delete;
+  ~TraceOutput() = default;
 
   auto operator()(const EvaluationType type, const bool result,
                   const Instruction &step,

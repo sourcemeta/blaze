@@ -1,6 +1,5 @@
-#include <sourcemeta/core/oauth_authorization.h>
-
 #include <sourcemeta/core/html.h>
+#include <sourcemeta/core/oauth_authorization.h>
 #include <sourcemeta/core/oauth_metadata.h>
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>

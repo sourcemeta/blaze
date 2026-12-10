@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/codegen.h>
+#include <sourcemeta/core/test.h>
 
 #include <map>    // std::map
 #include <string> // std::string

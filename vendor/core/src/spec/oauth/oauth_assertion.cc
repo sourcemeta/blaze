@@ -1,17 +1,16 @@
-#include <sourcemeta/core/oauth_assertion.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwt.h>
 #include <sourcemeta/core/jose_sign.h>
 #include <sourcemeta/core/jose_verify.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oauth_assertion.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/uri.h>
 
 #include <algorithm>   // std::ranges::find_if
 #include <cassert>     // assert
-#include <chrono>      // std::chrono::seconds, std::chrono::duration_cast
+#include <chrono>      // std::chrono
 #include <cstdint>     // std::int64_t
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string

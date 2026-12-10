@@ -1,8 +1,10 @@
 class EnumDropRedundantValidation final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   EnumDropRedundantValidation()
-      : SchemaTransformRule{"enum_drop_redundant_validation"} {};
+      : SchemaTransformRule{"enum_drop_redundant_validation"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

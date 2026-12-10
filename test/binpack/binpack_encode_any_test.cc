@@ -1,10 +1,11 @@
-#include <algorithm> // std::equal
-#include <cstddef>   // std::byte
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
+
+#include <algorithm> // std::equal
+#include <cstddef>   // std::byte
 #include <string>
 #include <utility>
 #include <vector>

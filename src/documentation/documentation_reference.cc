@@ -1,9 +1,9 @@
-#include "internal.h"
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/regex.h>
+
+#include "internal.h"
 
 #include <algorithm>   // std::sort, std::any_of, std::find, std::max
 #include <cassert>     // assert

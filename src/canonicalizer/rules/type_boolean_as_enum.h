@@ -1,7 +1,9 @@
 class TypeBooleanAsEnum final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  TypeBooleanAsEnum() : SchemaTransformRule{"type_boolean_as_enum"} {};
+
+  TypeBooleanAsEnum() : SchemaTransformRule{"type_boolean_as_enum"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

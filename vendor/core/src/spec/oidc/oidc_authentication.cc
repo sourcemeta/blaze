@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oidc_authentication.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/oauth.h>
+#include <sourcemeta/core/oidc_authentication.h>
 #include <sourcemeta/core/text.h>
 
 #include <array>       // std::array
@@ -228,7 +227,9 @@ auto append_extra_parameter(std::array<OAuthParameter, 11> &storage,
 
 } // namespace
 
-auto oidc_nonce() -> std::array<char, 43> { return oauth_random_token(); }
+auto oidc_nonce() -> std::array<char, 43> {
+  return oauth_random_token();
+}
 
 auto oidc_build_authentication_url(const std::string_view endpoint,
                                    const OIDCAuthenticationRequest &request,

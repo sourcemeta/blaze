@@ -1,7 +1,9 @@
 class DuplicateEnumValues final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::false_type;
-  DuplicateEnumValues() : SchemaTransformRule{"duplicate_enum_values"} {};
+
+  DuplicateEnumValues() : SchemaTransformRule{"duplicate_enum_values"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

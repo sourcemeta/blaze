@@ -1,8 +1,6 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
-
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/test.h>
 
 #include <optional>    // std::nullopt
 #include <string_view> // std::string_view
@@ -102,20 +100,22 @@ TEST(instruction_limit_of_zero_throws) {
 }
 
 TEST(depth_default_limit_is_unbounded) {
-  [[maybe_unused]] const auto schema_template{
+  const auto schema_template{
       sourcemeta::blaze::compile(NESTED, sourcemeta::core::schema_walker,
                                  sourcemeta::core::schema_resolver,
                                  sourcemeta::blaze::default_schema_compiler)};
+  EXPECT_EQ(schema_template.extra.size(), 4);
 }
 
 TEST(depth_limit_equal_to_the_nesting_succeeds) {
   sourcemeta::blaze::Tweaks tweaks;
   tweaks.max_depth = 4;
-  [[maybe_unused]] const auto schema_template{sourcemeta::blaze::compile(
+  const auto schema_template{sourcemeta::blaze::compile(
       NESTED, sourcemeta::core::schema_walker,
       sourcemeta::core::schema_resolver,
       sourcemeta::blaze::default_schema_compiler,
       sourcemeta::blaze::Mode::FastValidation, "", "", "", tweaks)};
+  EXPECT_EQ(schema_template.extra.size(), 4);
 }
 
 TEST(depth_limit_one_below_the_nesting_throws) {
@@ -136,9 +136,10 @@ TEST(depth_limit_one_below_the_nesting_throws) {
 }
 
 TEST(locations_default_limit_is_unbounded) {
-  [[maybe_unused]] const auto schema_template{sourcemeta::blaze::compile(
+  const auto schema_template{sourcemeta::blaze::compile(
       WITH_REMOTE, sourcemeta::core::schema_walker, remote_resolver,
       sourcemeta::blaze::default_schema_compiler)};
+  EXPECT_EQ(schema_template.extra.size(), 3);
 }
 
 TEST(location_limit_bounds_the_bundling_and_framing_preamble) {

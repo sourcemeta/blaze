@@ -1,16 +1,14 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/output.h>
 #include <sourcemeta/blaze/test.h>
-
-#include "test_utils.h"
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 #include <sourcemeta/core/yaml.h>
+
+#include "test_utils.h"
 
 #include <cstddef>    // std::size_t
 #include <filesystem> // std::filesystem::path

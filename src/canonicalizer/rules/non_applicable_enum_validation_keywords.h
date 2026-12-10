@@ -1,8 +1,10 @@
 class NonApplicableEnumValidationKeywords final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   NonApplicableEnumValidationKeywords()
-      : SchemaTransformRule{"non_applicable_enum_validation_keywords"} {};
+      : SchemaTransformRule{"non_applicable_enum_validation_keywords"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

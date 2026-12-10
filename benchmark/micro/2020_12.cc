@@ -1,16 +1,14 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
+#include <sourcemeta/blaze/output.h>
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>    // assert
 #include <cstddef>    // std::size_t
 #include <cstdint>    // std::int64_t
 #include <filesystem> // std::filesystem::path
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonschema.h>
-
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
-#include <sourcemeta/blaze/output.h>
 
 namespace {
 
@@ -22,7 +20,8 @@ auto noop_callback(const sourcemeta::blaze::EvaluationType, const bool,
                    const sourcemeta::blaze::InstructionExtra &,
                    const sourcemeta::core::WeakPointer &,
                    const sourcemeta::core::WeakPointer &,
-                   const sourcemeta::core::JSON &) -> void {}
+                   const sourcemeta::core::JSON &) -> void {
+}
 
 } // namespace
 

@@ -1,7 +1,9 @@
 class TypeNullAsEnum final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  TypeNullAsEnum() : SchemaTransformRule{"type_null_as_enum"} {};
+
+  TypeNullAsEnum() : SchemaTransformRule{"type_null_as_enum"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

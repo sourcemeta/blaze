@@ -1,7 +1,9 @@
 class EnumWithType final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  EnumWithType() : SchemaTransformRule{"enum_with_type"} {};
+
+  EnumWithType() : SchemaTransformRule{"enum_with_type"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

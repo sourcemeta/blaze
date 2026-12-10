@@ -1,7 +1,6 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/configuration.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/test.h>
 
 TEST(no_resolve_object) {
   const auto input{sourcemeta::core::parse_json(R"JSON({

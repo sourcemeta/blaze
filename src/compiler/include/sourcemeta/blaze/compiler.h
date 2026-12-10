@@ -6,9 +6,7 @@
 #endif
 
 #include <sourcemeta/blaze/compiler_error.h>
-
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
@@ -105,7 +103,8 @@ enum class Mode : std::uint8_t {
 /// behind, so what this holds is what compiling the schema cost
 class SOURCEMETA_BLAZE_COMPILER_EXPORT InstructionExtras {
 public:
-  explicit InstructionExtras(const std::uint64_t limit) : limit_{limit} {}
+  explicit InstructionExtras(const std::uint64_t limit) : limit_{limit} {
+  }
 
   /// Make room for another instruction, throwing once out of room
   auto push_back(InstructionExtra &&entry) -> void {
@@ -290,7 +289,9 @@ struct KeywordContext {
   }
 
   /// The mode the whole schema is being compiled in
-  [[nodiscard]] auto mode() const -> Mode { return this->global.mode; }
+  [[nodiscard]] auto mode() const -> Mode {
+    return this->global.mode;
+  }
 
   /// The same subschema, addressed from where the keyword sits rather than
   /// from the base, which is what an applicator compiles its children against

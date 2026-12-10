@@ -1,10 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include "evaluator_utils.h"
 
@@ -37,8 +35,9 @@ static auto to_instruction_index(const std::string_view name)
   // GCC 13, which this project still supports, ships no <print>, so these stay
   // on the C stdio calls that every supported toolchain has
   // NOLINTNEXTLINE(modernize-use-std-print)
-  std::fprintf(stderr, "Unknown instruction type: %.*s\n",
-               static_cast<int>(name.size()), name.data());
+  [[maybe_unused]] const auto written{
+      std::fprintf(stderr, "Unknown instruction type: %.*s\n",
+                   static_cast<int>(name.size()), name.data())};
   std::unreachable();
 }
 
@@ -127,7 +126,7 @@ auto check_fixture_comment(const std::filesystem::path &path,
                              ": expected `comment` to be a non-empty string"};
   }
 
-  if (comment->to_string().find('\n') != sourcemeta::core::JSON::String::npos) {
+  if (comment->to_string().contains('\n')) {
     throw std::runtime_error{path.string() +
                              ": expected `comment` to be a single line"};
   }
@@ -615,7 +614,8 @@ auto parse_fixtures(const std::filesystem::path &directory) -> const
   }
 
   // NOLINTNEXTLINE(modernize-use-std-print)
-  std::fprintf(stderr, "-- Parsing: %s\n", directory.string().c_str());
+  [[maybe_unused]] const auto written{
+      std::fprintf(stderr, "-- Parsing: %s\n", directory.string().c_str())};
 
   std::vector<std::filesystem::path> paths;
   for (const std::filesystem::directory_entry &entry :
@@ -857,6 +857,7 @@ auto run_trace_test(const std::string &name, const sourcemeta::core::JSON &data,
                                  trace_descriptions.at(index).to_string());
   }
 }
+
 auto run_error_test(const std::string &name, const sourcemeta::core::JSON &data,
                     const std::string &metaschema,
                     const std::string &default_dialect,
@@ -881,10 +882,12 @@ auto run_error_test(const std::string &name, const sourcemeta::core::JSON &data,
     // Any other failure is still a failure of this expectation, and reporting
     // it here beats letting it escape as an uncaught exception
     // NOLINTNEXTLINE(modernize-use-std-print)
-    std::fprintf(stderr, "Unexpected exception: %s\n", error.what());
+    [[maybe_unused]] const auto written{
+        std::fprintf(stderr, "Unexpected exception: %s\n", error.what())};
     FAIL();
   }
 }
+
 // Asking for the schema, which is either compiling it or compiling it and then
 // evaluating the instance the fixture carries. A fixture that names an
 // instance expects the throw to come from evaluation, and one that does not
@@ -999,7 +1002,8 @@ auto expect_thrown(const std::string &name, const sourcemeta::core::JSON &data,
     // Reporting it here beats letting it escape as an uncaught exception, and
     // a fixture naming an exception this does not catch lands here too
     // NOLINTNEXTLINE(modernize-use-std-print)
-    std::fprintf(stderr, "Unexpected exception: %s\n", error.what());
+    [[maybe_unused]] const auto written{
+        std::fprintf(stderr, "Unexpected exception: %s\n", error.what())};
     FAIL();
   }
 
@@ -1047,7 +1051,7 @@ static auto register_error_tests(
               "_exhaustive", sourcemeta::blaze::Mode::Exhaustive}}) {
       sourcemeta::core::test_register(
           suite_name, name + mode_suffix, __FILE__, __LINE__,
-          [name, test_case, metaschema, default_dialect, mode]() -> void {
+          [name, test_case, metaschema, default_dialect, mode] -> void {
             run_error_test(name, test_case, metaschema, default_dialect, mode);
           });
     }
@@ -1071,7 +1075,7 @@ static auto register_thrown_tests(
               "_exhaustive", sourcemeta::blaze::Mode::Exhaustive}}) {
       sourcemeta::core::test_register(
           suite_name, name + mode_suffix, __FILE__, __LINE__,
-          [name, test_case, default_dialect, mode]() -> void {
+          [name, test_case, default_dialect, mode] -> void {
             run_thrown_test(name, test_case, default_dialect, mode);
           });
     }
@@ -1097,7 +1101,7 @@ register_tests(const std::filesystem::path &directory,
 
       sourcemeta::core::test_register(suite_name, title, __FILE__, __LINE__,
                                       [name, test_case, mode, mode_key,
-                                       metaschema, default_dialect]() -> void {
+                                       metaschema, default_dialect] -> void {
                                         run_trace_test(name, test_case, mode,
                                                        mode_key, metaschema,
                                                        default_dialect);
@@ -1225,7 +1229,8 @@ auto main(int argc, char **argv) -> int {
         sourcemeta::core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_3);
   } catch (const std::exception &error) {
     // NOLINTNEXTLINE(modernize-use-std-print)
-    std::fprintf(stderr, "Error: %s\n", error.what());
+    [[maybe_unused]] const auto written{
+        std::fprintf(stderr, "Error: %s\n", error.what())};
     return EXIT_FAILURE;
   }
 

@@ -3,7 +3,6 @@
 
 // NOLINTNEXTLINE(misc-header-include-cycle)
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/css.h>
 #include <sourcemeta/core/dns.h>
@@ -13,7 +12,7 @@
 #include <sourcemeta/core/time.h>
 #include <sourcemeta/core/uritemplate.h>
 
-#include <algorithm> // std::find
+#include <algorithm> // std::ranges::any_of, std::ranges::find
 #include <cassert>   // assert
 #include <vector>    // std::vector
 
@@ -229,9 +228,9 @@ resolve_string_target(const JSON::String *property_target, const JSON &instance,
   const auto &target{resolve_instance(instance, relative_instance_location)};
   if (!target.is_string()) [[unlikely]] {
     return nullptr;
-  } else {
-    return &target.to_string();
   }
+
+  return &target.to_string();
 }
 
 // The entries a loop matches on, and the entries a loop that counts what it
@@ -299,13 +298,12 @@ inline auto type_set_test(const ValueTypes &types,
 inline auto effective_type_strict_real(const JSON &instance) noexcept
     -> JSON::Type {
   const auto real_type{instance.type()};
-  switch (real_type) {
-    case JSON::Type::Decimal:
-      return instance.to_decimal().is_integer() ? JSON::Type::Integer
-                                                : JSON::Type::Real;
-    default:
-      return real_type;
+  if (real_type == JSON::Type::Decimal) {
+    return instance.to_decimal().is_integer() ? JSON::Type::Integer
+                                              : JSON::Type::Real;
   }
+
+  return real_type;
 }
 
 // An integral number that no 64-bit integer can hold cannot be narrowed to one
@@ -458,13 +456,11 @@ inline auto evaluate_instruction_with_property(
 
 #define INSTRUCTION_DIRECT(name, value_type)                                   \
   SOURCEMETA_FORCEINLINE inline auto DIRECT_##name(                            \
-      const sourcemeta::core::JSON &target, const value_type &value)           \
-      ->bool
+      const sourcemeta::core::JSON &target, const value_type &value) -> bool
 
 #define INSTRUCTION_DIRECT_COPY(name, value_type)                              \
   SOURCEMETA_FORCEINLINE inline auto DIRECT_##name(                            \
-      const sourcemeta::core::JSON &target, const value_type value)            \
-      ->bool
+      const sourcemeta::core::JSON &target, const value_type value) -> bool
 
 #define DIRECT(name, target, value) DIRECT_##name(target, value)
 
@@ -854,7 +850,9 @@ INSTRUCTION_HANDLER(AssertionObjectSizeGreater) {
   EVALUATE_END(AssertionObjectSizeGreater);
 }
 
-INSTRUCTION_DIRECT(AssertionEqual, ValueJSON) { return target == value; }
+INSTRUCTION_DIRECT(AssertionEqual, ValueJSON) {
+  return target == value;
+}
 
 INSTRUCTION_HANDLER(AssertionEqual) {
   EVALUATE_BEGIN_NO_PRECONDITION(AssertionEqual);
@@ -2852,6 +2850,9 @@ INSTRUCTION_HANDLER(LoopItems) {
       for (const auto &child : instruction.children) {
         bool child_ok;
         if (direct_children) [[likely]] {
+          // One of this file's tables that reaches an instruction without
+          // going through the dispatcher, which holds a single entry here
+          // NOLINTNEXTLINE(readability-trivial-switch)
           switch (child.type) {
             case InstructionIndex::AssertionTypeArrayBounded:
               child_ok =
@@ -2964,8 +2965,8 @@ INSTRUCTION_HANDLER(LoopItemsUnevaluated) {
       const auto already_evaluated{
           visible_marks.empty()
               ? context.evaluator->is_evaluated(&new_instance, context.frame)
-              : std::find(visible_marks.cbegin(), visible_marks.cend(),
-                          &new_instance) != visible_marks.cend()};
+              : std::ranges::find(visible_marks, &new_instance) !=
+                    visible_marks.cend()};
       if (already_evaluated) {
         continue;
       }
@@ -3369,6 +3370,7 @@ INSTRUCTION_HANDLER(LoopContains) {
 
   EVALUATE_END(LoopContains);
 }
+
 // NOLINTEND(readability-identifier-naming)
 
 #undef INSTRUCTION_HANDLER

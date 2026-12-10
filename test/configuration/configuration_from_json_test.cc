@@ -1,7 +1,6 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/configuration.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/test.h>
 #include <sourcemeta/core/uri.h>
 
 #define EXPECT_CONFIGURATION_FROM_JSON_PARSE_ERROR(                            \

@@ -1,11 +1,11 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/canonicalizer.h>
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
+
+#include "canonicalizer_test_utils.h"
 
 #include <algorithm>   // std::ranges::contains
 #include <cstddef>     // std::size_t
@@ -17,8 +17,6 @@
 #include <string_view> // std::string_view
 #include <utility>     // std::pair
 #include <vector>      // std::vector
-
-#include "canonicalizer_test_utils.h"
 
 namespace {
 
@@ -538,7 +536,7 @@ auto register_tests(const std::filesystem::path &directory) -> std::size_t {
     const auto test{sourcemeta::core::read_json(entry.path())};
     sourcemeta::core::test_register(
         "CanonicalizerSuite_" + dialect, name.str(), __FILE__, __LINE__,
-        [test, dialect]() -> void { run_canonicalizer_test(test, dialect); });
+        [test, dialect] -> void { run_canonicalizer_test(test, dialect); });
     count += 1;
   }
 

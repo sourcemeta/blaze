@@ -1,11 +1,11 @@
-#include <cstddef> // std::byte
-#include <vector>  // std::vector
-
 #include <sourcemeta/blaze/binpack.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
+
+#include <cstddef> // std::byte
+#include <vector>  // std::vector
+
 TEST(FIXED_TYPED_ARBITRARY_OBJECT__no_length_string__integer) {
   using namespace sourcemeta::blaze;
   const sourcemeta::core::JSON document =

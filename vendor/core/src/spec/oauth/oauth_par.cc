@@ -1,8 +1,7 @@
-#include <sourcemeta/core/oauth_par.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth_authorization.h>
+#include <sourcemeta/core/oauth_par.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/uri.h>
 
@@ -112,7 +111,8 @@ auto oauth_build_par_authorization_url(const std::string_view endpoint,
   URI::escape(request_uri, sink);
 }
 
-OAuthPARResponse::OAuthPARResponse(const JSON &data) : data_{&data} {}
+OAuthPARResponse::OAuthPARResponse(const JSON &data) : data_{&data} {
+}
 
 auto OAuthPARResponse::request_uri() const -> std::optional<std::string_view> {
   return oauth_json_string_member(*this->data_, "request_uri"sv,
@@ -130,7 +130,9 @@ auto OAuthPARResponse::expires_in() const
   return positive ? value : std::nullopt;
 }
 
-auto OAuthPARResponse::data() const -> const JSON & { return *this->data_; }
+auto OAuthPARResponse::data() const -> const JSON & {
+  return *this->data_;
+}
 
 auto oauth_parse_par_request(
     const std::string_view body, SecureString &storage,

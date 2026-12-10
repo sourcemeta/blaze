@@ -1,12 +1,11 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonl.h>
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/options.h>
-
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
 
 // Profile the compilation of a schema and the evaluation of a set of instances
 // against it, and report the measurements as a single JSON document. Every
@@ -665,7 +664,8 @@ class CounterScope {
 public:
   explicit CounterScope(std::optional<PerfCounters> &counters)
       : counters_{counters},
-        started_{counters.has_value() && counters->start()} {}
+        started_{counters.has_value() && counters->start()} {
+  }
 
   // A scope whose counters failed to start or stop has no sample, rather than
   // one holding whatever the previous scope left behind

@@ -1,5 +1,4 @@
 #include <sourcemeta/blaze/output_jsonld.h>
-
 #include <sourcemeta/core/email.h>
 #include <sourcemeta/core/jsonld.h>
 #include <sourcemeta/core/jsonpointer.h>
@@ -282,7 +281,7 @@ auto parse_direction(const sourcemeta::core::JSON &value)
 }
 
 auto direction_text(const sourcemeta::core::JSONLDDirection direction)
-    -> sourcemeta::core::JSON::String {
+    -> std::string_view {
   return direction == sourcemeta::core::JSONLDDirection::LTR ? "ltr" : "rtl";
 }
 

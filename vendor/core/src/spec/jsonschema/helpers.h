@@ -2,22 +2,21 @@
 #define SOURCEMETA_CORE_JSONSCHEMA_HELPERS_H
 
 #include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
 #include <algorithm>     // std::equal
-#include <array>         // std::array
+#include <array>         // std::array, std::to_array
 #include <cassert>       // assert
 #include <deque>         // std::deque
-#include <exception>     // std::exception_ptr, std::current_exception
+#include <exception>     // std::exception, std::exception_ptr,
+                         // std::current_exception
 #include <functional>    // std::equal_to, std::hash
-#include <optional>      // std::optional
-#include <string_view>   // std::string_view
+#include <optional>      // std::optional, std::nullopt
+#include <string_view>   // std::string_view, std::string_view_literals
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::pair, std::move, std::forward,
-                         // std::unreachable
+#include <utility>       // std::pair, std::move, std::forward, std::unreachable
 #include <vector>        // std::vector
 
 namespace sourcemeta::core {
@@ -507,16 +506,22 @@ inline auto embedded_metaschema_link_valid(
 // the way out is what holds an operation's handlers to failures of the
 // library's own making, and the boundary that unwraps this rethrows the very
 // exception that was thrown, dynamic type and all. This carries no error of
-// its own, so it deliberately derives from nothing: a handler that means to
-// catch what the caller threw unwraps this rather than naming a base of it
-struct ForeignError {
+// its own, and a handler that means to catch what the caller threw unwraps
+// this rather than reading anything out of it
+struct ForeignError : public std::exception {
+  explicit ForeignError(const std::exception_ptr &value) : error{value} {
+  }
+
   std::exception_ptr error;
 };
 
+// ClangTidy 23 reports the pack this forwards as never forwarded, as it does
+// not see through a generic lambda that spells out its template parameters
 // The result borrows the function, so it must not outlive it
 template <typename Function>
 inline auto guard_foreign(const Function &function) {
   return [&function]<typename... Arguments>(
+             // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
              Arguments &&...arguments) -> decltype(auto) {
     try {
       return function(std::forward<Arguments>(arguments)...);

@@ -1,5 +1,4 @@
 #include <sourcemeta/blaze/compiler.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
@@ -217,7 +216,7 @@ auto main(int argc, char **argv) noexcept -> int {
     std::vector<sourcemeta::core::Pointer> pointers;
     if (options.contains("paths")) {
       for (const auto &value : options.at("paths")) {
-        pointers.push_back(sourcemeta::core::to_pointer(std::string{value}));
+        pointers.push_back(sourcemeta::core::to_pointer(value));
       }
     }
 

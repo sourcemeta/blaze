@@ -1,11 +1,11 @@
-#include "internal.h"
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/regex.h>
 
-#include <algorithm>   // std::sort, std::any_of, std::find, std::max
+#include "internal.h"
+
+#include <algorithm>   // std::ranges::any_of, std::ranges::find
 #include <cassert>     // assert
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int64_t, std::uint8_t, std::uint32_t
@@ -128,10 +128,9 @@ auto name_allowed(const JSON &keys, const JSON::String &name,
 // Whether a name matches one of the given patterns.
 auto matches_any(const std::vector<JSON::String> &patterns,
                  const JSON::String &name, const Pointer &pointer) -> bool {
-  return std::any_of(patterns.cbegin(), patterns.cend(),
-                     [&name, &pointer](const auto &pattern) {
-                       return pattern_covers(pattern, name, pointer);
-                     });
+  return std::ranges::any_of(patterns, [&name, &pointer](const auto &pattern) {
+    return pattern_covers(pattern, name, pointer);
+  });
 }
 
 // The names, and the patterns of names, a subschema names itself.
@@ -261,8 +260,7 @@ auto hold_to_patterns(JSON &pattern_properties,
                       const std::vector<JSON::String> &own_patterns,
                       const JSON &except, const JSON &other) -> void {
   for (const auto &pattern : patterns) {
-    if (std::find(own_patterns.cbegin(), own_patterns.cend(), pattern) ==
-        own_patterns.cend()) {
+    if (std::ranges::find(own_patterns, pattern) == own_patterns.cend()) {
       pattern_properties.push_back(held_by(&pattern, except, other));
     }
   }

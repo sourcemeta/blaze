@@ -1,10 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include "suite_compatibility.h"
 
@@ -117,12 +115,14 @@ auto compile_error_message(const std::string &case_key,
 
 auto write_case_title(const sourcemeta::blaze::Mode mode,
                       const std::string &file_name,
-                      const std::string &case_description, std::ostream &output)
+                      const std::string &case_description,
+                      const std::size_t case_ordinal, std::ostream &output)
     -> void {
   output << mode_name(mode) << "_";
   slugify(file_name, output);
   output << "__";
   slugify(case_description, output);
+  output << "__" << case_ordinal;
 }
 
 auto run_official_test(const bool valid,
@@ -171,7 +171,13 @@ static auto register_tests(const std::filesystem::path &group,
     assert(suite.defines("tests"));
     assert(suite.at("tests").is_array());
 
+    // As with the tests of a case below, several files hold cases whose
+    // descriptions only differ in punctuation, which the slug drops, so the
+    // position within the file is what keeps their names apart
+    std::size_t case_ordinal{0};
     for (const auto &test_case : suite.at("tests").as_array()) {
+      case_ordinal++;
+
       assert(test_case.is_object());
       assert(test_case.defines("description"));
       assert(test_case.defines("schema"));
@@ -230,12 +236,13 @@ static auto register_tests(const std::filesystem::path &group,
           // Registering the failure keeps it addressable by name and stops one
           // schema the compiler refuses from taking down the whole run
           std::ostringstream title;
-          write_case_title(mode, file_name, case_description, title);
+          write_case_title(mode, file_name, case_description, case_ordinal,
+                           title);
           title << "__compile_error";
           const auto message{
               compile_error_message(case_key, default_dialect, error.what())};
           sourcemeta::core::test_register(
-              suite_name, title.str(), __FILE__, __LINE__, [message]() -> void {
+              suite_name, title.str(), __FILE__, __LINE__, [message] -> void {
                 sourcemeta::core::test_report_failure(__FILE__, __LINE__,
                                                       message);
               });
@@ -262,7 +269,8 @@ static auto register_tests(const std::filesystem::path &group,
           }
 
           std::ostringstream title;
-          write_case_title(mode, file_name, case_description, title);
+          write_case_title(mode, file_name, case_description, case_ordinal,
+                           title);
           title << "__";
           slugify(test.at("description").to_string(), title);
           title << "__" << ordinal;
@@ -272,7 +280,7 @@ static auto register_tests(const std::filesystem::path &group,
 
           sourcemeta::core::test_register(
               suite_name, title.str(), __FILE__, __LINE__,
-              [valid, schema_template, instance]() -> void {
+              [valid, schema_template, instance] -> void {
                 run_official_test(valid, schema_template, instance);
               });
         }

@@ -1,11 +1,10 @@
+#include <sourcemeta/blaze/convert.h>
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>    // assert
 #include <filesystem> // std::filesystem
-
-#include <sourcemeta/blaze/convert.h>
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonschema.h>
 
 BENCHMARK(Convert_Draft3_To_2020_12) {
   const auto schema{

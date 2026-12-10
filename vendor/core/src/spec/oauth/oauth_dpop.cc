@@ -1,5 +1,3 @@
-#include <sourcemeta/core/oauth_dpop.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose_algorithm.h>
 #include <sourcemeta/core/jose_jwk.h>
@@ -7,16 +5,17 @@
 #include <sourcemeta/core/jose_sign.h>
 #include <sourcemeta/core/jose_verify.h>
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oauth_dpop.h>
 #include <sourcemeta/core/oauth_random.h>
 #include <sourcemeta/core/time.h>
 
 #include "oauth_json.h"
 #include "oauth_syntax.h"
 
-#include <algorithm> // std::ranges::find, std::ranges::all_of, std::ranges::count_if
+#include <algorithm>   // std::ranges::*
 #include <array>       // std::array
 #include <cassert>     // assert
-#include <chrono>      // std::chrono::seconds, std::chrono::duration_cast
+#include <chrono>      // std::chrono
 #include <cstdint>     // std::int64_t, std::uint8_t
 #include <mutex>       // std::scoped_lock
 #include <optional>    // std::optional, std::nullopt
@@ -114,7 +113,8 @@ auto dpop_has_private_material(const JSON &key) -> bool {
 } // namespace
 
 OAuthDPoPProofer::OAuthDPoPProofer(JWKPrivate key, const JWSAlgorithm algorithm)
-    : key_{std::move(key)}, algorithm_{algorithm} {}
+    : key_{std::move(key)}, algorithm_{algorithm} {
+}
 
 auto OAuthDPoPProofer::proof(const std::string_view server,
                              const std::string_view method,

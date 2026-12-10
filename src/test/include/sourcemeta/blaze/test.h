@@ -5,12 +5,10 @@
 #include <sourcemeta/blaze/test_export.h>
 #endif
 
-#include <sourcemeta/blaze/test_error.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
-
+#include <sourcemeta/blaze/test_error.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>

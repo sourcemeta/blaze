@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/test.h>
 
 #include "alterschema_test_utils.h"
 
@@ -470,6 +469,7 @@ TEST(openapi_3_2_invalid_example_with_valid_examples) {
 
   EXPECT_EQ(document, expected);
 }
+
 TEST(openapi_3_2_valid_example_string_on_object_schema) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://spec.openapis.org/oas/3.2/dialect/2025-09-17",

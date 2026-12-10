@@ -1,5 +1,4 @@
 #include <sourcemeta/blaze/binpack.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
@@ -91,6 +90,9 @@ auto parse_size_artifact(const std::string_view contents)
     -> std::optional<std::string::size_type> {
   std::string::size_type result{0};
   const auto *const end{contents.data() + contents.size()};
+  // The end of the view is handed over alongside its start, so the call has
+  // the size the rule asks for
+  // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
   const auto outcome{std::from_chars(contents.data(), end, result)};
   if (outcome.ec != std::errc{} || std::string_view{outcome.ptr, end} != "\n") {
     return std::nullopt;

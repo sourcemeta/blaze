@@ -1,8 +1,8 @@
-#include <cstdint>
-#include <string>
-
 #include <sourcemeta/blaze/binpack_encoder_cache.h>
 #include <sourcemeta/core/test.h>
+
+#include <cstdint>
+#include <string>
 
 TEST(cache_record_string) {
   sourcemeta::blaze::BinPackCache cache;

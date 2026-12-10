@@ -1,4 +1,9 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
+#include <sourcemeta/blaze/output.h>
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
@@ -6,13 +11,6 @@
 #include <unordered_set> // std::unordered_set
 #include <utility>       // std::move
 #include <variant>       // std::holds_alternative
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonschema.h>
-
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
-#include <sourcemeta/blaze/output.h>
 
 // The number of books in the catalog and how many authors each one carries.
 // Together they set how many annotations the run emits, so they are the knobs

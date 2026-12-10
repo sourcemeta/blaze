@@ -1,14 +1,13 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
+#include <sourcemeta/blaze/output.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/options.h>
 
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
-#include <sourcemeta/blaze/output.h>
-
 #include "tweaks.h"
 
-#include <algorithm>   // std::sort, std::max
+#include <algorithm>   // std::max, std::ranges::sort
 #include <cstdlib>     // EXIT_SUCCESS, EXIT_FAILURE
 #include <filesystem>  // std::filesystem::path
 #include <iostream>    // std::cerr, std::cout
@@ -155,7 +154,7 @@ auto emit_fixture_section(const sourcemeta::blaze::Template &schema_template,
 auto print_map(const std::map<std::string_view, std::size_t> &input) -> void {
   std::vector<std::pair<std::string_view, std::size_t>> list{input.cbegin(),
                                                              input.cend()};
-  std::sort(list.begin(), list.end(), [](const auto &left, const auto &right) {
+  std::ranges::sort(list, [](const auto &left, const auto &right) {
     return left.second > right.second;
   });
 
@@ -169,9 +168,6 @@ auto print_map(const std::map<std::string_view, std::size_t> &input) -> void {
               << value << '\n';
   }
 }
-
-static std::map<std::string_view, std::size_t> global_keywords_count;
-static std::map<std::string_view, std::size_t> global_steps_count;
 
 auto main(int argc, char **argv) noexcept -> int {
   sourcemeta::core::Options options;
@@ -264,7 +260,7 @@ auto main(int argc, char **argv) noexcept -> int {
     std::vector<sourcemeta::core::Pointer> pointers;
     if (options.contains("paths")) {
       for (const auto &path : options.at("paths")) {
-        pointers.push_back(sourcemeta::core::to_pointer(std::string{path}));
+        pointers.push_back(sourcemeta::core::to_pointer(path));
       }
     }
 
@@ -301,9 +297,12 @@ auto main(int argc, char **argv) noexcept -> int {
       return EXIT_SUCCESS;
     }
 
+    std::map<std::string_view, std::size_t> keywords_count;
+    std::map<std::string_view, std::size_t> steps_count;
     sourcemeta::blaze::TraceOutput output{
         schema_template,
-        [](const sourcemeta::blaze::TraceOutput::Entry &entry) {
+        [&keywords_count,
+         &steps_count](const sourcemeta::blaze::TraceOutput::Entry &entry) {
           switch (entry.type) {
             case sourcemeta::blaze::TraceOutput::EntryType::Push:
               std::cout << "-> (push) ";
@@ -330,11 +329,11 @@ auto main(int argc, char **argv) noexcept -> int {
           std::cout << "   of \"" << entry.keyword_location << "\"\n";
 
           if (entry.type == sourcemeta::blaze::TraceOutput::EntryType::Push) {
-            global_steps_count[entry.name] += 1;
+            steps_count[entry.name] += 1;
             if (!entry.evaluate_path.empty() &&
                 entry.evaluate_path.back().is_property()) {
               const auto &keyword{entry.evaluate_path.back().to_property()};
-              global_keywords_count[keyword] += 1;
+              keywords_count[keyword] += 1;
             }
           }
         }};
@@ -344,10 +343,10 @@ auto main(int argc, char **argv) noexcept -> int {
 
     std::cout << "\n";
     std::cout << "==== KEYWORD STATS\n";
-    print_map(global_keywords_count);
+    print_map(keywords_count);
     std::cout << "\n";
     std::cout << "==== STEP STATS\n";
-    print_map(global_steps_count);
+    print_map(steps_count);
     std::cout << "\n";
 
     if (!result) {

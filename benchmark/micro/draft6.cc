@@ -1,12 +1,10 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/core/benchmark.h>
-
-#include <cassert> // assert
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
+#include <cassert> // assert
 
 BENCHMARK(Micro_Draft6_Property_Names) {
   const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({

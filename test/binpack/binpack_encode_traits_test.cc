@@ -1,7 +1,7 @@
-#include <type_traits>
-
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/test.h>
+
+#include <type_traits>
 
 TEST(not_copy_constructible) {
   const bool result{

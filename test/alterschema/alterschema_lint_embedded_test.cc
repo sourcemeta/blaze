@@ -1,13 +1,15 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
-
-#include <optional>
+#include <sourcemeta/core/test.h>
 
 #include "alterschema_test_utils.h"
 
+#include <optional>
+
+// The trace vector and the outcome are declared by these macros and captured
+// by the callback they install, none of which can be parenthesized
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define LINT_EMBEDDED_WITHOUT_FIX(document, paths, result, traces)             \
   std::vector<                                                                 \
       std::tuple<sourcemeta::core::Pointer, std::string, std::string,          \
@@ -62,6 +64,7 @@
         traces.emplace_back(entry_pointer, rule_name, rule_message,            \
                             rule_outcome, rule_fixable);                       \
       });
+// NOLINTEND(bugprone-macro-parentheses)
 
 TEST(top_level_rules_stay_quiet_on_every_embedded_root) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({

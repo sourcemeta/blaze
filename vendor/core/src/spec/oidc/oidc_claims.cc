@@ -1,6 +1,5 @@
-#include <sourcemeta/core/oidc_claims.h>
-
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/oidc_claims.h>
 
 #include <array>       // std::array
 #include <cstddef>     // std::size_t

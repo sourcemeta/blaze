@@ -1,15 +1,14 @@
+#include <sourcemeta/blaze/alterschema.h>
+#include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>    // assert
 #include <cstddef>    // std::size_t
 #include <filesystem> // std::filesystem
 #include <map>        // std::map
 #include <string>     // std::string, std::to_string
-
-#include <sourcemeta/blaze/alterschema.h>
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonschema.h>
 
 BENCHMARK(Alterschema_Check_Readibility_ISO_Language_Set_3) {
   const auto schema{sourcemeta::core::read_json(

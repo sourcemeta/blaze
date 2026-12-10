@@ -1,12 +1,10 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/documentation.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <filesystem> // std::filesystem
 #include <string>     // std::string
@@ -55,7 +53,7 @@ auto register_tests(const std::filesystem::path &suite) -> void {
       const auto &directory{entry.path()};
       sourcemeta::core::test_register(
           name, directory.filename().string(), __FILE__, __LINE__,
-          [directory]() -> void { run_documentation_test(directory); });
+          [directory] -> void { run_documentation_test(directory); });
     }
   }
 }

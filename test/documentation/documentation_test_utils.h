@@ -1,16 +1,13 @@
 #ifndef SOURCEMETA_BLAZE_DOCUMENTATION_TEST_UTILS_H_
 #define SOURCEMETA_BLAZE_DOCUMENTATION_TEST_UTILS_H_
 
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/blaze/documentation.h>
-
+#include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <string> // std::string
 

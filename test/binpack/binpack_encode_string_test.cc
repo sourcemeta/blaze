@@ -1,9 +1,10 @@
-#include <cstddef> // std::byte
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
-#include <vector> // std::vector
+
+#include <cstddef> // std::byte
+#include <vector>  // std::vector
 
 TEST(UTF8_STRING_NO_LENGTH_foo_bar) {
   const sourcemeta::core::JSON document{"foo bar"};

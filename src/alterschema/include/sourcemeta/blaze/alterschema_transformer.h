@@ -54,7 +54,9 @@ public:
 
   /// The result of evaluating a rule
   struct Result {
-    Result(const bool outcome) : applies{outcome} {}
+    Result(const bool outcome) : applies{outcome} {
+    }
+
     Result(const sourcemeta::core::Pointer &pointer)
         : applies{true}, locations{pointer} {
       assert(this->locations.size() == 1);
@@ -79,7 +81,8 @@ public:
     Result(std::vector<sourcemeta::core::Pointer> &&pointers,
            sourcemeta::core::JSON::String &&message)
         : applies{true}, locations{std::move(pointers)},
-          description{std::move(message)} {}
+          description{std::move(message)} {
+    }
 
     bool applies;
     std::vector<sourcemeta::core::Pointer> locations;
@@ -148,6 +151,7 @@ public:
   auto operator=(const SchemaTransformer &) -> SchemaTransformer & = delete;
   SchemaTransformer(SchemaTransformer &&) = default;
   auto operator=(SchemaTransformer &&) -> SchemaTransformer & = default;
+  ~SchemaTransformer() = default;
 #endif
 
   /// Add a rule to the bundle. Rules are evaluated in the order they are added.
@@ -222,8 +226,13 @@ public:
         const sourcemeta::core::JSON::String &exclude_keyword = "") const
       -> std::pair<bool, std::uint8_t>;
 
-  [[nodiscard]] auto begin() const -> auto { return this->rules_.cbegin(); }
-  [[nodiscard]] auto end() const -> auto { return this->rules_.cend(); }
+  [[nodiscard]] auto begin() const -> auto {
+    return this->rules_.cbegin();
+  }
+
+  [[nodiscard]] auto end() const -> auto {
+    return this->rules_.cend();
+  }
 
 private:
 #if defined(_MSC_VER)

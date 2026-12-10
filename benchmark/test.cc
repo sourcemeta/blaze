@@ -1,17 +1,15 @@
+#include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/blaze/test.h>
 #include <sourcemeta/core/benchmark.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <cassert>     // assert
 #include <filesystem>  // std::filesystem
 #include <functional>  // std::ref
 #include <optional>    // std::optional
 #include <string_view> // std::string_view
-
-#include <sourcemeta/blaze/compiler.h>
-#include <sourcemeta/blaze/test.h>
-#include <sourcemeta/core/jsonschema.h>
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonpointer.h>
 
 static constexpr std::string_view WOT_IDENTIFIER{
     "https://schemas.sourcemeta.com/w3c/wot/v1.1/thing-description"};
@@ -24,6 +22,9 @@ BENCHMARK(TestSuite_Parse_WoT) {
   const auto resolver{[&schema](const std::string_view identifier)
                           -> sourcemeta::core::SchemaResolverResult {
     if (identifier == WOT_IDENTIFIER) {
+      // The resolver may be asked for this identifier more than once, so the
+      // schema has to stay behind rather than be handed over
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return schema;
     }
 

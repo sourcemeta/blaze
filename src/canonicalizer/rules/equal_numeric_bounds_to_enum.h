@@ -1,8 +1,10 @@
 class EqualNumericBoundsToEnum final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   EqualNumericBoundsToEnum()
-      : SchemaTransformRule{"equal_numeric_bounds_to_enum"} {};
+      : SchemaTransformRule{"equal_numeric_bounds_to_enum"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
