@@ -1,10 +1,9 @@
-#include <sourcemeta/core/test.h>
-
-#include <sstream>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
+#include <sourcemeta/core/test.h>
+
+#include <sstream> // std::ostringstream
 
 TEST(prettify_annotations) {
   const auto schema{sourcemeta::core::parse_json(R"JSON({
@@ -341,6 +340,9 @@ TEST(prettify_annotations_unknown_keyword_scalar_in_custom_dialect) {
   const auto resolver{[&metaschema](const std::string_view identifier)
                           -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/meta/core-only") {
+      // The resolver may be asked for this identifier more than once, so the
+      // metaschema has to stay behind rather than be handed over
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return metaschema;
     }
     return sourcemeta::core::schema_resolver(identifier);

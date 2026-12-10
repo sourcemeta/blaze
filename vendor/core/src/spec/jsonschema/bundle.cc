@@ -1,10 +1,10 @@
 #include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/uri.h>
 
 #include "helpers.h"
 
-#include <algorithm> // std::ranges::any_of, std::ranges::none_of, std::ranges::reverse
+#include <algorithm>     // std::ranges::any_of, std::ranges::none_of,
+                         // std::ranges::reverse
 #include <cassert>       // assert
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint64_t
@@ -12,7 +12,7 @@
 #include <functional>    // std::cref
 #include <iterator>      // std::make_move_iterator
 #include <map>           // std::map
-#include <optional>      // std::optional
+#include <optional>      // std::optional, std::nullopt
 #include <string>        // std::string
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map
@@ -1297,12 +1297,11 @@ auto elevate_embedded_resources(
       if (!agrees) {
         const auto elsewhere{
             what_a_name_reaches(state, canonical_uri(identifier_string))};
-        if (elsewhere.schema != nullptr) {
-          if (!says_the_same_as_it_arrived(elsewhere, value, container,
-                                           remote_dialect_uri)) {
-            throw SchemaError(
-                "Conflicting embedded resources with the same identifier");
-          }
+        if ((elsewhere.schema != nullptr) &&
+            (!says_the_same_as_it_arrived(elsewhere, value, container,
+                                          remote_dialect_uri))) {
+          throw SchemaError(
+              "Conflicting embedded resources with the same identifier");
         }
       }
 
@@ -1738,6 +1737,7 @@ auto expand_unresolved_reference(
                                  .origin = identifier,
                                  .origin_reference = reported});
 }
+
 // Read one document, settle the references it spells, and hand back the
 // remotes it reaches for the caller to embed
 auto expand_references(

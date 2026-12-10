@@ -4,7 +4,6 @@
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
 #include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/regex.h>
 
 #include <cassert>     // assert
@@ -77,7 +76,8 @@ SchemaRule::SchemaRule(const sourcemeta::core::JSON &schema,
     : SchemaTransformRule{extract_title(schema), extract_description(schema)},
       template_{compile(schema, walker, resolver, compiler, Mode::Exhaustive,
                         default_dialect, "", "", tweaks)},
-      scope_{scope} {};
+      scope_{scope} {
+}
 
 auto SchemaRule::condition(
     const sourcemeta::core::JSON &schema, const sourcemeta::core::JSON &,

@@ -7,7 +7,6 @@
 
 #include <sourcemeta/blaze/evaluator_error.h>
 #include <sourcemeta/blaze/evaluator_instruction.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/regex.h>

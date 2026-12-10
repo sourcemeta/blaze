@@ -1,7 +1,9 @@
 class TypeUnionToSchemas final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  TypeUnionToSchemas() : SchemaTransformRule{"type_union_to_schemas"} {};
+
+  TypeUnionToSchemas() : SchemaTransformRule{"type_union_to_schemas"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

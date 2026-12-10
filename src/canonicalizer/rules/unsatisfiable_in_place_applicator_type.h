@@ -1,8 +1,10 @@
 class UnsatisfiableInPlaceApplicatorType final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   UnsatisfiableInPlaceApplicatorType()
-      : SchemaTransformRule{"unsatisfiable_in_place_applicator_type"} {};
+      : SchemaTransformRule{"unsatisfiable_in_place_applicator_type"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

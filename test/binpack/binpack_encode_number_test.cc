@@ -1,10 +1,11 @@
-#include <cstddef> // std::byte
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
-#include <vector> // std::vector
+
+#include <cstddef> // std::byte
+#include <vector>  // std::vector
 
 TEST(DOUBLE_VARINT_TUPLE_5) {
   const sourcemeta::core::JSON document{5.0};

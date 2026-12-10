@@ -1,8 +1,7 @@
 #include <sourcemeta/blaze/canonicalizer.h>
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/uri.h>
 
 #include "schema_helpers.h"
@@ -18,7 +17,7 @@
 #include <concepts>      // std::derived_from
 #include <cstddef>       // std::size_t
 #include <cstdint>       // std::uint64_t
-#include <functional>    // std::hash, std::ref
+#include <functional>    // std::hash, std::cref, std::reference_wrapper
 #include <limits>        // std::numeric_limits
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr
@@ -1406,7 +1405,6 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 }
 
 #include "helpers.h"
-
 #include "rules/additional_items_implicit.h"
 #include "rules/allof_false_simplify.h"
 #include "rules/allof_merge_compatible_branches.h"

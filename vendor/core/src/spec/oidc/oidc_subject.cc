@@ -1,9 +1,8 @@
+#include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/oidc_subject.h>
 
-#include <sourcemeta/core/crypto.h>
-
 #include <optional>    // std::optional, std::nullopt
-#include <string>      // std::string
+#include <string>      // std::string, std::to_string
 #include <string_view> // std::string_view
 
 namespace sourcemeta::core {
@@ -25,6 +24,7 @@ namespace sourcemeta::core {
 
 auto oidc_subject_type_name(const OIDCSubjectType type) noexcept
     -> std::string_view {
+  // NOLINTNEXTLINE(readability-trivial-switch)
   switch (type) {
     // The arm that leaves the switch for the answer below it opens the switch,
     // as that is where the fold reads as the case label it stands for

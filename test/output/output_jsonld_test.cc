@@ -1,16 +1,13 @@
-#include <sourcemeta/core/test.h>
-
-#include <sourcemeta/core/json.h>
-#include <sourcemeta/core/jsonld.h>
-#include <sourcemeta/core/jsonpointer.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
+#include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonld.h>
+#include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <array>         // std::array
-#include <optional>      // std::optional
 #include <string_view>   // std::string_view
 #include <unordered_set> // std::unordered_set
 #include <variant>       // std::get, std::holds_alternative
@@ -236,6 +233,9 @@
       expected_schema_location, expected_conflicting_schema_location,          \
       expected_inert_override_location)
 
+// The outcome this macro hands back is the name of the reference it declares,
+// which cannot be parenthesized
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define EXPECT_JSON_LD_INVALID(schema, instance, destination)                  \
   sourcemeta::blaze::Tweaks tweaks;                                            \
   tweaks.annotations = std::unordered_set<sourcemeta::core::JSON::StringView>( \
@@ -273,6 +273,7 @@
   EXPECT_TRUE(std::holds_alternative<sourcemeta::blaze::JSONLDInvalid>(        \
       exhaustive_outcome));                                                    \
   const auto &destination{std::get<sourcemeta::blaze::JSONLDInvalid>(outcome)};
+// NOLINTEND(bugprone-macro-parentheses)
 
 #define EXPECT_JSON_LD_ERROR(errors, index, expected_instance_location,        \
                              expected_evaluate_path, expected_schema_location, \

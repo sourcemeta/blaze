@@ -1,11 +1,10 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/codegen.h>
 #include <sourcemeta/core/jsonschema.h>
-
-#include <sstream> // std::ostringstream
+#include <sourcemeta/core/test.h>
 
 #include "codegen_test_utils.h"
+
+#include <sstream> // std::ostringstream
 
 TEST(unsupported_dialect_draft3) {
   const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({

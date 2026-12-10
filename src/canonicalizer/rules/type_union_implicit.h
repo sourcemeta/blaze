@@ -1,7 +1,9 @@
 class TypeUnionImplicit final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  TypeUnionImplicit() : SchemaTransformRule{"type_union_implicit"} {};
+
+  TypeUnionImplicit() : SchemaTransformRule{"type_union_implicit"} {
+  }
 
   [[nodiscard]] auto condition(
       const sourcemeta::core::JSON &schema, const sourcemeta::core::JSON &root,

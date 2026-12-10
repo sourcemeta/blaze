@@ -9,7 +9,6 @@
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
 #include <sourcemeta/blaze/test.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 

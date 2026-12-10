@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/configuration.h>
+#include <sourcemeta/core/test.h>
 
 TEST(file_no_configuration) {
   const std::filesystem::path base{TEST_DIRECTORY};

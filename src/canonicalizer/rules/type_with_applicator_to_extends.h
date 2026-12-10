@@ -1,8 +1,10 @@
 class TypeWithApplicatorToExtends final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   TypeWithApplicatorToExtends()
-      : SchemaTransformRule{"type_with_applicator_to_extends"} {};
+      : SchemaTransformRule{"type_with_applicator_to_extends"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

@@ -1,8 +1,10 @@
 class OneOfToAnyOfDisjointTypes final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
+
   OneOfToAnyOfDisjointTypes()
-      : SchemaTransformRule{"oneof_to_anyof_disjoint_types"} {};
+      : SchemaTransformRule{"oneof_to_anyof_disjoint_types"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

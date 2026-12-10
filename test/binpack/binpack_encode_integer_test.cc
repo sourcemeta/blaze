@@ -1,10 +1,11 @@
-#include <cstddef> // std::byte
-#include <limits>  // std::numeric_limits
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
-#include <vector> // std::vector
+
+#include <cstddef> // std::byte
+#include <limits>  // std::numeric_limits
+#include <vector>  // std::vector
 
 TEST(BOUNDED_MULTIPLE_8BITS_ENUM_FIXED__minus_5_minus_5_minus_1_1) {
   const sourcemeta::core::JSON document{-5};

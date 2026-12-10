@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
+#include <sourcemeta/core/test.h>
 
 #include <algorithm>     // std::ranges::count
 #include <unordered_set> // std::unordered_set

@@ -1,14 +1,12 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
-
-#include <filesystem> // std::filesystem::path
+#include <sourcemeta/core/test.h>
 
 #include "canonicalizer_test_utils.h"
+
+#include <filesystem> // std::filesystem::path
 
 namespace {
 auto compiled_metaschema() -> const sourcemeta::blaze::Template & {

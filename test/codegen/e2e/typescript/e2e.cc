@@ -1,10 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/codegen.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <filesystem> // std::filesystem
 #include <sstream>    // std::ostringstream
@@ -57,7 +55,7 @@ auto main(int argc, char **argv) -> int {
       const auto &case_path{case_entry.path()};
       sourcemeta::core::test_register(
           "Codegen_e2e_typescript", test_name, __FILE__, __LINE__,
-          [case_path]() -> void { run_typescript_e2e(case_path); });
+          [case_path] -> void { run_typescript_e2e(case_path); });
     }
   }
 

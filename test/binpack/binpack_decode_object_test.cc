@@ -1,5 +1,4 @@
 #include <sourcemeta/blaze/binpack.h>
-
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>

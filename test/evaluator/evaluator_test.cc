@@ -1,16 +1,14 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
+
+#include "evaluator_utils.h"
 
 #include <optional>    // std::optional
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_copy_constructible_v, etc.
-
-#include "evaluator_utils.h"
 
 static auto test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {

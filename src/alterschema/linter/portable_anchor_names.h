@@ -2,11 +2,13 @@ class PortableAnchorNames final : public SchemaTransformRule {
 public:
   using mutates = std::false_type;
   using reframe_after_transform = std::false_type;
+
   PortableAnchorNames()
       : SchemaTransformRule{
             "portable_anchor_names",
             "Keep anchors within the safe allowed character set across JSON "
-            "Schema dialects (`^[A-Za-z][A-Za-z0-9_.-]*$`)"} {};
+            "Schema dialects (`^[A-Za-z][A-Za-z0-9_.-]*$`)"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,
@@ -106,7 +108,7 @@ private:
     }
 
     const auto &value{schema.at(keyword).to_string()};
-    if (value.find('#') == sourcemeta::core::JSON::String::npos) {
+    if (!value.contains('#')) {
       return;
     }
 

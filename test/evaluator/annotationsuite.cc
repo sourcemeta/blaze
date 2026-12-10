@@ -1,12 +1,10 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include "suite_compatibility.h"
 
@@ -266,7 +264,7 @@ static auto register_tests(const std::string &default_dialect,
 
         sourcemeta::core::test_register(
             category.str(), title.str(), __FILE__, __LINE__,
-            [schema, default_dialect, instance, assertions]() -> void {
+            [schema, default_dialect, instance, assertions] -> void {
               run_annotation_test(schema, default_dialect, instance,
                                   assertions);
             });

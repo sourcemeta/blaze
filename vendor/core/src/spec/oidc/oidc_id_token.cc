@@ -1,10 +1,9 @@
-#include <sourcemeta/core/oidc_id_token.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/oidc_hash.h>
+#include <sourcemeta/core/oidc_id_token.h>
 #include <sourcemeta/core/time.h>
 
 #include <cassert> // assert
@@ -178,15 +177,15 @@ auto oidc_id_token_checks(const JWT &token, const std::string_view issuer,
     }
   }
 
-  if (options.maximum_authentication_age.has_value()) {
-    // An authentication time in the future has not happened yet, so it cannot
-    // satisfy a freshness window and is rejected before the age comparison
-    if (!authentication_time.has_value() || authentication_time.value() > now ||
-        authentication_time.value() <
-            clock_shift_backward(now,
-                                 options.maximum_authentication_age.value())) {
-      return std::nullopt;
-    }
+  if (options.maximum_authentication_age.has_value() &&
+      (!authentication_time.has_value() || authentication_time.value() > now ||
+       authentication_time.value() <
+           clock_shift_backward(now,
+                                options.maximum_authentication_age.value())))
+  // An authentication time in the future has not happened yet, so it cannot
+  // satisfy a freshness window and is rejected before the age comparison
+  {
+    return std::nullopt;
   }
 
   // OpenID Connect Core 1.0 Sections 3.1.3.6, 3.2.2.10, and 3.3.2.11: the

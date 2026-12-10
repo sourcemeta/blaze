@@ -1,7 +1,9 @@
 class EnumFilterByType final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  EnumFilterByType() : SchemaTransformRule{"enum_filter_by_type"} {};
+
+  EnumFilterByType() : SchemaTransformRule{"enum_filter_by_type"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

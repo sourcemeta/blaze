@@ -2,7 +2,6 @@
 #define SOURCEMETA_BLAZE_TEST_UTILS_H_
 
 #include <sourcemeta/blaze/test.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
@@ -23,7 +22,8 @@ class TestTargetStore {
 public:
   explicit TestTargetStore(sourcemeta::core::SchemaResolver resolver,
                            const std::string_view default_dialect = "")
-      : resolver_{std::move(resolver)}, default_dialect_{default_dialect} {}
+      : resolver_{std::move(resolver)}, default_dialect_{default_dialect} {
+  }
 
   auto operator()(const sourcemeta::core::JSON::String &target)
       -> sourcemeta::blaze::TestTarget {

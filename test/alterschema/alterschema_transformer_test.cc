@@ -1,23 +1,23 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/alterschema.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
-
-#include <memory>
-#include <optional>
-#include <set>
-#include <string>
-#include <tuple>
-#include <vector>
+#include <sourcemeta/core/test.h>
 
 #include "alterschema_transform_rules.h"
+
+#include <memory>   // std::unique_ptr, std::make_unique
+#include <optional> // std::optional
+#include <set>      // std::set
+#include <string>   // std::string
+#include <tuple>    // std::tuple, std::get
+#include <vector>   // std::vector
 
 static auto transformer_callback_noop(
     const sourcemeta::core::Pointer &, const std::string_view,
     const std::string_view,
     const sourcemeta::blaze::SchemaTransformRule::Result &, const bool)
-    -> void {}
+    -> void {
+}
 
 using TestTransformTraces = std::vector<
     std::tuple<sourcemeta::core::Pointer, std::string, std::string,

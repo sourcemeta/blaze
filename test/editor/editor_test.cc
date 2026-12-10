@@ -1,6 +1,5 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/editor.h>
+#include <sourcemeta/core/test.h>
 
 static auto test_resolver_2020_12(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {

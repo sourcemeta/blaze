@@ -13,6 +13,7 @@ namespace sourcemeta::core {
 namespace {
 // AES Key Wrap operates on 64-bit semiblocks (RFC 3394 Section 2)
 constexpr std::size_t SEMIBLOCK_BYTES{8};
+
 auto is_valid_key_size(const std::size_t size) -> bool {
   return size == 16 || size == 24 || size == 32;
 }

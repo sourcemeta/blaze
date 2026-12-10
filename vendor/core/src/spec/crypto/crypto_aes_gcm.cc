@@ -20,6 +20,7 @@ constexpr std::size_t IV_BYTES{12};
 constexpr std::size_t TAG_BYTES{16};
 // A 256-bit key, the only size the self-contained seal accepts
 constexpr std::size_t SEAL_KEY_BYTES{32};
+
 auto is_valid_key_size(const std::size_t size) -> bool {
   return size == 16 || size == 24 || size == 32;
 }
@@ -57,7 +58,7 @@ auto aes_gcm_decrypt(const std::string_view key, const std::string_view iv,
 
 auto aes_256_gcm_seal(const std::string_view key,
                       const std::string_view plaintext,
-                      const RandomGenerator &generator,
+                      const RandomSource &source,
                       const std::uint32_t maximum_input_bytes)
     -> std::optional<std::string> {
   if (key.size() != SEAL_KEY_BYTES) {
@@ -66,7 +67,7 @@ auto aes_256_gcm_seal(const std::string_view key,
 
   std::string nonce(IV_BYTES, '\x00');
   try {
-    generator(std::span<std::uint8_t>{
+    source.fill(std::span<std::uint8_t>{
         reinterpret_cast<std::uint8_t *>(nonce.data()), IV_BYTES});
   } catch (const std::exception &) {
     return std::nullopt;

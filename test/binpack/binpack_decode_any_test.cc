@@ -4,9 +4,9 @@
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
 
-#include <string>
-#include <utility>
-#include <vector>
+#include <string>  // std::string
+#include <utility> // std::move
+#include <vector>  // std::vector
 
 TEST(BYTE_CHOICE_INDEX_1__1_0_0) {
   sourcemeta::core::InputByteStream stream{0x00};

@@ -1,8 +1,6 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/codegen.h>
-
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 TEST(nested_additional_properties_items) {
   const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({

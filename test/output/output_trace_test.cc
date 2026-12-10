@@ -1,11 +1,9 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/jsonpointer.h>
+#include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <optional> // std::nullopt
 #include <string>   // std::string
@@ -45,23 +43,25 @@ static auto collect(std::vector<StoredTrace> &traces)
                       expected_instance_location, expected_evaluate_path,      \
                       expected_keyword_location, expected_annotation)          \
   /* NOLINTNEXTLINE(readability-container-size-empty) */                       \
-  EXPECT_TRUE(traces.size() > index);                                          \
-  EXPECT_EQ(traces.at((index)).type,                                           \
+  EXPECT_TRUE((traces).size() > (index));                                      \
+  EXPECT_EQ((traces).at((index)).type,                                         \
             sourcemeta::blaze::TraceOutput::EntryType::expected_type);         \
-  EXPECT_EQ(traces.at((index)).name, expected_name);                           \
-  EXPECT_EQ(sourcemeta::core::to_string(traces.at((index)).instance_location), \
-            expected_instance_location);                                       \
-  EXPECT_EQ(sourcemeta::core::to_string(traces.at((index)).evaluate_path),     \
+  EXPECT_EQ((traces).at((index)).name, expected_name);                         \
+  EXPECT_EQ(                                                                   \
+      sourcemeta::core::to_string((traces).at((index)).instance_location),     \
+      expected_instance_location);                                             \
+  EXPECT_EQ(sourcemeta::core::to_string((traces).at((index)).evaluate_path),   \
             expected_evaluate_path);                                           \
-  EXPECT_EQ(traces.at((index)).keyword_location, (expected_keyword_location)); \
+  EXPECT_EQ((traces).at((index)).keyword_location,                             \
+            (expected_keyword_location));                                      \
   if (std::optional<sourcemeta::core::JSON>{expected_annotation}               \
           .has_value()) {                                                      \
-    EXPECT_TRUE(traces.at((index)).annotation.has_value());                    \
+    EXPECT_TRUE((traces).at((index)).annotation.has_value());                  \
     EXPECT_EQ(                                                                 \
-        traces.at((index)).annotation.value(),                                 \
+        (traces).at((index)).annotation.value(),                               \
         std::optional<sourcemeta::core::JSON>{expected_annotation}.value());   \
   } else {                                                                     \
-    EXPECT_FALSE(traces.at((index)).annotation.has_value());                   \
+    EXPECT_FALSE((traces).at((index)).annotation.has_value());                 \
   }
 
 #define EXPECT_OUTPUT_WITHOUT_VOCABULARY(                                      \
@@ -70,7 +70,7 @@ static auto collect(std::vector<StoredTrace> &traces)
   EXPECT_OUTPUT(traces, index, expected_type, expected_name,                   \
                 expected_instance_location, expected_evaluate_path,            \
                 expected_keyword_location, expected_annotation);               \
-  EXPECT_FALSE(traces.at((index)).vocabulary.has_value());
+  EXPECT_FALSE((traces).at((index)).vocabulary.has_value());
 
 #define EXPECT_OUTPUT_WITH_VOCABULARY(                                         \
     traces, index, expected_type, expected_name, expected_instance_location,   \
@@ -79,8 +79,8 @@ static auto collect(std::vector<StoredTrace> &traces)
   EXPECT_OUTPUT(traces, index, expected_type, expected_name,                   \
                 expected_instance_location, expected_evaluate_path,            \
                 expected_keyword_location, expected_annotation);               \
-  EXPECT_TRUE(traces.at((index)).vocabulary.has_value());                      \
-  EXPECT_EQ(traces.at((index)).vocabulary.value(), (expected_vocabulary));
+  EXPECT_TRUE((traces).at((index)).vocabulary.has_value());                    \
+  EXPECT_EQ((traces).at((index)).vocabulary.value(), (expected_vocabulary));
 
 TEST(pass_1) {
   const sourcemeta::core::JSON schema{sourcemeta::core::parse_json(R"JSON({
@@ -470,6 +470,9 @@ TEST(vocabulary_across_schemas_through_a_reference) {
   const auto resolver{[&remote](const std::string_view identifier)
                           -> sourcemeta::core::SchemaResolverResult {
     if (identifier == "https://example.com/remote") {
+      // The resolver may be asked for this identifier more than once, so the
+      // schema has to stay behind rather than be handed over
+      // NOLINTNEXTLINE(performance-no-automatic-move)
       return remote;
     }
 

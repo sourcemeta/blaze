@@ -2,7 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <variant>
+#include <variant> // std::holds_alternative
 
 TEST(DOUBLE_VARINT_TUPLE) {
   const sourcemeta::core::JSON input = sourcemeta::core::parse_json(R"JSON({

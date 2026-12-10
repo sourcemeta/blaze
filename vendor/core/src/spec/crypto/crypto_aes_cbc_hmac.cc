@@ -17,6 +17,7 @@ namespace {
 // A 128-bit initialization vector and the AES block size (NIST SP 800-38A)
 constexpr std::size_t IV_BYTES{16};
 constexpr std::size_t BLOCK_BYTES{16};
+
 // A 256, 384, or 512-bit key selects A128CBC-HS256, A192CBC-HS384, or
 // A256CBC-HS512, split into equal halves for the MAC and the cipher (RFC 7518
 // Section 5.2.2.1)

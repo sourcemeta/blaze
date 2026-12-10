@@ -6,7 +6,6 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
 
-#include <optional>    // std::optional
 #include <string_view> // std::string_view
 
 static auto canonicalizer_test_resolver(std::string_view identifier)

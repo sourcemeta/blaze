@@ -5,7 +5,7 @@
 #include <sourcemeta/core/crypto_export.h>
 #endif
 
-#include <cstdint>     // std::uint32_t
+#include <cstdint>     // std::uint32_t, std::int32_t
 #include <limits>      // std::numeric_limits
 #include <optional>    // std::optional
 #include <string>      // std::string

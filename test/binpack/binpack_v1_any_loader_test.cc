@@ -2,7 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <variant>
+#include <variant> // std::holds_alternative, std::get
 
 TEST(BYTE_CHOICE_INDEX_scalars) {
   const sourcemeta::core::JSON input = sourcemeta::core::parse_json(R"JSON({

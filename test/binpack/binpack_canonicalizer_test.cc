@@ -3,8 +3,6 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include <string> // std::string
-
 static auto test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
   if (identifier == "https://jsonbinpack.sourcemeta.com/draft/unknown") {

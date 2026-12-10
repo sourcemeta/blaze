@@ -14,9 +14,8 @@
 #include <sourcemeta/blaze/canonicalizer_export.h>
 #endif
 
-#include <sourcemeta/core/jsonschema.h>
-
 #include <sourcemeta/core/json.h>
+#include <sourcemeta/core/jsonschema.h>
 
 #include <string_view> // std::string_view
 

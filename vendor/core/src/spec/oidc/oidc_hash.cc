@@ -1,7 +1,6 @@
-#include <sourcemeta/core/oidc_hash.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/jose.h>
+#include <sourcemeta/core/oidc_hash.h>
 
 #include <array>       // std::array
 #include <cassert>     // assert

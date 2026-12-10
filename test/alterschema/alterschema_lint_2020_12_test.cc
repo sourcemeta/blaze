@@ -1,9 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/alterschema.h>
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include "alterschema_test_utils.h"
 
@@ -11659,7 +11658,7 @@ TEST(valid_default_error_message_without_id_nested) {
   EXPECT_FALSE(result.first);
 
   const auto valid_default_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_default";
       });
   EXPECT_NE(valid_default_entry, traces.cend());
@@ -11695,7 +11694,7 @@ TEST(valid_default_error_message_without_id_flat) {
   EXPECT_FALSE(result.first);
 
   const auto valid_default_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_default";
       });
   EXPECT_NE(valid_default_entry, traces.cend());
@@ -11735,7 +11734,7 @@ TEST(valid_default_error_message_with_id_nested) {
   EXPECT_FALSE(result.first);
 
   const auto valid_default_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_default";
       });
   EXPECT_NE(valid_default_entry, traces.cend());
@@ -11772,7 +11771,7 @@ TEST(valid_default_error_message_with_id_flat) {
   EXPECT_FALSE(result.first);
 
   const auto valid_default_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_default";
       });
   EXPECT_NE(valid_default_entry, traces.cend());
@@ -11815,7 +11814,7 @@ TEST(valid_default_error_message_with_id_nested_ref_defs) {
   EXPECT_FALSE(result.first);
 
   const auto valid_default_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_default";
       });
   EXPECT_NE(valid_default_entry, traces.cend());
@@ -11858,7 +11857,7 @@ TEST(valid_examples_error_message_without_id_nested) {
   EXPECT_FALSE(result.first);
 
   const auto valid_examples_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_examples";
       });
   EXPECT_NE(valid_examples_entry, traces.cend());
@@ -11895,7 +11894,7 @@ TEST(valid_examples_error_message_without_id_flat) {
   EXPECT_FALSE(result.first);
 
   const auto valid_examples_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_examples";
       });
   EXPECT_NE(valid_examples_entry, traces.cend());
@@ -11936,7 +11935,7 @@ TEST(valid_examples_error_message_with_id_nested) {
   EXPECT_FALSE(result.first);
 
   const auto valid_examples_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_examples";
       });
   EXPECT_NE(valid_examples_entry, traces.cend());
@@ -11974,7 +11973,7 @@ TEST(valid_examples_error_message_with_id_flat) {
   EXPECT_FALSE(result.first);
 
   const auto valid_examples_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_examples";
       });
   EXPECT_NE(valid_examples_entry, traces.cend());
@@ -12018,7 +12017,7 @@ TEST(valid_examples_error_message_with_id_nested_ref_defs) {
   EXPECT_FALSE(result.first);
 
   const auto valid_examples_entry =
-      std::find_if(traces.cbegin(), traces.cend(), [](const auto &entry) {
+      std::ranges::find_if(traces, [](const auto &entry) {
         return std::get<1>(entry) == "valid_examples";
       });
   EXPECT_NE(valid_examples_entry, traces.cend());

@@ -1,10 +1,8 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/alterschema.h>
 #include <sourcemeta/blaze/compiler.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 TEST(schema_rule_pass_when_all_subschemas_conform) {
   const auto rule_schema{sourcemeta::core::parse_json(R"JSON({

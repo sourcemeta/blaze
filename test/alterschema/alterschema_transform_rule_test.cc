@@ -1,11 +1,10 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/alterschema.h>
 #include <sourcemeta/core/json.h>
-
-#include <memory> // std::unique_ptr
+#include <sourcemeta/core/test.h>
 
 #include "alterschema_transform_rules.h"
+
+#include <memory> // std::unique_ptr
 
 TEST(instances_of_same_rule_are_equal) {
   const ExampleRule1 foo{};

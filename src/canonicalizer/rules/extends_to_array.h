@@ -1,7 +1,9 @@
 class ExtendsToArray final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
-  ExtendsToArray() : SchemaTransformRule{"extends_to_array"} {};
+
+  ExtendsToArray() : SchemaTransformRule{"extends_to_array"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

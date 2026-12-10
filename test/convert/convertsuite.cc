@@ -1,14 +1,12 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/convert.h>
 #include <sourcemeta/blaze/evaluator.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
-#include <algorithm>   // std::ranges::find, std::ranges::any_of
+#include <algorithm>   // std::ranges::find, std::max
 #include <array>       // std::array
 #include <cstddef>     // std::size_t
 #include <filesystem>  // std::filesystem
@@ -912,9 +910,9 @@ auto register_tests(const std::filesystem::path &directory) -> std::size_t {
     }
 
     const auto test{sourcemeta::core::read_json(entry.path())};
-    sourcemeta::core::test_register(
-        "ConvertSuite_" + suite, name.str(), __FILE__, __LINE__,
-        [test]() -> void { run_convert_test(test); });
+    sourcemeta::core::test_register("ConvertSuite_" + suite, name.str(),
+                                    __FILE__, __LINE__,
+                                    [test] -> void { run_convert_test(test); });
     count += 1;
   }
 

@@ -2,7 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <variant>
+#include <variant> // std::holds_alternative, std::get
 
 TEST(BOUNDED_MULTIPLE_8BITS_ENUM_FIXED_positive) {
   const sourcemeta::core::JSON input = sourcemeta::core::parse_json(R"JSON({

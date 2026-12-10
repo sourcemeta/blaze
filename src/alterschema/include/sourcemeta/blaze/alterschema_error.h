@@ -39,7 +39,9 @@ class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaRuleInvalidNameError
 public:
   SchemaRuleInvalidNameError(const std::string_view identifier,
                              const char *message)
-      : identifier_{identifier}, message_{message} {}
+      : identifier_{identifier}, message_{message} {
+  }
+
   SchemaRuleInvalidNameError(const std::string_view identifier,
                              std::string message) = delete;
   SchemaRuleInvalidNameError(const std::string_view identifier,
@@ -68,7 +70,8 @@ class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaRuleInvalidNamePatternError
 public:
   SchemaRuleInvalidNamePatternError(const std::string_view identifier,
                                     const std::string_view regex)
-      : identifier_{identifier}, regex_{regex} {}
+      : identifier_{identifier}, regex_{regex} {
+  }
 
   [[nodiscard]] auto what() const noexcept -> const char * override {
     return "The schema rule name does not match the required pattern";
@@ -93,7 +96,8 @@ private:
 class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaRegexExhaustedError
     : public std::exception {
 public:
-  SchemaRegexExhaustedError(const std::string_view regex) : regex_{regex} {}
+  SchemaRegexExhaustedError(const std::string_view regex) : regex_{regex} {
+  }
 
   [[nodiscard]] auto what() const noexcept -> const char * override {
     return "The regular expression exhausted a matching resource without "
@@ -114,7 +118,9 @@ private:
 class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaAbortError
     : public std::exception {
 public:
-  SchemaAbortError(const char *message) : message_{message} {}
+  SchemaAbortError(const char *message) : message_{message} {
+  }
+
   SchemaAbortError(std::string message) = delete;
   SchemaAbortError(std::string &&message) = delete;
   SchemaAbortError(std::string_view message) = delete;
@@ -136,7 +142,8 @@ public:
                              sourcemeta::core::Pointer schema_location,
                              const char *message)
       : identifier_{identifier}, schema_location_{std::move(schema_location)},
-        message_{message} {}
+        message_{message} {
+  }
 
   [[nodiscard]] auto what() const noexcept -> const char * override {
     return this->message_;
@@ -164,7 +171,8 @@ class SOURCEMETA_BLAZE_ALTERSCHEMA_EXPORT SchemaTransformRuleProcessedTwiceError
 public:
   SchemaTransformRuleProcessedTwiceError(const std::string_view name,
                                          sourcemeta::core::Pointer location)
-      : name_{name}, location_{std::move(location)} {}
+      : name_{name}, location_{std::move(location)} {
+  }
 
   [[nodiscard]] auto what() const noexcept -> const char * override {
     return "Transformation rules must only be processed once";

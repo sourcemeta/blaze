@@ -1,12 +1,10 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <string>        // std::string
 #include <unordered_set> // std::unordered_set
@@ -16,24 +14,25 @@
                       expected_evaluate_path, expected_schema_location,        \
                       expected_message)                                        \
   /* NOLINTNEXTLINE(readability-container-size-empty) */                       \
-  EXPECT_TRUE(traces.size() > index);                                          \
-  EXPECT_EQ(traces.at((index)).message, (expected_message));                   \
-  EXPECT_EQ(sourcemeta::core::to_string(traces.at((index)).instance_location), \
-            expected_instance_location);                                       \
-  EXPECT_EQ(sourcemeta::core::to_string(traces.at((index)).evaluate_path),     \
+  EXPECT_TRUE((traces).size() > (index));                                      \
+  EXPECT_EQ((traces).at((index)).message, (expected_message));                 \
+  EXPECT_EQ(                                                                   \
+      sourcemeta::core::to_string((traces).at((index)).instance_location),     \
+      expected_instance_location);                                             \
+  EXPECT_EQ(sourcemeta::core::to_string((traces).at((index)).evaluate_path),   \
             expected_evaluate_path);                                           \
-  EXPECT_EQ(traces.at((index)).schema_location.get(),                          \
+  EXPECT_EQ((traces).at((index)).schema_location.get(),                        \
             (expected_schema_location));
 
 #define EXPECT_ANNOTATION_COUNT(output, expected_count)                        \
-  EXPECT_EQ(output.annotations().size(), (expected_count));
+  EXPECT_EQ((output).annotations().size(), (expected_count));
 
 #define EXPECT_ANNOTATION(output, index, expected_instance_location,           \
                           expected_evaluate_path, expected_schema_location,    \
                           expected_value)                                      \
   {                                                                            \
-    EXPECT_TRUE(output.annotations().size() > (index));                        \
-    const auto &annotation{output.annotations().at(index)};                    \
+    EXPECT_TRUE((output).annotations().size() > (index));                      \
+    const auto &annotation{(output).annotations().at(index)};                  \
     EXPECT_EQ(sourcemeta::core::to_string(annotation.instance_location),       \
               (expected_instance_location));                                   \
     EXPECT_EQ(sourcemeta::core::to_string(annotation.evaluate_path),           \

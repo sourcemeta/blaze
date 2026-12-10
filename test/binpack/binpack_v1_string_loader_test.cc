@@ -2,7 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/test.h>
 
-#include <variant>
+#include <variant> // std::holds_alternative, std::get
 
 TEST(UTF8_STRING_NO_LENGTH_3) {
   const sourcemeta::core::JSON input = sourcemeta::core::parse_json(R"JSON({

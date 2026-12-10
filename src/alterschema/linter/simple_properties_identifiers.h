@@ -2,13 +2,15 @@ class SimplePropertiesIdentifiers final : public SchemaTransformRule {
 public:
   using mutates = std::false_type;
   using reframe_after_transform = std::false_type;
+
   SimplePropertiesIdentifiers()
       // Inspired by
       // https://json-structure.github.io/core/draft-vasters-json-structure-core.html#section-3.6
       : SchemaTransformRule{
             "simple_properties_identifiers",
             "Set `properties` to identifier names that can be easily mapped to "
-            "programming languages (matching [A-Za-z_][A-Za-z0-9_]*)"} {};
+            "programming languages (matching [A-Za-z_][A-Za-z0-9_]*)"} {
+  }
 
   [[nodiscard]] auto
   condition(const sourcemeta::core::JSON &schema,

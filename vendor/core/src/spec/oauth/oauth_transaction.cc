@@ -1,8 +1,7 @@
-#include <sourcemeta/core/oauth_transaction.h>
-
 #include <sourcemeta/core/crypto.h>
 #include <sourcemeta/core/oauth_pkce.h>
 #include <sourcemeta/core/oauth_random.h>
+#include <sourcemeta/core/oauth_transaction.h>
 
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view

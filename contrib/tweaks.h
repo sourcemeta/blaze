@@ -2,7 +2,6 @@
 #define SOURCEMETA_BLAZE_CONTRIB_TWEAKS_H_
 
 #include <sourcemeta/blaze/compiler.h>
-
 #include <sourcemeta/core/options.h>
 
 #include <optional> // std::optional

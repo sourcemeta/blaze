@@ -1,8 +1,7 @@
-#include <sourcemeta/core/oidc_registration.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth.h>
 #include <sourcemeta/core/oidc_error.h>
+#include <sourcemeta/core/oidc_registration.h>
 #include <sourcemeta/core/uri.h>
 
 #include <cassert>     // assert

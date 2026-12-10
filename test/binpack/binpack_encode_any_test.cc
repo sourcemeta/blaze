@@ -1,13 +1,14 @@
-#include <algorithm> // std::equal
-#include <cstddef>   // std::byte
 #include <sourcemeta/blaze/binpack.h>
 #include <sourcemeta/core/io.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/numeric.h>
 #include <sourcemeta/core/test.h>
-#include <string>
-#include <utility>
-#include <vector>
+
+#include <algorithm> // std::equal
+#include <cstddef>   // std::byte
+#include <string>    // std::string
+#include <utility>   // std::move
+#include <vector>    // std::vector
 
 TEST(BYTE_CHOICE_INDEX_1__1_0_0) {
   const sourcemeta::core::JSON document{1};

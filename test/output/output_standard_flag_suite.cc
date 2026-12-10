@@ -1,18 +1,16 @@
-#include <sourcemeta/core/test.h>
-
 #include <sourcemeta/blaze/compiler.h>
 #include <sourcemeta/blaze/evaluator.h>
 #include <sourcemeta/blaze/output.h>
-
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/test.h>
 
 #include <cassert>    // assert
 #include <cstdio>     // std::fprintf
 #include <cstdlib>    // EXIT_FAILURE, EXIT_SUCCESS
 #include <filesystem> // std::filesystem::path
 #include <string>     // std::string
-#include <utility>    // std::move, std::pair
+#include <utility>    // std::pair
 
 namespace {
 auto run_standard_flag_test(const sourcemeta::core::JSON &data,
@@ -39,7 +37,8 @@ auto run_standard_flag_test(const sourcemeta::core::JSON &data,
 static auto register_tests(const std::filesystem::path &path,
                            const std::string &suite_name) -> void {
   // NOLINTNEXTLINE(modernize-use-std-print)
-  std::fprintf(stderr, "-- Parsing: %s\n", path.string().c_str());
+  [[maybe_unused]] const auto written{
+      std::fprintf(stderr, "-- Parsing: %s\n", path.string().c_str())};
   auto suite{sourcemeta::core::read_json(path)};
   assert(suite.is_array());
 
@@ -65,7 +64,7 @@ static auto register_tests(const std::filesystem::path &path,
                             : "_exhaustive")};
 
       sourcemeta::core::test_register(suite_name, title, __FILE__, __LINE__,
-                                      [test_data, mode, mode_key]() -> void {
+                                      [test_data, mode, mode_key] -> void {
                                         run_standard_flag_test(test_data, mode,
                                                                mode_key);
                                       });
@@ -80,7 +79,8 @@ auto main(int argc, char **argv) -> int {
                    "Output_standard_flag_suite");
   } catch (const std::exception &error) {
     // NOLINTNEXTLINE(modernize-use-std-print)
-    std::fprintf(stderr, "Error: %s\n", error.what());
+    [[maybe_unused]] const auto written{
+        std::fprintf(stderr, "Error: %s\n", error.what())};
     return EXIT_FAILURE;
   }
 
