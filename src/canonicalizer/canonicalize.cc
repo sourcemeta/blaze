@@ -59,6 +59,10 @@ auto holds_reference(const sourcemeta::core::JSON &schema,
          value->to_string() == original;
 }
 
+/// How many times the rules and the lifting that follows them are put to a
+/// document before it is taken to have settled
+constexpr std::size_t MAXIMUM_ROUNDS{8};
+
 /// Apply the given rules top-down to every subschema until none of them applies
 auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
            const sourcemeta::core::SchemaWalker &walker,
@@ -187,12 +191,25 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             const auto resource_offset{
                 new_location.value().get().relative_pointer};
             const auto current_slice{entry_pointer.slice(resource_offset)};
+            // A rule answers for the subschema it was given, in the resource
+            // that holds it. Both pointers below are relative to a resource,
+            // so a target that belongs to another one reads as though it sat
+            // inside this subschema, and the rule would move a reference that
+            // nothing here touched
+            const auto current_resource{
+                entry_pointer.slice(0, resource_offset)};
             // Whether a reference still says what it said is the rule's to
             // answer rather than the document's. A pointer whose last token is
             // an array position still resolves after the entry it named is
             // taken away, only to something else, and nothing the document
             // holds afterwards tells the two apart
             for (const auto &saved_reference : potentially_broken_references) {
+              if (saved_reference.target_pointer.slice(
+                      0, saved_reference.target_relative_pointer) !=
+                  current_resource) {
+                continue;
+              }
+
               // If the origin was also relocated, resolve its new location.
               // Whether it was is a question about the reference itself rather
               // than about the container it sat in: a rule that moves a
@@ -234,7 +251,10 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
                       : new_relative.value()};
 
               core::URI original{saved_reference.original};
-              original.fragment(core::to_string(new_fragment));
+              // The pointer is the literal text of the fragment rather than
+              // its spelling in a URI, so a token that already reads as an
+              // escape sequence must not be handed over as one
+              original.unescaped_fragment(core::to_string(new_fragment));
               auto recomposed{original.recompose()};
               // A rule that edited the target in place rather than moving it
               // leaves the reference saying exactly what it said, and writing
@@ -380,19 +400,25 @@ auto names_itself(const core::SchemaFrame &frame,
 /// This only applies to documents that spell it the same way throughout. A
 /// document of another dialect may embed such a resource and reference it by
 /// its identifier from outside, with a reference this pass must not rewrite,
-/// so such documents are left untouched
+/// so such documents are left untouched.
+///
+/// Returns the name the document answered to while the identifiers were still
+/// in place, which outlives them as the name every reference it keeps was
+/// read against
 auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                            const sourcemeta::core::SchemaWalker &walker,
                            const sourcemeta::core::SchemaResolver &resolver,
                            const std::string_view default_dialect,
-                           const std::string_view default_id) -> void {
+                           const std::string_view default_id)
+    -> core::JSON::String {
   if (!schema.is_object()) {
-    return;
+    return core::JSON::String{default_id};
   }
 
   std::vector<std::pair<core::Pointer, core::JSON::String>> reference_changes;
   // Each owner is kept with the spelling its own dialect uses
   std::vector<std::pair<core::Pointer, std::string_view>> identifier_owners;
+  core::JSON::String root_base{default_id};
 
   {
     const core::SchemaFrame frame{core::SchemaFrame::Mode::References,
@@ -403,15 +429,20 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                                   default_id,
                                   core::SchemaFrame::IdentifierMode::Fallback};
 
+    const auto root{frame.traverse(core::to_weak_pointer(core::Pointer{}))};
+    if (root.has_value()) {
+      root_base = root.value().get().base;
+    }
+
     if (frame.any_subschema(
             [](const core::SchemaFrame::Location &location) -> bool {
               return !has_nested_id(location.base_dialect, location.dialect);
             })) {
-      return;
+      return root_base;
     }
 
     if (names_itself(frame, schema)) {
-      return;
+      return root_base;
     }
 
     frame.for_each_reference(
@@ -454,6 +485,8 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
     assert(subschema.is_object());
     subschema.erase(keyword);
   }
+
+  return root_base;
 }
 
 /// Order two pointers by their tokens, comparing array positions as numbers
@@ -1782,17 +1815,47 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   rules.push_back(make_rule<SingleBranchAllOf>());
   rules.push_back(make_rule<SingleBranchAnyOf>());
   rules.push_back(make_rule<SingleBranchOneOf>());
-  apply(rules, schema, walker, resolver, default_dialect, default_id);
+  // A rule declines to take a keyword away while a reference points into it,
+  // since taking it away then would leave the reference pointing at nothing.
+  // Lifting afterwards gives what the reference asked for an entry of its own
+  // and sends the reference there, which leaves the keyword saying nothing
+  // with nothing pointing at it any longer. Only another round sees that, and
+  // the round that sees nothing is the cheap one: every rule declines on the
+  // first walk, and lifting finds the form it has already produced
+  core::JSON::String effective_id{default_id};
+  for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {
+    auto previous{schema};
 
-  // Identifiers are removed last, once no rule will reshape the schema again.
-  // Removing them first would hand the rules references that are plain JSON
-  // Pointers, which some of them do not yet preserve when they move or copy
-  // the subschemas those pointers go through
-  eliminate_identifiers(schema, walker, resolver, default_dialect, default_id);
+    // Every round has to read the references the way the first round read
+    // them, which means seeing the document under the name it answered to
+    // then: its own identifier where it had one, and the name its caller gave
+    // it otherwise. Handing a later round anything else turns a reference that
+    // reached outside the document into one that reaches the document itself,
+    // or the other way about
+    const std::string_view round_id{
+        round == 0 ? default_id : std::string_view{effective_id}};
 
-  // Lifting comes last: it depends on the identifiers being gone, since a
-  // subschema cannot be moved out of a scope that still sets a base URI
-  lift_subschemas(schema, walker, resolver, default_dialect);
+    apply(rules, schema, walker, resolver, default_dialect, round_id);
+
+    // Identifiers are removed last, once no rule will reshape the schema
+    // again. Removing them first would hand the rules references that are
+    // plain JSON Pointers, which some of them do not yet preserve when they
+    // move or copy the subschemas those pointers go through
+    effective_id = eliminate_identifiers(schema, walker, resolver,
+                                         default_dialect, round_id);
+
+    // Lifting comes last: it depends on the identifiers being gone, since a
+    // subschema cannot be moved out of a scope that still sets a base URI
+    lift_subschemas(schema, walker, resolver, default_dialect);
+
+    if (previous == schema) {
+      return;
+    }
+  }
+
+  // Every round but the last takes a keyword away, so a document that still
+  // moves after this many has found a way to go round in circles
+  assert(false);
 }
 
 } // namespace sourcemeta::blaze

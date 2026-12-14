@@ -1,0 +1,35 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": { "X": { "type": "string" } },
+    "properties": { "x": { "$ref": "https://example.com/root#/$defs/X" } }
+  },
+  "defaultId": "https://example.com/root",
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": { "X": { "type": "string", "minLength": 0 } },
+    "anyOf": [
+      { "enum": [ null ] },
+      { "enum": [ false, true ] },
+      {
+        "type": "object",
+        "properties": { "x": { "$ref": "https://example.com/root#/$defs/X" } },
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
+      },
+      {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": true,
+        "minContains": 0,
+        "items": true
+      },
+      { "type": "string", "minLength": 0 },
+      { "type": "number" }
+    ]
+  },
+  "examples": [ { "x": "hello" }, {}, null, [] ],
+  "counterExamples": [ { "x": 1 }, { "x": null } ]
+}

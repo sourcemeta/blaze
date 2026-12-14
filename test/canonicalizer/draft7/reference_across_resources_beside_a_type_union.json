@@ -1,0 +1,84 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://example.com/root",
+    "type": [ "object", "null" ],
+    "properties": {
+      "a": { "minimum": 5 },
+      "nested": {
+        "$id": "https://example.com/nested",
+        "type": [ "object", "null" ],
+        "properties": { "b": { "$ref": "https://example.com/root#/properties/a" } }
+      }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "anyOf": [ { "$ref": "#/definitions/1" }, { "$ref": "#/definitions/4" } ]
+      },
+      "1": {
+        "type": "object",
+        "properties": {
+          "a": { "$ref": "#/definitions/3" },
+          "nested": { "$ref": "#/definitions/10" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/2" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/2" }
+      },
+      "2": true,
+      "3": {
+        "anyOf": [
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/6" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "4": { "enum": [ null ] },
+      "5": { "enum": [ false, true ] },
+      "6": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/2" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/definitions/2" }
+      },
+      "7": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/2" },
+        "minItems": 0
+      },
+      "8": { "type": "string", "minLength": 0 },
+      "9": { "type": "number", "minimum": 5 },
+      "10": {
+        "anyOf": [ { "$ref": "#/definitions/11" }, { "$ref": "#/definitions/4" } ]
+      },
+      "11": {
+        "type": "object",
+        "properties": { "b": { "$ref": "#/definitions/3" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/2" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/2" }
+      }
+    }
+  },
+  "examples": [
+    null,
+    {},
+    { "a": 5 },
+    { "a": 9 },
+    { "nested": { "b": 9 } },
+    { "nested": null }
+  ],
+  "counterExamples": [ { "a": 1 }, { "nested": { "b": 1 } }, { "nested": { "b": 4 } } ]
+}

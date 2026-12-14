@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/if" } ],
+    "if": { "type": "integer" }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [ { "$ref": "#/definitions/1" }, { "$ref": "#/definitions/2" } ]
+      },
+      "1": { "type": "integer", "multipleOf": 1 },
+      "2": true
+    }
+  },
+  "examples": [ 1, 42, -7 ],
+  "counterExamples": [ "x", 1.5, null, true, [], {} ]
+}
