@@ -137,6 +137,12 @@ function(sourcemeta_clang_tidy_attempt_enable)
   # a feature of a language revision that is yet to be released
   list(APPEND TARGET_CLANG_TIDY "--extra-arg=-Wno-c2y-extensions")
 
+  # The rules this project states in its configuration file are matched out of
+  # that file rather than compiled into the tool, which is still an opt-in.
+  # This sits alongside the arguments above rather than in the cache, so that
+  # an already configured build directory picks it up without being reset
+  list(APPEND TARGET_CLANG_TIDY "--experimental-custom-checks")
+
   set_target_properties("${SOURCEMETA_TARGET_CLANG_TIDY_ATTEMPT_ENABLE_TARGET}"
     PROPERTIES CXX_CLANG_TIDY "${TARGET_CLANG_TIDY}")
 endfunction()

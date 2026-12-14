@@ -13,6 +13,12 @@ Checks:
   - "portability-*"
   - "readability-*"
   - "llvm-namespace-comment"
+  # A value that is deliberately discarded says so with the attribute meant
+  # for it, rather than with either of the two casts that predate it
+  - "custom-avoid-void-cast"
+  # A helper that earns a name earns a function, and one small enough to go
+  # without a name reads better where it is used
+  - "custom-avoid-named-lambda"
   # A by-value parameter is spelled const in the declaration too, so that a
   # declaration reads exactly like the definition below it
   - "-readability-avoid-const-params-in-decls"
@@ -183,14 +189,46 @@ Checks:
 WarningsAsErrors: "*"
 FormatStyle: "none"
 UseColor: true
+# Matched at analysis time out of this file rather than compiled into the
+# tool, so the rule travels with the configuration that names it
+CustomChecks:
+  - Name: "avoid-void-cast"
+    Query: |
+      match expr(anyOf(
+        cStyleCastExpr(hasDestinationType(voidType())),
+        cxxStaticCastExpr(hasDestinationType(voidType()))
+      )).bind("cast")
+    Diagnostic:
+      - BindName: "cast"
+        Message: "prefer the [[maybe_unused]] attribute over a cast to void"
+        Level: "Warning"
+  - Name: "avoid-named-lambda"
+    Query: |
+      match varDecl(
+        hasInitializer(expr(ignoringImplicit(anyOf(
+          lambdaExpr(),
+          initListExpr(has(lambdaExpr())),
+          cxxConstructExpr(has(lambdaExpr()))
+        ))))
+      ).bind("lambda")
+    Diagnostic:
+      - BindName: "lambda"
+        Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
+        Level: "Warning"
 CheckOptions:
   bugprone-empty-catch.IgnoreCatchWithKeywords: "@TODO;@FIXME;expected"
   portability-restrict-system-includes.Includes: "*,-expected"
   readability-function-cognitive-complexity.IgnoreMacros: "true"
   readability-function-cognitive-complexity.Threshold: "100"
   modernize-use-trailing-return-type.TransformLambdas: "none"
-  readability-identifier-length.IgnoredVariableNames: "^([a-h]|[x-z]|r|s|iv|IV)$"
-  readability-identifier-length.IgnoredParameterNames: "^(iv|n|x|y)$"
+  readability-identifier-length.IgnoredVariableNames: "^$"
+  readability-identifier-length.IgnoredParameterNames: "^$"
+  readability-identifier-length.IgnoredLoopCounterNames: "^$"
+  readability-identifier-length.IgnoredExceptionVariableNames: "^$"
+  readability-identifier-length.IgnoredBindingNames: "^$"
+  readability-identifier-length.MinimumLoopCounterNameLength: "3"
+  readability-identifier-length.MinimumExceptionNameLength: "3"
+  readability-identifier-length.MinimumBindingNameLength: "3"
   readability-identifier-naming.NamespaceCase: "lower_case"
   readability-identifier-naming.ClassCase: "CamelCase"
   readability-identifier-naming.ClassIgnoredRegexp: "^const_iterator$"

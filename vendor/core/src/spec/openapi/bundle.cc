@@ -931,82 +931,83 @@ auto bundle_schemas(sourcemeta::core::JSON &document,
   // Which schemas answered as a boolean, which is the only record of the ones
   // whose dialect has to be declared for them once they have landed
   std::unordered_set<sourcemeta::core::JSON::String> standalone_booleans;
-  const auto standalone_resolver{[&resolver, &standalone, &base,
-                                  &standalone_booleans, booleans,
-                                  nameable](const std::string_view identifier)
-                                     -> sourcemeta::core::SchemaResolverResult {
-    auto result{resolver(identifier)};
-    // 3.2.1 Section 4.1.2 has every document of a description hold "either
-    // an OpenAPI Object or a Schema Object at the root", and what answers
-    // here answers as the second. One that is the first instead would be
-    // read as a schema, which Appendix G leaves undefined and lets this
-    // turn down: "If the same JSON/YAML object is parsed multiple times
-    // and the respective contexts require it to be parsed as different
-    // Object types, the resulting behavior is implementation defined, and
-    // MAY be treated as an error if detected". Turning it down is also
-    // what keeps a document of another revision from arriving this way
-    if (result.has_value() &&
-        sourcemeta::core::openapi_has_version_field(result.value())) {
-      throw sourcemeta::core::OpenAPIReferenceError{
-          "This reference must name a schema rather than a document that "
-          "holds an OpenAPI Description",
-          base, sourcemeta::core::EMPTY_POINTER,
-          sourcemeta::core::JSON::String{identifier}};
-    }
-
-    // A schema that says nothing about the dialect it is written against is
-    // read under the one this revision publishes, and before 3.1 that dialect
-    // has no boolean form. OpenAPI Specification 3.0.4, Schema Object, has it
-    // be "an extended subset of the JSON Schema Specification Draft Wright-00",
-    // whose Section 4.4 reads "A JSON schema MUST be an object", where 3.1.1
-    // Section 4.8.24 is where "The empty schema (which allows any instance to
-    // validate) MAY be represented by the boolean value `true`" arrives. So
-    // one of those is no schema of this description to bring in
-    if (result.has_value() && result.value().is_boolean() && !booleans) {
-      throw sourcemeta::core::OpenAPIReferenceError{
-          "A Schema Object must be an object", base,
-          sourcemeta::core::EMPTY_POINTER,
-          sourcemeta::core::JSON::String{identifier}};
-    }
-
-    // Schema bundling restates a boolean as the object saying the same thing
-    // so that it can be named, but the declaration below is one a boolean has
-    // nowhere to hold, so what this hands over cannot carry it. Which of them
-    // arrived this way is remembered instead, and the declaration written once
-    // the object that replaced it has landed
-    if (result.has_value() && result.value().is_boolean()) {
-      standalone_booleans.insert(sourcemeta::core::JSON::String{identifier});
-      return result;
-    }
-
-    assert(!result.has_value() || result.value().is_object());
-    if (!result.has_value() || result.value().defines("$schema")) {
-      return result;
-    }
-
-    // Saying so is only possible where the dialect gives the keyword that
-    // says it a meaning. Where it does not, what reads this schema is told
-    // from outside, which is the default dialect that bundling hands down,
-    // and that default is this very dialect. So there is nothing left for
-    // the declaration to add and writing it would leave one that reading
-    // the result back refuses
-    if (!nameable) {
-      return result;
-    }
-
-    auto owned{std::move(result).to_owned()};
-    owned.assign("$schema", sourcemeta::core::JSON{standalone});
-    return owned;
-  }};
 
   // What bundling the schemas registers has to come off the same allowance the
   // rest of this spends from, which is what the allowance is documented to be.
   // Handing over what is left every pass and never charging for it lets the
   // reading a settling description does grow without bound, each pass starting
   // over from the whole of what remains
-  const auto registered{
-      sourcemeta::core::schema_bundle(document, walker, standalone_resolver,
-                                      walk.dialect, "", schemas_options)};
+  const auto registered{sourcemeta::core::schema_bundle(
+      document, walker,
+      [&resolver, &standalone, &base, &standalone_booleans, booleans,
+       nameable](const std::string_view identifier)
+          -> sourcemeta::core::SchemaResolverResult {
+        auto result{resolver(identifier)};
+        // 3.2.1 Section 4.1.2 has every document of a description hold "either
+        // an OpenAPI Object or a Schema Object at the root", and what answers
+        // here answers as the second. One that is the first instead would be
+        // read as a schema, which Appendix G leaves undefined and lets this
+        // turn down: "If the same JSON/YAML object is parsed multiple times
+        // and the respective contexts require it to be parsed as different
+        // Object types, the resulting behavior is implementation defined, and
+        // MAY be treated as an error if detected". Turning it down is also
+        // what keeps a document of another revision from arriving this way
+        if (result.has_value() &&
+            sourcemeta::core::openapi_has_version_field(result.value())) {
+          throw sourcemeta::core::OpenAPIReferenceError{
+              "This reference must name a schema rather than a document that "
+              "holds an OpenAPI Description",
+              base, sourcemeta::core::EMPTY_POINTER,
+              sourcemeta::core::JSON::String{identifier}};
+        }
+
+        // A schema that says nothing about the dialect it is written against is
+        // read under the one this revision publishes, and before 3.1 that
+        // dialect has no boolean form. OpenAPI Specification 3.0.4, Schema
+        // Object, has it be "an extended subset of the JSON Schema
+        // Specification Draft Wright-00", whose Section 4.4 reads "A JSON
+        // schema MUST be an object", where 3.1.1 Section 4.8.24 is where "The
+        // empty schema (which allows any instance to validate) MAY be
+        // represented by the boolean value `true`" arrives. So one of those is
+        // no schema of this description to bring in
+        if (result.has_value() && result.value().is_boolean() && !booleans) {
+          throw sourcemeta::core::OpenAPIReferenceError{
+              "A Schema Object must be an object", base,
+              sourcemeta::core::EMPTY_POINTER,
+              sourcemeta::core::JSON::String{identifier}};
+        }
+
+        // Schema bundling restates a boolean as the object saying the same
+        // thing so that it can be named, but the declaration below is one a
+        // boolean has nowhere to hold, so what this hands over cannot carry it.
+        // Which of them arrived this way is remembered instead, and the
+        // declaration written once the object that replaced it has landed
+        if (result.has_value() && result.value().is_boolean()) {
+          standalone_booleans.insert(
+              sourcemeta::core::JSON::String{identifier});
+          return result;
+        }
+
+        assert(!result.has_value() || result.value().is_object());
+        if (!result.has_value() || result.value().defines("$schema")) {
+          return result;
+        }
+
+        // Saying so is only possible where the dialect gives the keyword that
+        // says it a meaning. Where it does not, what reads this schema is told
+        // from outside, which is the default dialect that bundling hands down,
+        // and that default is this very dialect. So there is nothing left for
+        // the declaration to add and writing it would leave one that reading
+        // the result back refuses
+        if (!nameable) {
+          return result;
+        }
+
+        auto owned{std::move(result).to_owned()};
+        owned.assign("$schema", sourcemeta::core::JSON{standalone});
+        return owned;
+      },
+      walk.dialect, "", schemas_options)};
   charge(remaining, registered);
   if (landed.empty()) {
     return false;
