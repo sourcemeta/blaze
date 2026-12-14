@@ -25,7 +25,8 @@ public:
 
     const auto *one_of{schema.try_at(KEYWORD)};
     ONLY_CONTINUE_IF(one_of && one_of->is_array() && one_of->size() == 1);
-    ONLY_CONTINUE_IF(one_of->at(0).is_object() || one_of->at(0).is_boolean());
+    const auto &branch{one_of->at(0)};
+    ONLY_CONTINUE_IF(branch.is_object() || branch.is_boolean());
     ONLY_CONTINUE_IF(!frame.has_references_through(
         location.pointer,
         sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
@@ -35,6 +36,16 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
         (schema.defines("unevaluatedProperties") ||
          schema.defines("unevaluatedItems"));
+    // A reference overrides whatever sits beside it, so the only branch cannot
+    // take the place of a node that says anything else. Where the keyword is
+    // renamed rather than merged away, the branch stays a branch and keeps
+    // saying what it says
+    if (!this->has_unevaluated_ && branch.is_object()) {
+      ONLY_CONTINUE_IF(!branch.defines("$ref") &&
+                       !branch.defines("$dynamicRef") &&
+                       !branch.defines("$recursiveRef"));
+    }
+
     return true;
   }
 

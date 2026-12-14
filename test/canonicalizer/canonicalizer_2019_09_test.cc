@@ -774,11 +774,7 @@ TEST(unevaluated_properties_single_ref_to_additional_properties) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "$ref": "#/$defs/base"
       },
       {
         "type": "object",
@@ -827,11 +823,33 @@ TEST(unevaluated_properties_single_ref_target_with_anyof_stays) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
+        "anyOf": [
           {
-            "$ref": "#/$defs/base"
+            "type": "object",
+            "minProperties": 0,
+            "propertyNames": true,
+            "properties": {
+              "a": true
+            },
+            "patternProperties": {}
+          },
+          {
+            "type": "object",
+            "minProperties": 0,
+            "propertyNames": true,
+            "properties": {
+              "b": true
+            },
+            "patternProperties": {}
           }
         ]
+      },
+      {
+        "type": "object",
+        "minProperties": 0,
+        "propertyNames": true,
+        "properties": {},
+        "patternProperties": {}
       },
       {
         "type": "object",
@@ -843,42 +861,7 @@ TEST(unevaluated_properties_single_ref_target_with_anyof_stays) {
         "patternProperties": {}
       }
     ],
-    "unevaluatedProperties": false,
-    "$defs": {
-      "base": {
-        "allOf": [
-          {
-            "anyOf": [
-              {
-                "type": "object",
-                "minProperties": 0,
-                "propertyNames": true,
-                "properties": {
-                  "a": true
-                },
-                "patternProperties": {}
-              },
-              {
-                "type": "object",
-                "minProperties": 0,
-                "propertyNames": true,
-                "properties": {
-                  "b": true
-                },
-                "patternProperties": {}
-              }
-            ]
-          },
-          {
-            "type": "object",
-            "minProperties": 0,
-            "propertyNames": true,
-            "properties": {},
-            "patternProperties": {}
-          }
-        ]
-      }
-    }
+    "unevaluatedProperties": false
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -905,11 +888,7 @@ TEST(
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "$ref": "#/$defs/base"
       },
       {
         "type": "object",
@@ -959,11 +938,7 @@ TEST(unevaluated_properties_single_ref_target_with_uncovered_required_stays) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "$ref": "#/$defs/base"
       },
       {
         "type": "object",
@@ -979,14 +954,17 @@ TEST(unevaluated_properties_single_ref_target_with_uncovered_required_stays) {
     "$defs": {
       "base": {
         "type": "object",
+        "required": [
+          "shared",
+          "extra"
+        ],
         "minProperties": 2,
         "propertyNames": true,
         "properties": {
           "shared": true,
           "extra": true
         },
-        "patternProperties": {},
-        "required": [ "shared", "extra" ]
+        "patternProperties": {}
       }
     }
   })JSON");
@@ -1014,11 +992,7 @@ TEST(unevaluated_properties_single_ref_target_with_pattern_properties_stays) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "$ref": "#/$defs/base"
       },
       {
         "type": "object",
@@ -1070,11 +1044,38 @@ TEST(unevaluated_properties_single_ref_target_with_if_then_stays) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "if": {
+          "type": "object",
+          "minProperties": 0,
+          "propertyNames": true,
+          "properties": {
+            "shared": {
+              "enum": [
+                1
+              ]
+            }
+          },
+          "patternProperties": {}
+        },
+        "then": {
+          "type": "object",
+          "minProperties": 0,
+          "propertyNames": true,
+          "properties": {
+            "extra": true
+          },
+          "patternProperties": {}
+        },
+        "else": true
+      },
+      {
+        "type": "object",
+        "minProperties": 0,
+        "propertyNames": true,
+        "properties": {
+          "shared": true
+        },
+        "patternProperties": {}
       },
       {
         "type": "object",
@@ -1086,45 +1087,7 @@ TEST(unevaluated_properties_single_ref_target_with_if_then_stays) {
         "patternProperties": {}
       }
     ],
-    "unevaluatedProperties": false,
-    "$defs": {
-      "base": {
-        "allOf": [
-          {
-            "if": {
-              "type": "object",
-              "minProperties": 0,
-              "propertyNames": true,
-              "properties": {
-                "shared": {
-                  "enum": [ 1 ]
-                }
-              },
-              "patternProperties": {}
-            },
-            "then": {
-              "type": "object",
-              "minProperties": 0,
-              "propertyNames": true,
-              "properties": {
-                "extra": true
-              },
-              "patternProperties": {}
-            },
-            "else": true
-          },
-          {
-            "type": "object",
-            "minProperties": 0,
-            "propertyNames": true,
-            "properties": {
-              "shared": true
-            },
-            "patternProperties": {}
-          }
-        ]
-      }
-    }
+    "unevaluatedProperties": false
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -1147,14 +1110,10 @@ TEST(unevaluated_properties_multi_ref_to_additional_properties) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          },
-          {
-            "$ref": "#/$defs/extra"
-          }
-        ]
+        "$ref": "#/$defs/base"
+      },
+      {
+        "$ref": "#/$defs/extra"
       },
       {
         "type": "object",
@@ -1212,14 +1171,10 @@ TEST(
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          },
-          {
-            "$ref": "#/$defs/opaque"
-          }
-        ]
+        "$ref": "#/$defs/base"
+      },
+      {
+        "$ref": "#/$defs/opaque"
       },
       {
         "type": "object",
@@ -1273,18 +1228,14 @@ TEST(unevaluated_properties_multi_ref_non_ref_branch_stays) {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          },
-          {
-            "type": "object",
-            "minProperties": 1,
-            "propertyNames": true,
-            "properties": {},
-            "patternProperties": {}
-          }
-        ]
+        "$ref": "#/$defs/base"
+      },
+      {
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": true,
+        "properties": {},
+        "patternProperties": {}
       },
       {
         "type": "object",
@@ -1331,38 +1282,33 @@ TEST(unevaluated_properties_single_ref_sibling_unevaluated_items_converts) {
   // the conversion nor changes meaning once `unevaluatedProperties` is gone
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2019-09/schema",
-    "$defs": {
-      "base": {
-        "type": "object",
-        "properties": {
-          "shared": true
-        },
-        "patternProperties": {},
-        "propertyNames": true,
-        "minProperties": 0
-      }
-    },
-    "unevaluatedItems": false,
     "allOf": [
       {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        "$ref": "#/$defs/base"
       },
       {
         "type": "object",
+        "minProperties": 0,
+        "propertyNames": true,
         "properties": {
           "local": true,
           "shared": true
         },
-        "additionalProperties": false,
         "patternProperties": {},
-        "propertyNames": true,
-        "minProperties": 0
+        "additionalProperties": false
       }
-    ]
+    ],
+    "$defs": {
+      "base": {
+        "type": "object",
+        "minProperties": 0,
+        "propertyNames": true,
+        "properties": {
+          "shared": true
+        },
+        "patternProperties": {}
+      }
+    }
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -1385,9 +1331,8 @@ TEST(unevaluated_properties_single_ref_target_unevaluated_items_converts) {
   // is disturbed by it
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2019-09/schema",
-    "$defs": {
-      "base": {
-        "unevaluatedItems": false,
+    "allOf": [
+      {
         "anyOf": [
           {
             "enum": [
@@ -1402,19 +1347,19 @@ TEST(unevaluated_properties_single_ref_target_unevaluated_items_converts) {
           },
           {
             "type": "object",
+            "minProperties": 0,
+            "propertyNames": true,
             "properties": {
               "shared": true
             },
-            "patternProperties": {},
-            "propertyNames": true,
-            "minProperties": 0
+            "patternProperties": {}
           },
           {
             "type": "array",
-            "uniqueItems": false,
             "minItems": 0,
-            "contains": true,
-            "minContains": 0
+            "uniqueItems": false,
+            "minContains": 0,
+            "contains": true
           },
           {
             "type": "string",
@@ -1423,27 +1368,19 @@ TEST(unevaluated_properties_single_ref_target_unevaluated_items_converts) {
           {
             "type": "number"
           }
-        ]
-      }
-    },
-    "allOf": [
-      {
-        "allOf": [
-          {
-            "$ref": "#/$defs/base"
-          }
-        ]
+        ],
+        "unevaluatedItems": false
       },
       {
         "type": "object",
+        "minProperties": 0,
+        "propertyNames": true,
         "properties": {
           "local": true,
           "shared": true
         },
-        "additionalProperties": false,
         "patternProperties": {},
-        "propertyNames": true,
-        "minProperties": 0
+        "additionalProperties": false
       }
     ]
   })JSON");
