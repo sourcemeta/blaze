@@ -54,13 +54,11 @@ public:
   }
 
   auto transform(sourcemeta::core::JSON &schema) const -> void override {
-    if (this->has_unevaluated_) {
-      schema.rename("oneOf", "allOf");
-      return;
-    }
-
     auto &branch{schema.at("oneOf").at(0)};
-    if (branch.is_boolean()) {
+
+    // Where the keyword decides what counts as evaluated, taking it away says
+    // something the choice never said, so the branch stays a branch
+    if (!this->has_unevaluated_ && branch.is_boolean()) {
       if (branch.to_boolean()) {
         schema.erase("oneOf");
       } else {
@@ -74,8 +72,9 @@ public:
     // conjunctions, where taking it apart here would drop whatever the branch
     // says with the very keyword that holds it
     if (this->conjunction_.has_value()) {
-      schema.at("allOf").push_back(std::move(branch));
+      auto contents{std::move(branch)};
       schema.erase("oneOf");
+      schema.at("allOf").push_back(std::move(contents));
       return;
     }
 
@@ -88,11 +87,6 @@ public:
                                  const sourcemeta::core::Pointer &current) const
       -> std::optional<sourcemeta::core::Pointer> override {
     static const sourcemeta::core::JSON::String KEYWORD{"oneOf"};
-    if (this->has_unevaluated_) {
-      const auto old_prefix{current.concat(KEYWORD)};
-      const sourcemeta::core::Pointer new_prefix{current.concat("allOf")};
-      return target.rebase(old_prefix, new_prefix);
-    }
     const auto prefix{current.concat(sourcemeta::core::Pointer{KEYWORD, 0})};
     if (!target.starts_with(prefix)) {
       return target;
