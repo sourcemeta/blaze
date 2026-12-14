@@ -13,22 +13,34 @@
 static constexpr std::string_view WOT_IDENTIFIER{
     "https://schemas.sourcemeta.com/w3c/wot/v1.1/thing-description"};
 
+namespace {
+
+// The suite names its target, so the schema it stands for has to be resolvable
+// by that name rather than handed over directly
+struct WotResolver {
+  const sourcemeta::core::JSON &schema;
+
+  auto operator()(const std::string_view identifier) const
+      -> sourcemeta::core::SchemaResolverResult {
+    if (identifier == WOT_IDENTIFIER) {
+      // The resolver may be asked for this identifier more than once, so the
+      // schema has to stay behind rather than be handed over
+      // NOLINTNEXTLINE(performance-no-automatic-move)
+      return this->schema;
+    }
+
+    return sourcemeta::core::schema_resolver(identifier);
+  }
+};
+
+} // namespace
+
 BENCHMARK(TestSuite_Parse_WoT) {
   const auto schema{
       sourcemeta::core::read_json(std::filesystem::path{CURRENT_DIRECTORY} /
                                   "files" / "draft7_w3c_wot_td_v1_1.json")};
 
-  const auto resolver{[&schema](const std::string_view identifier)
-                          -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == WOT_IDENTIFIER) {
-      // The resolver may be asked for this identifier more than once, so the
-      // schema has to stay behind rather than be handed over
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return schema;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
+  const WotResolver resolver{schema};
 
   const auto *const input{R"JSON({
     "target": "https://schemas.sourcemeta.com/w3c/wot/v1.1/thing-description",

@@ -690,58 +690,62 @@ auto without_containers(sourcemeta::core::JSON body, const Profile &profile)
 ///
 /// Members are read in key order so that the result never depends on the order
 /// an object happens to store them in
+auto collect_reference_slots(const sourcemeta::core::JSON &current,
+                             const sourcemeta::core::Pointer &position,
+                             const Profile &profile,
+                             std::vector<sourcemeta::core::Pointer> &result)
+    -> void {
+  if (!current.is_object()) {
+    return;
+  }
+
+  std::vector<sourcemeta::core::JSON::String> keys;
+  keys.reserve(current.size());
+  for (const auto &member : current.as_object()) {
+    keys.push_back(member.first);
+  }
+
+  std::ranges::sort(keys);
+  for (const auto &key : keys) {
+    const auto &value{current.at(key)};
+    if (key == "$ref") {
+      if (value.is_string()) {
+        result.push_back(position.concat(key));
+      }
+    } else if (profile.mappings.contains(key) && value.is_object()) {
+      std::vector<sourcemeta::core::JSON::String> names;
+      names.reserve(value.size());
+      for (const auto &member : value.as_object()) {
+        names.push_back(member.first);
+      }
+
+      std::ranges::sort(names);
+      for (const auto &name : names) {
+        collect_reference_slots(
+            value.at(name), position.concat(key).concat(name), profile, result);
+      }
+    } else if (profile.singles.contains(key)) {
+      collect_reference_slots(value, position.concat(key), profile, result);
+    } else if (profile.branches.contains(key)) {
+      if (value.is_array()) {
+        for (std::size_t index = 0; index < value.size(); index++) {
+          collect_reference_slots(
+              value.at(index),
+              position.concat(key).concat(
+                  static_cast<core::Pointer::Token::Index>(index)),
+              profile, result);
+        }
+      } else {
+        collect_reference_slots(value, position.concat(key), profile, result);
+      }
+    }
+  }
+}
+
 auto reference_slots(const sourcemeta::core::JSON &body, const Profile &profile)
     -> std::vector<sourcemeta::core::Pointer> {
   std::vector<sourcemeta::core::Pointer> result;
-  const auto collect{[&result, &profile](const sourcemeta::core::JSON &current,
-                                         const core::Pointer &position,
-                                         const auto &self) -> void {
-    if (!current.is_object()) {
-      return;
-    }
-
-    std::vector<sourcemeta::core::JSON::String> keys;
-    keys.reserve(current.size());
-    for (const auto &member : current.as_object()) {
-      keys.push_back(member.first);
-    }
-
-    std::ranges::sort(keys);
-    for (const auto &key : keys) {
-      const auto &value{current.at(key)};
-      if (key == "$ref") {
-        if (value.is_string()) {
-          result.push_back(position.concat(key));
-        }
-      } else if (profile.mappings.contains(key) && value.is_object()) {
-        std::vector<sourcemeta::core::JSON::String> names;
-        names.reserve(value.size());
-        for (const auto &member : value.as_object()) {
-          names.push_back(member.first);
-        }
-
-        std::ranges::sort(names);
-        for (const auto &name : names) {
-          self(value.at(name), position.concat(key).concat(name), self);
-        }
-      } else if (profile.singles.contains(key)) {
-        self(value, position.concat(key), self);
-      } else if (profile.branches.contains(key)) {
-        if (value.is_array()) {
-          for (std::size_t index = 0; index < value.size(); index++) {
-            self(value.at(index),
-                 position.concat(key).concat(
-                     static_cast<core::Pointer::Token::Index>(index)),
-                 self);
-          }
-        } else {
-          self(value, position.concat(key), self);
-        }
-      }
-    }
-  }};
-
-  collect(body, core::Pointer{}, collect);
+  collect_reference_slots(body, core::Pointer{}, profile, result);
   return result;
 }
 
@@ -858,6 +862,261 @@ auto survey_nodes_and_links(
   return true;
 }
 
+/// Where a chain of collapsed entries settles
+auto collapsed_destination(std::size_t index,
+                           const std::map<std::size_t, std::size_t> &collapsed)
+    -> std::size_t {
+  for (std::size_t hop = 0; hop <= collapsed.size(); hop++) {
+    const auto match{collapsed.find(index)};
+    if (match == collapsed.cend()) {
+      break;
+    }
+
+    index = match->second;
+  }
+
+  return index;
+}
+
+/// Point every reference a body holds at what the entry it names is called
+/// once the collapsed entries are gone
+auto rewrite_entry_references(
+    sourcemeta::core::JSON &body,
+    const std::map<std::size_t, std::size_t> &collapsed,
+    const std::map<std::size_t, std::size_t> &renamed,
+    const Profile *const profile) -> void {
+  for (const auto &slot : reference_slots(body, *profile)) {
+    const auto entry{entry_number(core::get(body, slot))};
+    if (!entry.has_value()) {
+      continue;
+    }
+
+    const auto target{
+        renamed.at(collapsed_destination(entry.value(), collapsed))};
+    core::set(
+        body, slot,
+        sourcemeta::core::JSON{"#/definitions/" + std::to_string(target)});
+  }
+}
+
+/// The entries a body references, in the order the slots come out in
+auto entry_targets(const sourcemeta::core::JSON &body,
+                   const Profile *const profile,
+                   std::vector<std::size_t> &result) -> void {
+  for (const auto &slot : reference_slots(body, *profile)) {
+    const auto entry{entry_number(core::get(body, slot))};
+    if (entry.has_value()) {
+      result.push_back(entry.value());
+    }
+  }
+}
+
+/// What a body says with the entries it references set aside
+auto entry_skeleton(const sourcemeta::core::JSON &body,
+                    const Profile *const profile) -> sourcemeta::core::JSON {
+  auto result{body};
+  for (const auto &slot : reference_slots(result, *profile)) {
+    if (entry_number(core::get(result, slot)).has_value()) {
+      core::set(result, slot, sourcemeta::core::JSON{""});
+    }
+  }
+
+  return result;
+}
+
+/// Collect the groups reachable from the given one, in the order they are
+/// reached
+auto walk_groups(const std::size_t group,
+                 const std::vector<std::size_t> &classes,
+                 const std::vector<std::vector<std::size_t>> &outgoing,
+                 const std::map<std::size_t, std::size_t> &representative,
+                 std::vector<std::size_t> &walked) -> void {
+  if (std::ranges::contains(walked, group)) {
+    return;
+  }
+
+  walked.push_back(group);
+  for (const auto target : outgoing.at(representative.at(group))) {
+    walk_groups(classes.at(target), classes, outgoing, representative, walked);
+  }
+}
+
+/// Point every reference a body holds at the entry its group is numbered as
+auto relabel_entry(const sourcemeta::core::JSON &body,
+                   const std::vector<std::size_t> &classes,
+                   const std::map<std::size_t, std::size_t> &position,
+                   const Profile *const profile) -> sourcemeta::core::JSON {
+  auto result{body};
+  for (const auto &slot : reference_slots(result, *profile)) {
+    const auto entry{entry_number(core::get(result, slot))};
+    if (!entry.has_value()) {
+      continue;
+    }
+
+    core::set(result, slot,
+              sourcemeta::core::JSON{
+                  "#/definitions/" +
+                  std::to_string(position.at(classes.at(entry.value())))});
+  }
+
+  return result;
+}
+
+/// Merging entries can leave a disjunction or a conjunction listing the same
+/// entry twice, which says nothing new, and dropping the repeat can leave one
+/// entry where the keyword meant to offer a choice. A document can also arrive
+/// with such a choice already. The rules answer for all of it, but they run
+/// before any of this
+auto settle_branches(sourcemeta::core::JSON &body, const Profile *const profile)
+    -> void {
+  if (!body.is_object()) {
+    return;
+  }
+
+  for (const auto &keyword : profile->unique_branches) {
+    auto *entries{body.try_at(keyword)};
+    if (entries == nullptr || !entries->is_array()) {
+      continue;
+    }
+
+    auto result{sourcemeta::core::JSON::make_array()};
+    for (const auto &entry : entries->as_array()) {
+      bool seen{false};
+      for (const auto &kept : result.as_array()) {
+        if (kept == entry) {
+          seen = true;
+          break;
+        }
+      }
+
+      if (!seen) {
+        result.push_back(entry);
+      }
+    }
+
+    body.assign(keyword, std::move(result));
+  }
+
+  // A keyword that offers a choice of one entry asks for no more than that
+  // entry, whether a repeat was dropped above or the document arrived with
+  // a single branch that nothing could merge away. The entry it names
+  // takes its place only where it stands alone, as a reference overrides
+  // whatever sits beside it
+  for (const auto &keyword : profile->collapsible_branches) {
+    const auto *entries{body.try_at(keyword)};
+    if (entries == nullptr || !entries->is_array() || entries->size() != 1 ||
+        body.size() != 1) {
+      continue;
+    }
+
+    auto only{entries->at(0)};
+    body.into(std::move(only));
+    return;
+  }
+}
+
+/// A reference can target a subschema that is itself an edge, so follow such a
+/// chain through to the node it ultimately reaches
+auto resolve_to_node(
+    const sourcemeta::core::Pointer &start,
+    const std::vector<sourcemeta::core::Pointer> &nodes,
+    const std::vector<
+        std::pair<sourcemeta::core::Pointer, sourcemeta::core::Pointer>> &links,
+    const Profile *const profile) -> std::optional<std::size_t> {
+  static const core::JSON::String REF_KEYWORD{"$ref"};
+
+  auto target{start};
+  for (std::size_t hop = 0; hop <= links.size(); hop++) {
+    const auto match{std::ranges::find(nodes, target)};
+    if (match != nodes.end()) {
+      return static_cast<std::size_t>(match - nodes.begin());
+    }
+
+    const auto direct{
+        std::ranges::find_if(links, [&target](const auto &entry) -> bool {
+          return entry.first == target.concat({REF_KEYWORD});
+        })};
+    if (direct != links.end()) {
+      target = direct->second;
+      continue;
+    }
+
+    const auto wrapped{std::ranges::find_if(
+        links, [&target, profile](const auto &entry) -> bool {
+          return entry.first ==
+                 target.concat({profile->wrapper,
+                                static_cast<core::Pointer::Token::Index>(0),
+                                REF_KEYWORD});
+        })};
+    if (wrapped != links.end()) {
+      target = wrapped->second;
+      continue;
+    }
+
+    break;
+  }
+
+  return std::nullopt;
+}
+
+/// The innermost node that contains the given pointer, if any
+auto enclosing_node(const sourcemeta::core::Pointer &pointer,
+                    const std::vector<sourcemeta::core::Pointer> &nodes)
+    -> std::optional<std::size_t> {
+  std::optional<std::size_t> result;
+  for (std::size_t index = 0; index < nodes.size(); index++) {
+    if (pointer.starts_with(nodes.at(index)) &&
+        (!result.has_value() ||
+         nodes.at(index).size() > nodes.at(result.value()).size())) {
+      result = index;
+    }
+  }
+
+  return result;
+}
+
+/// An edge as the document spells it, which on these drafts may have to carry
+/// the marker its target leaves behind
+auto edge_to(sourcemeta::core::JSON reference,
+             const sourcemeta::core::JSON &target,
+             const sourcemeta::core::Pointer &position,
+             const Profile *const profile) -> sourcemeta::core::JSON {
+  // A list of names on the object leaves nothing behind
+  if (!profile->property_marker) {
+    return reference;
+  }
+
+  // A marker is read by the parent `properties`, and these drafts ignore
+  // the siblings of a `$ref`, so it can neither travel into the entry nor
+  // sit next to the reference. It stays behind, wrapping it
+  const auto *marker{target.is_object() ? target.try_at("required") : nullptr};
+  // Anywhere but a property entry the marker means nothing at all, so
+  // a subschema under `items` or `additionalProperties` loses it
+  const auto under_properties{
+      position.size() >= 2 && position.at(position.size() - 2).is_property() &&
+      position.at(position.size() - 2).to_property() == "properties"};
+  if (marker == nullptr || !under_properties) {
+    return reference;
+  }
+
+  auto wrapper{sourcemeta::core::JSON::make_object()};
+  wrapper.assign("required", *marker);
+  auto branches{sourcemeta::core::JSON::make_array()};
+  branches.push_back(std::move(reference));
+  wrapper.assign(profile->wrapper, std::move(branches));
+  return wrapper;
+}
+
+/// An edge that names the entry standing for the given node
+auto link_to(const std::size_t index, const sourcemeta::core::JSON &target,
+             const sourcemeta::core::Pointer &position,
+             const Profile *const profile) -> sourcemeta::core::JSON {
+  auto reference{sourcemeta::core::JSON::make_object()};
+  reference.assign(
+      "$ref", sourcemeta::core::JSON{"#/definitions/" + std::to_string(index)});
+  return edge_to(std::move(reference), target, position, profile);
+}
+
 /// Rewrite a document into its graph form: every subschema becomes an entry
 /// of a single `definitions` at the root, nesting is replaced by references
 /// between those entries, and the root becomes a wrapper that references the
@@ -894,46 +1153,6 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     return;
   }
 
-  // A reference can target a subschema that is itself an edge, so follow such
-  // a chain through to the node it ultimately reaches
-  static const core::JSON::String REF_KEYWORD{"$ref"};
-
-  const auto resolve{[&nodes, &links, profile](const core::Pointer &start)
-                         -> std::optional<std::size_t> {
-    auto target{start};
-    for (std::size_t hop = 0; hop <= links.size(); hop++) {
-      const auto match{std::ranges::find(nodes, target)};
-      if (match != nodes.end()) {
-        return static_cast<std::size_t>(match - nodes.begin());
-      }
-
-      const auto direct{
-          std::ranges::find_if(links, [&target](const auto &entry) -> bool {
-            return entry.first == target.concat({REF_KEYWORD});
-          })};
-      if (direct != links.end()) {
-        target = direct->second;
-        continue;
-      }
-
-      const auto wrapped{std::ranges::find_if(
-          links, [&target, profile](const auto &entry) -> bool {
-            return entry.first ==
-                   target.concat({profile->wrapper,
-                                  static_cast<core::Pointer::Token::Index>(0),
-                                  REF_KEYWORD});
-          })};
-      if (wrapped != links.end()) {
-        target = wrapped->second;
-        continue;
-      }
-
-      break;
-    }
-
-    return std::nullopt;
-  }};
-
   // A reference whose chain goes round in circles without ever reaching a
   // subschema that says anything never gets to assert anything either, so it
   // is the schema every instance satisfies written the long way round. Each one
@@ -942,7 +1161,8 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
   // takes a reference away, so this ends
   std::vector<core::Pointer> vacuous;
   for (const auto &entry : links) {
-    const auto destination{resolve(entry.second)};
+    const auto destination{
+        resolve_to_node(entry.second, nodes, links, profile)};
     if (destination.has_value()) {
       reference_targets.emplace_back(entry.first, destination.value());
     } else {
@@ -959,63 +1179,8 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     return;
   }
 
-  // The innermost node that contains the given pointer, if any
-  const auto enclosing{
-      [&nodes](const core::Pointer &pointer) -> std::optional<std::size_t> {
-        std::optional<std::size_t> result;
-        for (std::size_t index = 0; index < nodes.size(); index++) {
-          if (pointer.starts_with(nodes.at(index)) &&
-              (!result.has_value() ||
-               nodes.at(index).size() > nodes.at(result.value()).size())) {
-            result = index;
-          }
-        }
-
-        return result;
-      }};
-
-  const auto edge_to{
-      [profile](sourcemeta::core::JSON reference,
-                const sourcemeta::core::JSON &target,
-                const core::Pointer &position) -> sourcemeta::core::JSON {
-        // A list of names on the object leaves nothing behind
-        if (!profile->property_marker) {
-          return reference;
-        }
-
-        // A marker is read by the parent `properties`, and these drafts ignore
-        // the siblings of a `$ref`, so it can neither travel into the entry nor
-        // sit next to the reference. It stays behind, wrapping it
-        const auto *marker{target.is_object() ? target.try_at("required")
-                                              : nullptr};
-        // Anywhere but a property entry the marker means nothing at all, so
-        // a subschema under `items` or `additionalProperties` loses it
-        const auto under_properties{
-            position.size() >= 2 &&
-            position.at(position.size() - 2).is_property() &&
-            position.at(position.size() - 2).to_property() == "properties"};
-        if (marker == nullptr || !under_properties) {
-          return reference;
-        }
-
-        auto wrapper{sourcemeta::core::JSON::make_object()};
-        wrapper.assign("required", *marker);
-        auto branches{sourcemeta::core::JSON::make_array()};
-        branches.push_back(std::move(reference));
-        wrapper.assign(profile->wrapper, std::move(branches));
-        return wrapper;
-      }};
-
-  const auto link{
-      [&edge_to](const std::size_t index, const sourcemeta::core::JSON &target,
-                 const core::Pointer &position) -> sourcemeta::core::JSON {
-        auto reference{sourcemeta::core::JSON::make_object()};
-        reference.assign("$ref", sourcemeta::core::JSON{"#/definitions/" +
-                                                        std::to_string(index)});
-        return edge_to(std::move(reference), target, position);
-      }};
-
-  const auto entry_node{resolve(core::Pointer{})};
+  const auto entry_node{
+      resolve_to_node(core::Pointer{}, nodes, links, profile)};
   if (!entry_node.has_value()) {
     return;
   }
@@ -1032,18 +1197,19 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 
     for (std::size_t other = 0; other < nodes.size(); other++) {
       if (other == index || !nodes.at(other).starts_with(pointer) ||
-          enclosing(nodes.at(other).initial()) != index) {
+          enclosing_node(nodes.at(other).initial(), nodes) != index) {
         continue;
       }
 
       const auto position{nodes.at(other).resolve_from(pointer)};
       core::set(body, position,
-                link(other, core::get(schema, nodes.at(other)), position));
+                link_to(other, core::get(schema, nodes.at(other)), position,
+                        profile));
     }
 
     for (const auto &entry : reference_targets) {
       if (!entry.first.starts_with(pointer) ||
-          enclosing(entry.first.initial()) != index) {
+          enclosing_node(entry.first.initial(), nodes) != index) {
         continue;
       }
 
@@ -1056,7 +1222,8 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     // by now, so what is left of it is the reference, spelled the way every
     // other edge of the graph is spelled
     for (const auto &edge : container_edges) {
-      if (!edge.starts_with(pointer) || enclosing(edge.initial()) != index) {
+      if (!edge.starts_with(pointer) ||
+          enclosing_node(edge.initial(), nodes) != index) {
         continue;
       }
 
@@ -1070,7 +1237,8 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 
       auto bare{sourcemeta::core::JSON::make_object()};
       bare.assign("$ref", *reference);
-      core::set(body, position, edge_to(std::move(bare), target, position));
+      core::set(body, position,
+                edge_to(std::move(bare), target, position, profile));
     }
 
     if (body.is_object()) {
@@ -1112,19 +1280,6 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
       }
     }
 
-    const auto destination{[&collapsed](std::size_t index) -> std::size_t {
-      for (std::size_t hop = 0; hop <= collapsed.size(); hop++) {
-        const auto match{collapsed.find(index)};
-        if (match == collapsed.cend()) {
-          break;
-        }
-
-        index = match->second;
-      }
-
-      return index;
-    }};
-
     // A chain of edges that comes back to where it started never reaches a
     // body that says anything, so a reference into it asserts nothing: the
     // schema every instance satisfies, as the dialect spells it. The entry the
@@ -1132,7 +1287,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     // into the circle somewhere to point and leaves the circle behind
     std::vector<std::size_t> circular;
     for (const auto &entry : collapsed) {
-      const auto target{destination(entry.first)};
+      const auto target{collapsed_destination(entry.first, collapsed)};
       if (collapsed.contains(target) &&
           !std::ranges::contains(circular, target)) {
         circular.push_back(target);
@@ -1156,30 +1311,16 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
       }
     }
 
-    const auto rewrite{[&destination, &renamed,
-                        profile](sourcemeta::core::JSON &body) -> void {
-      for (const auto &slot : reference_slots(body, *profile)) {
-        const auto entry{entry_number(core::get(body, slot))};
-        if (!entry.has_value()) {
-          continue;
-        }
-
-        const auto target{renamed.at(destination(entry.value()))};
-        core::set(
-            body, slot,
-            sourcemeta::core::JSON{"#/definitions/" + std::to_string(target)});
-      }
-    }};
-
     auto surviving{sourcemeta::core::JSON::make_object()};
     for (const auto &entry : renamed) {
       auto body{definitions.at(std::to_string(entry.first))};
-      rewrite(body);
+      rewrite_entry_references(body, collapsed, renamed, profile);
       surviving.assign(std::to_string(entry.second), std::move(body));
     }
 
     definitions = std::move(surviving);
-    const auto collapsed_entry{renamed.at(destination(entry_point))};
+    const auto collapsed_entry{
+        renamed.at(collapsed_destination(entry_point, collapsed))};
 
     // Entries that say the same thing become one entry, which is what makes
     // this a graph rather than a tree: every empty schema, for instance, ends
@@ -1200,37 +1341,15 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     // not depend on the order an object happens to store its members in.
     // Reading them by sorted key gives the same answer however the object was
     // built
-    const auto targets{[profile](const sourcemeta::core::JSON &body,
-                                 std::vector<std::size_t> &result) -> void {
-      for (const auto &slot : reference_slots(body, *profile)) {
-        const auto entry{entry_number(core::get(body, slot))};
-        if (entry.has_value()) {
-          result.push_back(entry.value());
-        }
-      }
-    }};
-
     // Only the references this pass produced are set aside. A reference that
     // leaves the document names no entry, so it stays part of what the body
     // says: two entries that point at different documents are not the same
-    const auto skeleton{[profile](const sourcemeta::core::JSON &body)
-                            -> sourcemeta::core::JSON {
-      auto result{body};
-      for (const auto &slot : reference_slots(result, *profile)) {
-        if (entry_number(core::get(result, slot)).has_value()) {
-          core::set(result, slot, sourcemeta::core::JSON{""});
-        }
-      }
-
-      return result;
-    }};
-
     std::vector<std::vector<std::size_t>> outgoing{bodies.size()};
     std::vector<std::size_t> classes(bodies.size(), 0);
     std::vector<sourcemeta::core::JSON> shapes;
     for (std::size_t index = 0; index < bodies.size(); index++) {
-      targets(bodies.at(index), outgoing.at(index));
-      auto shape{skeleton(bodies.at(index))};
+      entry_targets(bodies.at(index), profile, outgoing.at(index));
+      auto shape{entry_skeleton(bodies.at(index), profile)};
       const auto match{std::ranges::find(shapes, shape)};
       if (match == shapes.end()) {
         classes.at(index) = shapes.size();
@@ -1275,21 +1394,10 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     }
 
     std::vector<std::size_t> walked;
-    const auto walk{[&classes, &outgoing, &representative, &walked](
-                        const std::size_t group, const auto &self) -> void {
-      if (std::ranges::contains(walked, group)) {
-        return;
-      }
-
-      walked.push_back(group);
-      for (const auto target : outgoing.at(representative.at(group))) {
-        self(classes.at(target), self);
-      }
-    }};
-
-    walk(classes.at(collapsed_entry), walk);
+    walk_groups(classes.at(collapsed_entry), classes, outgoing, representative,
+                walked);
     for (std::size_t index = 0; index < bodies.size(); index++) {
-      walk(classes.at(index), walk);
+      walk_groups(classes.at(index), classes, outgoing, representative, walked);
     }
 
     std::map<std::size_t, std::size_t> position;
@@ -1297,77 +1405,11 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
       position.emplace(walked.at(index), index);
     }
 
-    const auto relabel{
-        [&classes, &position, profile](
-            const sourcemeta::core::JSON &body) -> sourcemeta::core::JSON {
-          auto result{body};
-          for (const auto &slot : reference_slots(result, *profile)) {
-            const auto entry{entry_number(core::get(result, slot))};
-            if (!entry.has_value()) {
-              continue;
-            }
-
-            core::set(result, slot,
-                      sourcemeta::core::JSON{"#/definitions/" +
-                                             std::to_string(position.at(
-                                                 classes.at(entry.value())))});
-          }
-
-          return result;
-        }};
-
     // Merging entries can leave a disjunction or a conjunction listing the same
     // entry twice, which says nothing new, and dropping the repeat can leave
     // one entry where the keyword meant to offer a choice. A document can also
     // arrive with such a choice already. The rules answer for all of it, but
     // they run before any of this
-    const auto settle_branches{[profile](sourcemeta::core::JSON &body) -> void {
-      if (!body.is_object()) {
-        return;
-      }
-
-      for (const auto &keyword : profile->unique_branches) {
-        auto *entries{body.try_at(keyword)};
-        if (entries == nullptr || !entries->is_array()) {
-          continue;
-        }
-
-        auto result{sourcemeta::core::JSON::make_array()};
-        for (const auto &entry : entries->as_array()) {
-          bool seen{false};
-          for (const auto &kept : result.as_array()) {
-            if (kept == entry) {
-              seen = true;
-              break;
-            }
-          }
-
-          if (!seen) {
-            result.push_back(entry);
-          }
-        }
-
-        body.assign(keyword, std::move(result));
-      }
-
-      // A keyword that offers a choice of one entry asks for no more than that
-      // entry, whether a repeat was dropped above or the document arrived with
-      // a single branch that nothing could merge away. The entry it names
-      // takes its place only where it stands alone, as a reference overrides
-      // whatever sits beside it
-      for (const auto &keyword : profile->collapsible_branches) {
-        const auto *entries{body.try_at(keyword)};
-        if (entries == nullptr || !entries->is_array() ||
-            entries->size() != 1 || body.size() != 1) {
-          continue;
-        }
-
-        auto only{entries->at(0)};
-        body.into(std::move(only));
-        return;
-      }
-    }};
-
     // The entries are written in the order they are numbered, so that the same
     // graph always comes out spelled the same way. Following the order the
     // groups were named in would instead follow where the nodes came from, and
@@ -1375,8 +1417,9 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     // holds, leaving `10` ahead of `2`
     auto merged{sourcemeta::core::JSON::make_object()};
     for (std::size_t index = 0; index < walked.size(); index++) {
-      auto body{relabel(bodies.at(representative.at(walked.at(index))))};
-      settle_branches(body);
+      auto body{relabel_entry(bodies.at(representative.at(walked.at(index))),
+                              classes, position, profile)};
+      settle_branches(body, profile);
       merged.assign(std::to_string(index), std::move(body));
     }
 

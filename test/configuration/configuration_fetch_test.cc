@@ -233,10 +233,6 @@ TEST(missing_mode_up_to_date_skips_fetch) {
       std::filesystem::path{TEST_DIRECTORY} / "simple.json",
       "bb4ce6cb36147103f0514dd6d084a74681add8ed5ae5d5b1390e3684068bed0f");
 
-  auto failing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Fetcher should not be called for up-to-date");
-  };
-
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
       lock, failing_fetcher, stub_resolver, MAKE_READER(files),
@@ -328,10 +324,6 @@ TEST(fetcher_exception_emits_error) {
       })JSON"),
       std::filesystem::path{TEST_DIRECTORY})};
 
-  auto throwing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Network error");
-  };
-
   sourcemeta::blaze::Configuration::Lock lock;
 
   std::unordered_map<std::string, std::string> files;
@@ -364,27 +356,6 @@ TEST(bundle_exception_emits_error) {
         }
       })JSON"),
       std::filesystem::path{TEST_DIRECTORY})};
-
-  auto partial_resolver =
-      [](std::string_view uri) -> std::optional<sourcemeta::core::JSON> {
-    if (uri == "https://example.com/with-ref.json") {
-      return sourcemeta::core::parse_json(R"JSON({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://example.com/with-ref.json",
-        "$ref": "https://example.com/simple.json"
-      })JSON");
-    }
-    if (uri == "https://json-schema.org/draft/2020-12/schema") {
-      return sourcemeta::core::parse_json(R"JSON({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://json-schema.org/draft/2020-12/schema",
-        "$vocabulary": {
-          "https://json-schema.org/draft/2020-12/vocab/core": true
-        }
-      })JSON");
-    }
-    return std::nullopt;
-  };
 
   sourcemeta::blaze::Configuration::Lock lock;
 
@@ -423,11 +394,6 @@ TEST(writer_exception_emits_error) {
         }
       })JSON"),
       std::filesystem::path{TEST_DIRECTORY})};
-
-  auto throwing_writer = [](const std::filesystem::path &,
-                            const sourcemeta::core::JSON &) -> void {
-    throw std::runtime_error("Disk full");
-  };
 
   sourcemeta::blaze::Configuration::Lock lock;
 
@@ -755,31 +721,28 @@ TEST(reader_exception_after_write_emits_error) {
 
   std::unordered_map<std::string, std::string> files;
   bool write_completed{false};
-  auto throwing_reader = [&write_completed, &files](
-                             const std::filesystem::path &path) -> std::string {
-    if (write_completed) {
-      throw std::runtime_error("Permission denied");
-    }
-    const auto iterator{files.find(path.generic_string())};
-    if (iterator == files.end()) {
-      throw std::runtime_error("File not found");
-    }
-    return iterator->second;
-  };
-
-  auto tracking_writer = [&write_completed,
-                          &files](const std::filesystem::path &path,
-                                  const sourcemeta::core::JSON &json) -> void {
-    std::ostringstream output;
-    sourcemeta::core::prettify(json, output);
-    output << "\n";
-    files[path.generic_string()] = output.str();
-    write_completed = true;
-  };
-
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
-      lock, stub_fetcher, stub_resolver, throwing_reader, tracking_writer,
+      lock, stub_fetcher, stub_resolver,
+      [&write_completed,
+       &files](const std::filesystem::path &path) -> std::string {
+        if (write_completed) {
+          throw std::runtime_error("Permission denied");
+        }
+        const auto iterator{files.find(path.generic_string())};
+        if (iterator == files.end()) {
+          throw std::runtime_error("File not found");
+        }
+        return iterator->second;
+      },
+      [&write_completed, &files](const std::filesystem::path &path,
+                                 const sourcemeta::core::JSON &json) -> void {
+        std::ostringstream output;
+        sourcemeta::core::prettify(json, output);
+        output << "\n";
+        files[path.generic_string()] = output.str();
+        write_completed = true;
+      },
       [&events](const sourcemeta::blaze::Configuration::FetchEvent &event) {
         events.push_back(event);
         return true;

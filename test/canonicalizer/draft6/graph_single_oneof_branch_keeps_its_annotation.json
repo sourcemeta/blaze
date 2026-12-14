@@ -1,0 +1,21 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "title": "A piece of text",
+    "oneOf": [ { "$ref": "#/definitions/a" } ],
+    "definitions": { "a": { "type": "string" } }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "title": "A piece of text",
+        "oneOf": [ { "$ref": "#/definitions/1" } ]
+      },
+      "1": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ "", "text" ],
+  "counterExamples": [ 1, null, [], {}, true ]
+}

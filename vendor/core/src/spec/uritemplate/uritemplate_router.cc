@@ -18,15 +18,14 @@ namespace {
 using Node = URITemplateRouter::Node;
 using NodeType = URITemplateRouter::NodeType;
 
-constexpr auto NODE_VALUE =
-    [](const std::unique_ptr<Node> &child) -> decltype(auto) {
+auto node_value(const std::unique_ptr<Node> &child) -> std::string_view {
   return child->value;
-};
+}
 
 auto find_literal_child(const std::vector<std::unique_ptr<Node>> &literals,
                         const std::string_view segment) -> Node * {
   const auto iterator =
-      std::ranges::lower_bound(literals, segment, {}, NODE_VALUE);
+      std::ranges::lower_bound(literals, segment, {}, node_value);
   if (iterator != literals.end() && (*iterator)->value == segment) {
     return iterator->get();
   }
@@ -35,7 +34,7 @@ auto find_literal_child(const std::vector<std::unique_ptr<Node>> &literals,
 
 auto find_or_create_literal_child(std::vector<std::unique_ptr<Node>> &literals,
                                   const std::string_view value) -> Node & {
-  auto iterator = std::ranges::lower_bound(literals, value, {}, NODE_VALUE);
+  auto iterator = std::ranges::lower_bound(literals, value, {}, node_value);
   if (iterator != literals.end() && (*iterator)->value == value) {
     return **iterator;
   }

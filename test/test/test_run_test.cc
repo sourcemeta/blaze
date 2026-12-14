@@ -16,6 +16,42 @@
 #include <tuple>      // std::tuple, std::get
 #include <vector>     // std::vector
 
+// Note that this resolver knows about the bundled schema itself,
+// but not about the custom meta-schema embedded in it
+static auto bundled_schema_resolver(std::string_view identifier)
+    -> sourcemeta::core::SchemaResolverResult {
+  if (identifier == "https://example.com/schema") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "https://example.com/meta",
+      "$id": "https://example.com/schema",
+      "type": "string",
+      "$defs": {
+        "https://example.com/meta": {
+          "$id": "https://example.com/meta",
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "$vocabulary": {
+            "https://json-schema.org/draft/2020-12/vocab/core": true,
+            "https://json-schema.org/draft/2020-12/vocab/validation": true
+          },
+          "type": "object"
+        }
+      }
+    })JSON");
+  }
+
+  return sourcemeta::core::schema_resolver(identifier);
+}
+
+static auto test_resolver(std::string_view identifier)
+    -> sourcemeta::core::SchemaResolverResult {
+  const sourcemeta::core::URI uri{identifier};
+  if (uri.is_file()) {
+    return sourcemeta::core::read_yaml_or_json(uri.to_path());
+  }
+
+  return sourcemeta::core::schema_resolver(identifier);
+}
+
 static auto rdf_test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
   if (identifier == "https://example.com/person") {
@@ -474,16 +510,6 @@ TEST(file_path_target) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   TestTargetStore targets{test_resolver};
   auto suite{sourcemeta::blaze::TestSuite::parse(
       document, tracker, std::filesystem::path{STUBS_PATH}, std::ref(targets),
@@ -571,16 +597,6 @@ TEST(default_dialect) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   TestTargetStore targets{test_resolver,
                           "https://json-schema.org/draft/2020-12/schema"};
   auto suite{sourcemeta::blaze::TestSuite::parse(
@@ -1067,16 +1083,6 @@ TEST(multiple_targets_with_file_path_targets) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   TestTargetStore targets{test_resolver};
   auto suite{sourcemeta::blaze::TestSuite::parse(
       document, tracker, std::filesystem::path{STUBS_PATH}, std::ref(targets),
@@ -1143,16 +1149,6 @@ TEST(multiple_targets_with_default_dialect) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   TestTargetStore targets{test_resolver,
                           "https://json-schema.org/draft/2020-12/schema"};
   auto suite{sourcemeta::blaze::TestSuite::parse(
@@ -1420,16 +1416,6 @@ TEST(multiple_targets_per_target_validation_differs) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   TestTargetStore targets{test_resolver,
                           "https://json-schema.org/draft/2020-12/schema"};
   auto suite{sourcemeta::blaze::TestSuite::parse(
@@ -1498,36 +1484,10 @@ TEST(embedded_custom_metaschema) {
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
 
-  // Note that the resolver knows about the bundled schema itself,
-  // but not about the custom meta-schema embedded in it
-  const auto resolver = [](std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/schema") {
-      return sourcemeta::core::parse_json(R"JSON({
-        "$schema": "https://example.com/meta",
-        "$id": "https://example.com/schema",
-        "type": "string",
-        "$defs": {
-          "https://example.com/meta": {
-            "$id": "https://example.com/meta",
-            "$schema": "https://json-schema.org/draft/2020-12/schema",
-            "$vocabulary": {
-              "https://json-schema.org/draft/2020-12/vocab/core": true,
-              "https://json-schema.org/draft/2020-12/vocab/validation": true
-            },
-            "type": "object"
-          }
-        }
-      })JSON");
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
-  TestTargetStore targets{resolver};
+  TestTargetStore targets{bundled_schema_resolver};
   auto suite{sourcemeta::blaze::TestSuite::parse(
       document, tracker, std::filesystem::path{STUBS_PATH}, std::ref(targets),
-      resolver, sourcemeta::core::schema_walker,
+      bundled_schema_resolver, sourcemeta::core::schema_walker,
       sourcemeta::blaze::default_schema_compiler)};
 
   std::vector<std::tuple<std::string, std::size_t, std::size_t, std::string,
@@ -1789,15 +1749,6 @@ TEST(rdf_with_rdfPath_json) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
   TestTargetStore targets{test_resolver};
   auto suite{sourcemeta::blaze::TestSuite::parse(
       document, tracker, std::filesystem::path{STUBS_PATH}, std::ref(targets),
@@ -1846,15 +1797,6 @@ TEST(rdf_with_rdfPath_yaml) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
   TestTargetStore targets{test_resolver};
   auto suite{sourcemeta::blaze::TestSuite::parse(
       document, tracker, std::filesystem::path{STUBS_PATH}, std::ref(targets),
@@ -2586,16 +2528,6 @@ TEST(target_naming_an_anchor) {
   sourcemeta::core::PointerPositionTracker tracker;
   sourcemeta::core::JSON document{nullptr};
   sourcemeta::core::parse_json(input, document, std::ref(tracker));
-  const auto test_resolver{[](std::string_view identifier)
-                               -> sourcemeta::core::SchemaResolverResult {
-    const sourcemeta::core::URI uri{identifier};
-    if (uri.is_file()) {
-      return sourcemeta::core::read_yaml_or_json(uri.to_path());
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   // A target may name a place that no pointer spells, which is the frame's to
   // tell the caller the place of
   TestTargetStore targets{test_resolver};

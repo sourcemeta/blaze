@@ -420,14 +420,13 @@ inline auto http_for_each_media_range(const std::string_view header,
 template <typename Visitor>
 inline auto http_for_each_field_value(const std::string_view header,
                                       Visitor visit) -> void {
-  http_for_each_list_entry(
-      header, [&visit](const std::string_view entry) -> auto {
-        const auto [value, parameters] = http_split_entry(entry);
-        (void)parameters;
-        if (!value.empty()) {
-          visit(value);
-        }
-      });
+  http_for_each_list_entry(header,
+                           [&visit](const std::string_view entry) -> auto {
+                             const auto value{http_split_entry(entry).first};
+                             if (!value.empty()) {
+                               visit(value);
+                             }
+                           });
 }
 
 } // namespace sourcemeta::core

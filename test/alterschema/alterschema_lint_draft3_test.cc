@@ -1873,7 +1873,6 @@ TEST(drop_extends_empty_schemas_4) {
 TEST(drop_extends_empty_schemas_with_ref_through) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "extends": [
       {},
       { "minLength": 1 }
@@ -1887,7 +1886,6 @@ TEST(drop_extends_empty_schemas_with_ref_through) {
 
   const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "extends": [
       {},
       { "minLength": 1 }
@@ -1901,7 +1899,6 @@ TEST(drop_extends_empty_schemas_with_ref_through) {
 TEST(drop_extends_empty_schemas_single_with_ref) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "extends": {},
     "additionalProperties": { "$ref": "#/extends" }
   })JSON");
@@ -1912,7 +1909,6 @@ TEST(drop_extends_empty_schemas_single_with_ref) {
 
   const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "extends": {},
     "additionalProperties": { "$ref": "#/extends" }
   })JSON");
@@ -2607,7 +2603,6 @@ TEST(unnecessary_extends_wrapper_multiple_elevations) {
 TEST(unnecessary_extends_wrapper_with_ref_to_sibling_branch) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "extends": [
       { "minLength": 1 },
       { "maxLength": 10 }
@@ -2621,7 +2616,6 @@ TEST(unnecessary_extends_wrapper_with_ref_to_sibling_branch) {
 
   const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
     "maxLength": 10,
     "extends": [
       { "minLength": 1 },
@@ -2906,7 +2900,7 @@ TEST(non_applicable_disallow_types_no_change_partial_parent) {
 TEST(non_applicable_disallow_types_no_change_with_ref_through) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
+    "type": [ "string", "object" ],
     "disallow": [ { "type": "number" }, { "type": "boolean" } ],
     "properties": {
       "self": { "$ref": "#/disallow/1" }
@@ -2919,7 +2913,7 @@ TEST(non_applicable_disallow_types_no_change_with_ref_through) {
 
   const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": "string",
+    "type": [ "string", "object" ],
     "disallow": [ { "type": "number" }, { "type": "boolean" } ],
     "properties": {
       "self": { "$ref": "#/disallow/1" }
@@ -3010,7 +3004,7 @@ TEST(disallow_narrows_type_no_change_extra_constraints) {
 TEST(disallow_narrows_type_no_change_with_ref_through) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": [ "string", "number", "boolean" ],
+    "type": [ "string", "number", "boolean", "object" ],
     "disallow": [ { "type": "string" }, { "type": "number" } ],
     "properties": {
       "self": { "$ref": "#/disallow/1" }
@@ -3023,7 +3017,7 @@ TEST(disallow_narrows_type_no_change_with_ref_through) {
 
   const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "http://json-schema.org/draft-03/schema#",
-    "type": [ "string", "number", "boolean" ],
+    "type": [ "string", "number", "boolean", "object" ],
     "disallow": [ { "type": "string" }, { "type": "number" } ],
     "properties": {
       "self": { "$ref": "#/disallow/1" }

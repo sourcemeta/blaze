@@ -6,12 +6,49 @@
 #include <sourcemeta/core/test.h>
 
 #include <filesystem>    // std::filesystem::path
+#include <optional>      // std::optional, std::nullopt
 #include <sstream>       // std::ostringstream
 #include <stdexcept>     // std::runtime_error
 #include <string>        // std::string
 #include <unordered_map> // std::unordered_map
 #include <utility>       // std::pair
 #include <vector>        // std::vector
+
+inline auto failing_fetcher(std::string_view) -> sourcemeta::core::JSON {
+  throw std::runtime_error("The fetcher was not meant to be called");
+}
+
+inline auto throwing_fetcher(std::string_view) -> sourcemeta::core::JSON {
+  throw std::runtime_error("Network error");
+}
+
+inline auto throwing_writer(const std::filesystem::path &,
+                            const sourcemeta::core::JSON &) -> void {
+  throw std::runtime_error("Disk full");
+}
+
+inline auto partial_resolver(std::string_view uri)
+    -> std::optional<sourcemeta::core::JSON> {
+  if (uri == "https://example.com/with-ref.json") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://example.com/with-ref.json",
+      "$ref": "https://example.com/simple.json"
+    })JSON");
+  }
+
+  if (uri == "https://json-schema.org/draft/2020-12/schema") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$id": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true
+      }
+    })JSON");
+  }
+
+  return std::nullopt;
+}
 
 inline auto
 MAKE_READER(const std::unordered_map<std::string, std::string> &files)

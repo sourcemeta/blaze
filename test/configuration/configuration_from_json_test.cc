@@ -6,7 +6,8 @@
 #define EXPECT_CONFIGURATION_FROM_JSON_PARSE_ERROR(                            \
     input, base, expected_message, expected_location)                          \
   try {                                                                        \
-    (void)sourcemeta::blaze::Configuration::from_json((input), (base));        \
+    [[maybe_unused]] const auto result{                                        \
+        sourcemeta::blaze::Configuration::from_json((input), (base))};         \
     FAIL();                                                                    \
   } catch (const sourcemeta::blaze::ConfigurationParseError &error) {          \
     EXPECT_STREQ(error.what(), (expected_message));                            \

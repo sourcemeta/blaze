@@ -393,10 +393,6 @@ TEST(fetcher_exception_emits_error) {
                std::filesystem::path{TEST_DIRECTORY} / "nonexistent.json",
                "somehash");
 
-  auto throwing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Network error");
-  };
-
   std::unordered_map<std::string, std::string> files;
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
@@ -858,11 +854,6 @@ TEST(writer_exception_emits_error) {
       std::filesystem::path{TEST_DIRECTORY} / "simple.json",
       "bb4ce6cb36147103f0514dd6d084a74681add8ed5ae5d5b1390e3684068bed0f");
 
-  auto throwing_writer = [](const std::filesystem::path &,
-                            const sourcemeta::core::JSON &) -> void {
-    throw std::runtime_error("Disk full");
-  };
-
   std::unordered_map<std::string, std::string> files;
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
@@ -1311,27 +1302,6 @@ TEST(resolver_returns_nullopt_during_bundle) {
                std::filesystem::path{TEST_DIRECTORY} / "with-ref.json",
                "somehash");
 
-  auto partial_resolver =
-      [](std::string_view uri) -> std::optional<sourcemeta::core::JSON> {
-    if (uri == "https://example.com/with-ref.json") {
-      return sourcemeta::core::parse_json(R"JSON({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://example.com/with-ref.json",
-        "$ref": "https://example.com/simple.json"
-      })JSON");
-    }
-    if (uri == "https://json-schema.org/draft/2020-12/schema") {
-      return sourcemeta::core::parse_json(R"JSON({
-        "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://json-schema.org/draft/2020-12/schema",
-        "$vocabulary": {
-          "https://json-schema.org/draft/2020-12/vocab/core": true
-        }
-      })JSON");
-    }
-    return std::nullopt;
-  };
-
   std::unordered_map<std::string, std::string> files;
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
@@ -1416,10 +1386,6 @@ TEST(up_to_date_skips_fetch_in_non_dry_run) {
       std::filesystem::path{TEST_DIRECTORY} / "simple.json",
       "bb4ce6cb36147103f0514dd6d084a74681add8ed5ae5d5b1390e3684068bed0f");
 
-  auto failing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Fetcher should not be called for up-to-date");
-  };
-
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
       lock, failing_fetcher, stub_resolver, MAKE_READER(files),
@@ -1446,10 +1412,6 @@ TEST(untracked_skips_fetch_in_non_dry_run) {
       std::filesystem::path{TEST_DIRECTORY})};
 
   sourcemeta::blaze::Configuration::Lock lock;
-
-  auto failing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Fetcher should not be called for untracked");
-  };
 
   std::unordered_map<std::string, std::string> files;
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
@@ -1482,14 +1444,10 @@ TEST(multiple_dependencies_stops_on_first_error) {
                std::filesystem::path{TEST_DIRECTORY} / "failing.json",
                "somehash");
 
-  auto failing_fetcher = [](std::string_view) -> sourcemeta::core::JSON {
-    throw std::runtime_error("Network error");
-  };
-
   std::unordered_map<std::string, std::string> files;
   std::vector<sourcemeta::blaze::Configuration::FetchEvent> events;
   configuration.fetch(
-      lock, failing_fetcher, stub_resolver, MAKE_READER(files),
+      lock, throwing_fetcher, stub_resolver, MAKE_READER(files),
       MAKE_WRITER(files),
       [&events](const sourcemeta::blaze::Configuration::FetchEvent &event) {
         events.push_back(event);

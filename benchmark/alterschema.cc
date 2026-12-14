@@ -145,29 +145,28 @@ BENCHMARK(Alterschema_Check_Resolvable_External_Refs) {
   schema.assign("$id", sourcemeta::core::JSON{"https://example.com/main"});
   schema.assign("properties", std::move(properties));
 
-  const auto resolver{[&registry](const std::string_view identifier)
-                          -> sourcemeta::core::SchemaResolverResult {
-    const auto match{registry.find(std::string{identifier})};
-    if (match != registry.cend()) {
-      return match->second;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   sourcemeta::blaze::SchemaTransformer bundle;
   sourcemeta::blaze::add(bundle, sourcemeta::blaze::AlterSchemaMode::Linter);
 
   for (auto iteration : state) {
     std::size_t trace_count{0};
-    auto result =
-        bundle.check(schema, sourcemeta::core::schema_walker, resolver,
-                     [&trace_count](const auto &, const auto &name,
-                                    const auto &, const auto &, const auto &) {
-                       if (name == "invalid_external_ref") {
-                         trace_count++;
-                       }
-                     });
+    auto result = bundle.check(
+        schema, sourcemeta::core::schema_walker,
+        [&registry](const std::string_view identifier)
+            -> sourcemeta::core::SchemaResolverResult {
+          const auto match{registry.find(std::string{identifier})};
+          if (match != registry.cend()) {
+            return match->second;
+          }
+
+          return sourcemeta::core::schema_resolver(identifier);
+        },
+        [&trace_count](const auto &, const auto &name, const auto &,
+                       const auto &, const auto &) {
+          if (name == "invalid_external_ref") {
+            trace_count++;
+          }
+        });
     // Otherwise a remote or a fragment that stops resolving would quietly turn
     // this into a measurement of the invalid reference path instead
     assert(trace_count == 0);

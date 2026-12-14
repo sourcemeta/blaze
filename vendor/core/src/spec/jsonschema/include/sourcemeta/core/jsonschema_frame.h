@@ -551,8 +551,10 @@ public:
   [[nodiscard]] auto
   has_references_through(const sourcemeta::core::WeakPointer &pointer) const
       -> bool;
-  /// Check if there are any references that go through a given location pointer
-  /// with a tail token
+  /// Check if there are any references that go through a given location
+  /// pointer extended with a tail property token, without having to allocate
+  /// the extended pointer. A reference that lands on the location itself does
+  /// not count as going through the tail
   [[nodiscard]] auto
   has_references_through(const sourcemeta::core::WeakPointer &pointer,
                          const sourcemeta::core::WeakPointer::Token &tail) const

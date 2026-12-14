@@ -135,6 +135,7 @@ auto parallel_for_each(
   // Worker function that runs the actual per-item work and captures the
   // environment by reference. It will be heap-copied into the native thread
   // API.
+  // NOLINTNEXTLINE(custom-avoid-named-lambda)
   auto worker_callable = [&tasks, &queue_mutex, &effective_callback, &exception,
                           &exception_mutex,
                           worker_parallelism = effective_parallelism, total] {

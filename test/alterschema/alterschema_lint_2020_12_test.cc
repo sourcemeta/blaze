@@ -12467,10 +12467,10 @@ TEST(valid_default_throws_on_unsupported_vocabulary) {
   sourcemeta::blaze::SchemaTransformer bundle;
   sourcemeta::blaze::add(bundle, sourcemeta::blaze::AlterSchemaMode::Linter);
   try {
-    static_cast<void>(bundle.check(document, sourcemeta::core::schema_walker,
-                                   alterschema_test_resolver,
-                                   [](const auto &, const auto &, const auto &,
-                                      const auto &, const auto &) {}));
+    [[maybe_unused]] const auto result{bundle.check(
+        document, sourcemeta::core::schema_walker, alterschema_test_resolver,
+        [](const auto &, const auto &, const auto &, const auto &,
+           const auto &) {})};
     FAIL();
   } catch (const sourcemeta::core::SchemaVocabularyError &error) {
     EXPECT_STREQ(error.what(), "Cannot compile unsupported vocabulary");
@@ -12487,10 +12487,10 @@ TEST(valid_examples_throws_on_unsupported_vocabulary) {
   sourcemeta::blaze::SchemaTransformer bundle;
   sourcemeta::blaze::add(bundle, sourcemeta::blaze::AlterSchemaMode::Linter);
   try {
-    static_cast<void>(bundle.check(document, sourcemeta::core::schema_walker,
-                                   alterschema_test_resolver,
-                                   [](const auto &, const auto &, const auto &,
-                                      const auto &, const auto &) {}));
+    [[maybe_unused]] const auto result{bundle.check(
+        document, sourcemeta::core::schema_walker, alterschema_test_resolver,
+        [](const auto &, const auto &, const auto &, const auto &,
+           const auto &) {})};
     FAIL();
   } catch (const sourcemeta::core::SchemaVocabularyError &error) {
     EXPECT_STREQ(error.what(), "Cannot compile unsupported vocabulary");
