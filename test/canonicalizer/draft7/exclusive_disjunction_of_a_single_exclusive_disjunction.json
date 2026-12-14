@@ -1,0 +1,15 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "oneOf": [ { "oneOf": [ { "type": "null" } ] } ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": { "enum": [ null ] }
+    }
+  },
+  "examples": [ null ],
+  "counterExamples": [ 123, 0, "", "null", true, false, [], {}, [ null ] ]
+}
