@@ -400,19 +400,25 @@ auto names_itself(const core::SchemaFrame &frame,
 /// This only applies to documents that spell it the same way throughout. A
 /// document of another dialect may embed such a resource and reference it by
 /// its identifier from outside, with a reference this pass must not rewrite,
-/// so such documents are left untouched
+/// so such documents are left untouched.
+///
+/// Returns the name the document answered to while the identifiers were still
+/// in place, which outlives them as the name every reference it keeps was
+/// read against
 auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                            const sourcemeta::core::SchemaWalker &walker,
                            const sourcemeta::core::SchemaResolver &resolver,
                            const std::string_view default_dialect,
-                           const std::string_view default_id) -> void {
+                           const std::string_view default_id)
+    -> core::JSON::String {
   if (!schema.is_object()) {
-    return;
+    return core::JSON::String{default_id};
   }
 
   std::vector<std::pair<core::Pointer, core::JSON::String>> reference_changes;
   // Each owner is kept with the spelling its own dialect uses
   std::vector<std::pair<core::Pointer, std::string_view>> identifier_owners;
+  core::JSON::String root_base{default_id};
 
   {
     const core::SchemaFrame frame{core::SchemaFrame::Mode::References,
@@ -423,15 +429,20 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                                   default_id,
                                   core::SchemaFrame::IdentifierMode::Fallback};
 
+    const auto root{frame.traverse(core::to_weak_pointer(core::Pointer{}))};
+    if (root.has_value()) {
+      root_base = root.value().get().base;
+    }
+
     if (frame.any_subschema(
             [](const core::SchemaFrame::Location &location) -> bool {
               return !has_nested_id(location.base_dialect, location.dialect);
             })) {
-      return;
+      return root_base;
     }
 
     if (names_itself(frame, schema)) {
-      return;
+      return root_base;
     }
 
     frame.for_each_reference(
@@ -474,6 +485,8 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
     assert(subschema.is_object());
     subschema.erase(keyword);
   }
+
+  return root_base;
 }
 
 /// Order two pointers by their tokens, comparing array positions as numbers
@@ -1809,15 +1822,18 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   // with nothing pointing at it any longer. Only another round sees that, and
   // the round that sees nothing is the cheap one: every rule declines on the
   // first walk, and lifting finds the form it has already produced
+  core::JSON::String effective_id{default_id};
   for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {
     auto previous{schema};
 
-    // Only the first round is told what the caller calls this document. Once
-    // the identifiers are gone the document answers to no name, and handing a
-    // later round the caller's name would give it one again, turning a
-    // reference that reached outside the document into one that reaches the
-    // document itself
-    const auto round_id{round == 0 ? default_id : std::string_view{}};
+    // Every round has to read the references the way the first round read
+    // them, which means seeing the document under the name it answered to
+    // then: its own identifier where it had one, and the name its caller gave
+    // it otherwise. Handing a later round anything else turns a reference that
+    // reached outside the document into one that reaches the document itself,
+    // or the other way about
+    const std::string_view round_id{
+        round == 0 ? default_id : std::string_view{effective_id}};
 
     apply(rules, schema, walker, resolver, default_dialect, round_id);
 
@@ -1825,7 +1841,8 @@ auto canonicalize(sourcemeta::core::JSON &schema,
     // again. Removing them first would hand the rules references that are
     // plain JSON Pointers, which some of them do not yet preserve when they
     // move or copy the subschemas those pointers go through
-    eliminate_identifiers(schema, walker, resolver, default_dialect, round_id);
+    effective_id = eliminate_identifiers(schema, walker, resolver,
+                                         default_dialect, round_id);
 
     // Lifting comes last: it depends on the identifiers being gone, since a
     // subschema cannot be moved out of a scope that still sets a base URI
