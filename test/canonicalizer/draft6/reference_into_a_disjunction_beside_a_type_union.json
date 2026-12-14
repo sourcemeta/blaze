@@ -1,0 +1,95 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "type": [ "string", "null" ],
+    "anyOf": [ { "maxLength": 1 }, { "minLength": 3 } ],
+    "oneOf": [ { "$ref": "#/anyOf/0" }, { "type": "null" } ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/12" },
+          { "$ref": "#/definitions/14" }
+        ]
+      },
+      "1": {
+        "anyOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/10" }
+        ]
+      },
+      "2": {
+        "anyOf": [
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "3": { "enum": [ null ] },
+      "4": { "enum": [ false, true ] },
+      "5": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/6" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/definitions/6" }
+      },
+      "6": true,
+      "7": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/6" },
+        "minItems": 0
+      },
+      "8": { "type": "string", "maxLength": 1, "minLength": 0 },
+      "9": { "type": "number" },
+      "10": {
+        "anyOf": [
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/11" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "11": { "type": "string", "minLength": 3 },
+      "12": {
+        "anyOf": [
+          { "$ref": "#/definitions/13" },
+          { "$ref": "#/definitions/3" }
+        ]
+      },
+      "13": { "type": "string", "minLength": 0 },
+      "14": {
+        "oneOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" }
+        ]
+      }
+    }
+  },
+  "examples": [ "", "a" ],
+  "counterExamples": [
+    null,
+    true,
+    false,
+    0,
+    1.5,
+    "ab",
+    "abc",
+    "abcd",
+    [],
+    [ 1 ],
+    {},
+    { "foo": 1 }
+  ]
+}

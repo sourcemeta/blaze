@@ -1,0 +1,20 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "http://example.com/a.json",
+    "definitions": {
+      "x": {
+        "$id": "http://example.com/b/c.json",
+        "not": { "definitions": { "y": { "$id": "d.json", "type": "number" } } }
+      }
+    },
+    "allOf": [ { "$ref": "http://example.com/b/d.json" } ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": { "0": { "type": "number" } }
+  },
+  "examples": [ 0, 1, -1, 1.5 ],
+  "counterExamples": [ null, true, false, "", "a", [], [ 1 ], {}, { "foo": 1 } ]
+}

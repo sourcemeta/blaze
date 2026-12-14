@@ -1,0 +1,56 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/dependencies/foo" } ],
+    "dependencies": { "foo": { "type": "integer" } }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" }
+        ]
+      },
+      "1": { "type": "integer", "multipleOf": 1 },
+      "2": {
+        "anyOf": [
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/6" }
+        ]
+      },
+      "3": { "not": { "$ref": "#/definitions/4" } },
+      "4": {
+        "type": "object",
+        "required": [ "foo" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/5" },
+        "minProperties": 1,
+        "properties": { "foo": { "$ref": "#/definitions/5" } },
+        "additionalProperties": { "$ref": "#/definitions/5" }
+      },
+      "5": true,
+      "6": {
+        "allOf": [
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/1" }
+        ]
+      }
+    }
+  },
+  "examples": [ 0, 1, -1, 2 ],
+  "counterExamples": [
+    null,
+    true,
+    false,
+    1.5,
+    "",
+    "a",
+    [],
+    [ 1 ],
+    {},
+    { "foo": 1 }
+  ]
+}

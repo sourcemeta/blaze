@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "properties": { "foo": { "type": "integer" } },
+    "required": []
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+      { "enum": [ null ] },
+      { "enum": [ false, true ] },
+      {
+        "type": "object",
+        "properties": { "foo": { "type": "integer", "multipleOf": 1 } },
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
+      },
+      {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": true,
+        "minContains": 0,
+        "items": true
+      },
+      { "type": "string", "minLength": 0 },
+      { "type": "number" }
+    ]
+  },
+  "examples": [
+    null,
+    true,
+    false,
+    0,
+    1,
+    1.5,
+    "",
+    "a",
+    [],
+    [ 1 ],
+    {},
+    { "foo": 1 }
+  ],
+  "counterExamples": [ { "foo": 1.5 }, { "foo": "a" } ]
+}

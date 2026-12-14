@@ -100,6 +100,8 @@ public:
         schema.at("allOf").push_back(std::move(second_branch));
         schema.erase("type");
         this->disjunctors_prefix_ = {ALLOF_KEYWORD, allof_index, ANYOF_KEYWORD};
+        this->moved_anyof_prefix_ = {ALLOF_KEYWORD, allof_index - 1,
+                                     ANYOF_KEYWORD};
       } else {
         auto allof_wrapper{sourcemeta::core::JSON::make_array()};
         allof_wrapper.push_back(std::move(first_branch));
@@ -107,11 +109,13 @@ public:
         schema.at("type").into(std::move(allof_wrapper));
         schema.rename("type", "allOf");
         this->disjunctors_prefix_ = {ALLOF_KEYWORD, 1, ANYOF_KEYWORD};
+        this->moved_anyof_prefix_ = {ALLOF_KEYWORD, 0, ANYOF_KEYWORD};
       }
     } else {
       schema.at("type").into(std::move(disjunctors));
       schema.rename("type", "anyOf");
       this->disjunctors_prefix_ = {ANYOF_KEYWORD};
+      this->moved_anyof_prefix_ = sourcemeta::core::Pointer{};
     }
   }
 
@@ -120,9 +124,20 @@ public:
                                  const sourcemeta::core::Pointer &target,
                                  const sourcemeta::core::Pointer &current) const
       -> std::optional<sourcemeta::core::Pointer> override {
+    static const sourcemeta::core::JSON::String ANYOF_KEYWORD{"anyOf"};
     const auto relative{target.resolve_from(current)};
-    assert(!relative.empty() && relative.at(0).is_property());
+    if (relative.empty() || !relative.at(0).is_property()) {
+      return target;
+    }
+
     const auto &keyword{relative.at(0).to_property()};
+    // A disjunction the node already had becomes a branch of its own, which
+    // leaves anything that reached into it reaching into that branch instead
+    if (keyword == ANYOF_KEYWORD && !this->moved_anyof_prefix_.empty()) {
+      return target.rebase(current.concat(ANYOF_KEYWORD),
+                           current.concat(this->moved_anyof_prefix_));
+    }
+
     const auto match{this->keyword_branch_index_.find(keyword)};
     if (match == this->keyword_branch_index_.end()) {
       return SchemaTransformRule::rereference(reference, origin, target,
@@ -141,4 +156,5 @@ private:
       keyword_instances_;
   mutable std::unordered_map<std::string, std::size_t> keyword_branch_index_;
   mutable sourcemeta::core::Pointer disjunctors_prefix_;
+  mutable sourcemeta::core::Pointer moved_anyof_prefix_;
 };

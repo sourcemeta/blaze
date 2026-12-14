@@ -36,6 +36,10 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
         (schema.defines("unevaluatedProperties") ||
          schema.defines("unevaluatedItems"));
+    this->conjunction_ =
+        (schema.defines("allOf") && schema.at("allOf").is_array())
+            ? std::optional<std::size_t>{schema.at("allOf").size()}
+            : std::nullopt;
     // A reference overrides whatever sits beside it, so the only branch cannot
     // take the place of a node that says anything else. Where the keyword is
     // renamed rather than merged away, the branch stays a branch and keeps
@@ -50,13 +54,11 @@ public:
   }
 
   auto transform(sourcemeta::core::JSON &schema) const -> void override {
-    if (this->has_unevaluated_) {
-      schema.rename("oneOf", "allOf");
-      return;
-    }
-
     auto &branch{schema.at("oneOf").at(0)};
-    if (branch.is_boolean()) {
+
+    // Where the keyword decides what counts as evaluated, taking it away says
+    // something the choice never said, so the branch stays a branch
+    if (!this->has_unevaluated_ && branch.is_boolean()) {
       if (branch.to_boolean()) {
         schema.erase("oneOf");
       } else {
@@ -65,8 +67,18 @@ public:
       return;
     }
 
-    schema.merge(branch.as_object());
-    schema.erase("oneOf");
+    // A choice between one option is whatever that option says. Saying so as a
+    // conjunction leaves the branch whole for the rules that answer for
+    // conjunctions, where taking it apart here would drop whatever the branch
+    // says with the very keyword that holds it
+    if (this->conjunction_.has_value()) {
+      auto contents{std::move(branch)};
+      schema.erase("oneOf");
+      schema.at("allOf").push_back(std::move(contents));
+      return;
+    }
+
+    schema.rename("oneOf", "allOf");
   }
 
   [[nodiscard]] auto rereference(const std::string_view,
@@ -75,24 +87,20 @@ public:
                                  const sourcemeta::core::Pointer &current) const
       -> std::optional<sourcemeta::core::Pointer> override {
     static const sourcemeta::core::JSON::String KEYWORD{"oneOf"};
-    if (this->has_unevaluated_) {
-      const auto old_prefix{current.concat(KEYWORD)};
-      const sourcemeta::core::Pointer new_prefix{current.concat("allOf")};
-      return target.rebase(old_prefix, new_prefix);
-    }
     const auto prefix{current.concat(sourcemeta::core::Pointer{KEYWORD, 0})};
     if (!target.starts_with(prefix)) {
       return target;
     }
-    const auto relative{target.resolve_from(prefix)};
-    if (relative.empty()) {
-      return target;
-    }
-    const sourcemeta::core::Pointer new_prefix{
-        current.concat({relative.at(0)})};
-    return target.rebase(prefix.concat({relative.at(0)}), new_prefix);
+
+    // The branch is the last one of the conjunction it joined, and the only
+    // one of the conjunction it became
+    const sourcemeta::core::Pointer new_prefix{current.concat(
+        {sourcemeta::core::Pointer::Token{"allOf"},
+         sourcemeta::core::Pointer::Token{this->conjunction_.value_or(0)}})};
+    return target.rebase(prefix, new_prefix);
   }
 
 private:
   mutable bool has_unevaluated_{false};
+  mutable std::optional<std::size_t> conjunction_;
 };
