@@ -67,6 +67,22 @@ static auto resolve_schema(const std::string_view identifier,
   return sourcemeta::core::schema_resolver(identifier);
 }
 
+namespace {
+
+// The schemas a run is given are resolvable by name, and so is anything under
+// the directories it was pointed at
+struct Resolver {
+  const ResolveDirectories &resolve_directories;
+  const sourcemeta::core::JSON &schemas;
+
+  auto operator()(const std::string_view identifier) const
+      -> sourcemeta::core::SchemaResolverResult {
+    return resolve_schema(identifier, this->resolve_directories, this->schemas);
+  }
+};
+
+} // namespace
+
 auto main(int argc, char **argv) noexcept -> int {
   sourcemeta::core::Options options;
   options.flag("fast", {"f"});
@@ -169,11 +185,8 @@ auto main(int argc, char **argv) noexcept -> int {
       schemas = *result;
     }
 
-    const auto resolver{
-        [&resolve_directories, &schemas](const std::string_view identifier)
-            -> sourcemeta::core::SchemaResolverResult {
-          return resolve_schema(identifier, resolve_directories, schemas);
-        }};
+    const Resolver resolver{.resolve_directories = resolve_directories,
+                            .schemas = schemas};
 
     if (options.contains("path")) {
       const auto pointer{

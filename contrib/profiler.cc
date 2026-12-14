@@ -789,6 +789,17 @@ auto parse_count(const sourcemeta::core::Options &options,
   return result;
 }
 
+// Every compilation of one run reuses the bundle and the frame of the first
+auto compile_body(const sourcemeta::core::JSON &bundled,
+                  const sourcemeta::core::SchemaFrame &frame,
+                  const sourcemeta::blaze::Compiler &compiler,
+                  const sourcemeta::blaze::Mode mode)
+    -> sourcemeta::blaze::Template {
+  return sourcemeta::blaze::compile(bundled, sourcemeta::core::schema_walker,
+                                    sourcemeta::core::schema_resolver, compiler,
+                                    frame, frame.root(), mode);
+}
+
 } // namespace
 
 // How many times each instruction reported itself, which only a run with
@@ -802,23 +813,21 @@ auto report_trace_steps(
     const std::vector<bool> &expected, const TemplateStatistics &statistics)
     -> void {
   std::array<std::uint64_t, INSTRUCTION_TYPES> steps{};
-  const sourcemeta::blaze::Callback callback{
-      [&steps](const sourcemeta::blaze::EvaluationType type, const bool,
-               const sourcemeta::blaze::Instruction &instruction,
-               const sourcemeta::blaze::InstructionExtra &,
-               const sourcemeta::core::WeakPointer &,
-               const sourcemeta::core::WeakPointer &,
-               const sourcemeta::core::JSON &) -> void {
-        if (type == sourcemeta::blaze::EvaluationType::Pre) {
-          steps[std::to_underlying(instruction.type)] += 1;
-        }
-      }};
-
   std::uint64_t trace_mismatches{0};
   const auto trace_start{Clock::now()};
   for (std::size_t index = 0; index < instances.size(); index++) {
-    if (evaluator.validate(schema_template.value(), instances[index],
-                           callback) != expected[index]) {
+    if (evaluator.validate(
+            schema_template.value(), instances[index],
+            [&steps](const sourcemeta::blaze::EvaluationType type, const bool,
+                     const sourcemeta::blaze::Instruction &instruction,
+                     const sourcemeta::blaze::InstructionExtra &,
+                     const sourcemeta::core::WeakPointer &,
+                     const sourcemeta::core::WeakPointer &,
+                     const sourcemeta::core::JSON &) -> void {
+              if (type == sourcemeta::blaze::EvaluationType::Pre) {
+                steps[std::to_underlying(instruction.type)] += 1;
+              }
+            }) != expected[index]) {
       trace_mismatches += 1;
     }
   }
@@ -1071,14 +1080,6 @@ auto main(int argc, char **argv) noexcept -> int {
     std::int64_t body_ns{0};
     std::optional<PerfCounterSample> compilation_counters;
 
-    // Every compilation below reuses the bundle and the frame of the first
-    const auto compile_body{[&](const sourcemeta::blaze::Compiler &compiler) {
-      return sourcemeta::blaze::compile(
-          bundled.value(), sourcemeta::core::schema_walker,
-          sourcemeta::core::schema_resolver, compiler, frame.value(),
-          frame->root(), mode);
-    }};
-
     try {
       CounterScope scope{counters};
       const auto bundle_start{Clock::now()};
@@ -1096,7 +1097,8 @@ auto main(int argc, char **argv) noexcept -> int {
                     "", std::numeric_limits<std::uint64_t>::max());
       const auto body_start{Clock::now()};
       schema_template.emplace(
-          compile_body(sourcemeta::blaze::default_schema_compiler));
+          compile_body(bundled.value(), frame.value(),
+                       sourcemeta::blaze::default_schema_compiler, mode));
       const auto body_end{Clock::now()};
       compilation_counters = scope.finish();
       bundle_ns = elapsed_ns(bundle_start, frame_start);
@@ -1165,13 +1167,15 @@ auto main(int argc, char **argv) noexcept -> int {
       for (std::uint64_t index = 0; index < compile_iterations; index++) {
         const auto plain_start{Clock::now()};
         const auto plain{
-            compile_body(sourcemeta::blaze::default_schema_compiler)};
+            compile_body(bundled.value(), frame.value(),
+                         sourcemeta::blaze::default_schema_compiler, mode)};
         plain_bodies.push_back(elapsed_ns(plain_start, Clock::now()));
 
         profile.emplace();
         const auto compiler{profiling_compiler(profile.value())};
         const auto profiled_start{Clock::now()};
-        const auto profiled{compile_body(compiler)};
+        const auto profiled{
+            compile_body(bundled.value(), frame.value(), compiler, mode)};
         profiled_body_ns = elapsed_ns(profiled_start, Clock::now());
         profiled_bodies.push_back(profiled_body_ns);
       }
@@ -1285,8 +1289,8 @@ auto main(int argc, char **argv) noexcept -> int {
 
       for (std::uint64_t pass = 0; pass < warmup; pass++) {
         for (const auto &instance : instances) {
-          static_cast<void>(
-              evaluator.validate(schema_template.value(), instance));
+          [[maybe_unused]] const auto result{
+              evaluator.validate(schema_template.value(), instance)};
         }
       }
 

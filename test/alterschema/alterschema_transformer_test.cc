@@ -240,10 +240,10 @@ TEST(throw_if_no_dialect_invalid_default) {
   })JSON");
 
   try {
-    static_cast<void>(bundle.apply(document, sourcemeta::core::schema_walker,
-                                   sourcemeta::core::schema_resolver,
-                                   transformer_callback_noop,
-                                   "https://example.com/invalid"));
+    [[maybe_unused]] const auto result{
+        bundle.apply(document, sourcemeta::core::schema_walker,
+                     sourcemeta::core::schema_resolver,
+                     transformer_callback_noop, "https://example.com/invalid")};
     FAIL();
   } catch (const sourcemeta::core::SchemaResolutionError &error) {
     EXPECT_STREQ(error.what(),
@@ -960,9 +960,10 @@ TEST(check_throw_if_no_dialect_invalid_default) {
   })JSON");
 
   try {
-    (void)bundle.check(document, sourcemeta::core::schema_walker,
-                       sourcemeta::core::schema_resolver, nullptr,
-                       "https://example.com/invalid");
+    [[maybe_unused]] const auto result{
+        bundle.check(document, sourcemeta::core::schema_walker,
+                     sourcemeta::core::schema_resolver, nullptr,
+                     "https://example.com/invalid")};
     FAIL();
   } catch (const sourcemeta::core::SchemaResolutionError &error) {
     EXPECT_STREQ(error.what(),

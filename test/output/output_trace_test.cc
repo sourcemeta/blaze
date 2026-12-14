@@ -467,20 +467,19 @@ TEST(vocabulary_across_schemas_through_a_reference) {
     "$ref": "https://example.com/remote"
   })JSON")};
 
-  const auto resolver{[&remote](const std::string_view identifier)
-                          -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/remote") {
-      // The resolver may be asked for this identifier more than once, so the
-      // schema has to stay behind rather than be handed over
-      // NOLINTNEXTLINE(performance-no-automatic-move)
-      return remote;
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  }};
-
   const auto schema_template{sourcemeta::blaze::compile(
-      schema, sourcemeta::core::schema_walker, resolver,
+      schema, sourcemeta::core::schema_walker,
+      [&remote](const std::string_view identifier)
+          -> sourcemeta::core::SchemaResolverResult {
+        if (identifier == "https://example.com/remote") {
+          // The resolver may be asked for this identifier more than once, so
+          // the schema has to stay behind rather than be handed over
+          // NOLINTNEXTLINE(performance-no-automatic-move)
+          return remote;
+        }
+
+        return sourcemeta::core::schema_resolver(identifier);
+      },
       sourcemeta::blaze::default_schema_compiler)};
 
   const sourcemeta::core::JSON instance{sourcemeta::core::parse_json("1")};

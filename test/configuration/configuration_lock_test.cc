@@ -78,7 +78,7 @@ TEST(to_json_unknown_hash_algorithm) {
           99));
 
   try {
-    static_cast<void>(lock.to_json("/base"));
+    [[maybe_unused]] const auto result{lock.to_json("/base")};
     FAIL();
   } catch (const sourcemeta::blaze::ConfigurationParseError &error) {
     EXPECT_STREQ(error.what(), "Unknown hash algorithm");

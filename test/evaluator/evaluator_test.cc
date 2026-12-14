@@ -10,6 +10,18 @@
 #include <string_view> // std::string_view
 #include <type_traits> // std::is_copy_constructible_v, etc.
 
+static auto nullable_name_resolver(const std::string_view identifier)
+    -> sourcemeta::core::SchemaResolverResult {
+  if (identifier == "https://example.com/name") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "type": "string",
+      "nullable": true
+    })JSON");
+  }
+
+  return sourcemeta::core::schema_resolver(identifier);
+}
+
 static auto test_resolver(std::string_view identifier)
     -> sourcemeta::core::SchemaResolverResult {
   if (identifier == "https://example.com/schema") {
@@ -1455,20 +1467,8 @@ TEST(external_reference_inherits_the_default_dialect_fast) {
     }
   })JSON")};
 
-  auto test_resolver = [](const std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/name") {
-      return sourcemeta::core::parse_json(R"JSON({
-                "type": "string",
-                "nullable": true
-              })JSON");
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
   const auto compiled_schema{sourcemeta::blaze::compile(
-      schema, sourcemeta::core::schema_walker, test_resolver,
+      schema, sourcemeta::core::schema_walker, nullable_name_resolver,
       sourcemeta::blaze::default_schema_compiler,
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
 
@@ -1488,20 +1488,8 @@ TEST(external_reference_enforces_the_target_constraints_fast) {
     }
   })JSON")};
 
-  auto test_resolver = [](const std::string_view identifier)
-      -> sourcemeta::core::SchemaResolverResult {
-    if (identifier == "https://example.com/name") {
-      return sourcemeta::core::parse_json(R"JSON({
-                "type": "string",
-                "nullable": true
-              })JSON");
-    }
-
-    return sourcemeta::core::schema_resolver(identifier);
-  };
-
   const auto compiled_schema{sourcemeta::blaze::compile(
-      schema, sourcemeta::core::schema_walker, test_resolver,
+      schema, sourcemeta::core::schema_walker, nullable_name_resolver,
       sourcemeta::blaze::default_schema_compiler,
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
 
@@ -1765,28 +1753,27 @@ TEST(nested_independent_compilation_accepts_null_fast) {
   })JSON")};
 
   std::optional<sourcemeta::blaze::Template> nested;
-  auto nesting_compiler =
-      [&nested](const sourcemeta::blaze::KeywordContext &context,
-                const sourcemeta::blaze::Instructions &current)
-      -> sourcemeta::blaze::Instructions {
-    if (!nested.has_value()) {
-      const sourcemeta::core::JSON inner{sourcemeta::core::parse_json(R"JSON({
-        "type": "integer",
-        "nullable": true
-      })JSON")};
-      nested = sourcemeta::blaze::compile(
-          inner, sourcemeta::core::schema_walker,
-          sourcemeta::core::schema_resolver,
-          sourcemeta::blaze::default_schema_compiler,
-          sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
-    }
-
-    return sourcemeta::blaze::default_schema_compiler(context, current);
-  };
-
   [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
       schema, sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver, nesting_compiler,
+      sourcemeta::core::schema_resolver,
+      [&nested](const sourcemeta::blaze::KeywordContext &context,
+                const sourcemeta::blaze::Instructions &current)
+          -> sourcemeta::blaze::Instructions {
+        if (!nested.has_value()) {
+          const sourcemeta::core::JSON inner{
+              sourcemeta::core::parse_json(R"JSON({
+            "type": "integer",
+            "nullable": true
+          })JSON")};
+          nested = sourcemeta::blaze::compile(
+              inner, sourcemeta::core::schema_walker,
+              sourcemeta::core::schema_resolver,
+              sourcemeta::blaze::default_schema_compiler,
+              sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
+        }
+
+        return sourcemeta::blaze::default_schema_compiler(context, current);
+      },
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
   EXPECT_TRUE(nested.has_value());
 
@@ -1808,28 +1795,27 @@ TEST(nested_independent_compilation_accepts_an_integer_fast) {
   })JSON")};
 
   std::optional<sourcemeta::blaze::Template> nested;
-  auto nesting_compiler =
-      [&nested](const sourcemeta::blaze::KeywordContext &context,
-                const sourcemeta::blaze::Instructions &current)
-      -> sourcemeta::blaze::Instructions {
-    if (!nested.has_value()) {
-      const sourcemeta::core::JSON inner{sourcemeta::core::parse_json(R"JSON({
-        "type": "integer",
-        "nullable": true
-      })JSON")};
-      nested = sourcemeta::blaze::compile(
-          inner, sourcemeta::core::schema_walker,
-          sourcemeta::core::schema_resolver,
-          sourcemeta::blaze::default_schema_compiler,
-          sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
-    }
-
-    return sourcemeta::blaze::default_schema_compiler(context, current);
-  };
-
   [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
       schema, sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver, nesting_compiler,
+      sourcemeta::core::schema_resolver,
+      [&nested](const sourcemeta::blaze::KeywordContext &context,
+                const sourcemeta::blaze::Instructions &current)
+          -> sourcemeta::blaze::Instructions {
+        if (!nested.has_value()) {
+          const sourcemeta::core::JSON inner{
+              sourcemeta::core::parse_json(R"JSON({
+            "type": "integer",
+            "nullable": true
+          })JSON")};
+          nested = sourcemeta::blaze::compile(
+              inner, sourcemeta::core::schema_walker,
+              sourcemeta::core::schema_resolver,
+              sourcemeta::blaze::default_schema_compiler,
+              sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
+        }
+
+        return sourcemeta::blaze::default_schema_compiler(context, current);
+      },
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
   EXPECT_TRUE(nested.has_value());
 
@@ -1851,28 +1837,27 @@ TEST(nested_independent_compilation_rejects_a_string_fast) {
   })JSON")};
 
   std::optional<sourcemeta::blaze::Template> nested;
-  auto nesting_compiler =
-      [&nested](const sourcemeta::blaze::KeywordContext &context,
-                const sourcemeta::blaze::Instructions &current)
-      -> sourcemeta::blaze::Instructions {
-    if (!nested.has_value()) {
-      const sourcemeta::core::JSON inner{sourcemeta::core::parse_json(R"JSON({
-        "type": "integer",
-        "nullable": true
-      })JSON")};
-      nested = sourcemeta::blaze::compile(
-          inner, sourcemeta::core::schema_walker,
-          sourcemeta::core::schema_resolver,
-          sourcemeta::blaze::default_schema_compiler,
-          sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
-    }
-
-    return sourcemeta::blaze::default_schema_compiler(context, current);
-  };
-
   [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
       schema, sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver, nesting_compiler,
+      sourcemeta::core::schema_resolver,
+      [&nested](const sourcemeta::blaze::KeywordContext &context,
+                const sourcemeta::blaze::Instructions &current)
+          -> sourcemeta::blaze::Instructions {
+        if (!nested.has_value()) {
+          const sourcemeta::core::JSON inner{
+              sourcemeta::core::parse_json(R"JSON({
+            "type": "integer",
+            "nullable": true
+          })JSON")};
+          nested = sourcemeta::blaze::compile(
+              inner, sourcemeta::core::schema_walker,
+              sourcemeta::core::schema_resolver,
+              sourcemeta::blaze::default_schema_compiler,
+              sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
+        }
+
+        return sourcemeta::blaze::default_schema_compiler(context, current);
+      },
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
   EXPECT_TRUE(nested.has_value());
 
@@ -1894,28 +1879,27 @@ TEST(nested_independent_compilation_matches_a_standalone_compilation_fast) {
   })JSON")};
 
   std::optional<sourcemeta::blaze::Template> nested;
-  auto nesting_compiler =
-      [&nested](const sourcemeta::blaze::KeywordContext &context,
-                const sourcemeta::blaze::Instructions &current)
-      -> sourcemeta::blaze::Instructions {
-    if (!nested.has_value()) {
-      const sourcemeta::core::JSON inner{sourcemeta::core::parse_json(R"JSON({
-        "type": "integer",
-        "nullable": true
-      })JSON")};
-      nested = sourcemeta::blaze::compile(
-          inner, sourcemeta::core::schema_walker,
-          sourcemeta::core::schema_resolver,
-          sourcemeta::blaze::default_schema_compiler,
-          sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
-    }
-
-    return sourcemeta::blaze::default_schema_compiler(context, current);
-  };
-
   [[maybe_unused]] const auto compiled_schema{sourcemeta::blaze::compile(
       schema, sourcemeta::core::schema_walker,
-      sourcemeta::core::schema_resolver, nesting_compiler,
+      sourcemeta::core::schema_resolver,
+      [&nested](const sourcemeta::blaze::KeywordContext &context,
+                const sourcemeta::blaze::Instructions &current)
+          -> sourcemeta::blaze::Instructions {
+        if (!nested.has_value()) {
+          const sourcemeta::core::JSON inner{
+              sourcemeta::core::parse_json(R"JSON({
+            "type": "integer",
+            "nullable": true
+          })JSON")};
+          nested = sourcemeta::blaze::compile(
+              inner, sourcemeta::core::schema_walker,
+              sourcemeta::core::schema_resolver,
+              sourcemeta::blaze::default_schema_compiler,
+              sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT);
+        }
+
+        return sourcemeta::blaze::default_schema_compiler(context, current);
+      },
       sourcemeta::blaze::Mode::FastValidation, OPENAPI_3_0_DIALECT)};
   EXPECT_TRUE(nested.has_value());
 

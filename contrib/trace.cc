@@ -169,6 +169,26 @@ auto print_map(const std::map<std::string_view, std::size_t> &input) -> void {
   }
 }
 
+namespace {
+
+// The schemas a run is given are resolvable by name
+struct Resolver {
+  const sourcemeta::core::JSON &schemas;
+
+  auto operator()(const std::string_view identifier) const
+      -> sourcemeta::core::SchemaResolverResult {
+    const auto *named{
+        this->schemas.try_at(sourcemeta::core::JSON::StringView{identifier})};
+    if (named != nullptr) {
+      return *named;
+    }
+
+    return sourcemeta::core::schema_resolver(identifier);
+  }
+};
+
+} // namespace
+
 auto main(int argc, char **argv) noexcept -> int {
   sourcemeta::core::Options options;
   options.flag("fast", {"f"});
@@ -243,16 +263,7 @@ auto main(int argc, char **argv) noexcept -> int {
       }
     }
 
-    const auto resolver{[&schemas](const std::string_view identifier)
-                            -> sourcemeta::core::SchemaResolverResult {
-      const auto *named{
-          schemas.try_at(sourcemeta::core::JSON::StringView{identifier})};
-      if (named != nullptr) {
-        return *named;
-      }
-
-      return sourcemeta::core::schema_resolver(identifier);
-    }};
+    const Resolver resolver{schemas};
 
     // A schema may be wrapped in a document that is not one, and the paths
     // say where the schemas inside it are. Framing is the only way to tell the
