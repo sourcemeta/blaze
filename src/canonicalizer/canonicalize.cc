@@ -16,8 +16,7 @@
 #include <cmath>         // std::floor, std::ceil, std::isfinite
 #include <concepts>      // std::derived_from
 #include <cstddef>       // std::size_t
-#include <cstdint>       // std::uint64_t
-#include <functional>    // std::hash, std::cref, std::reference_wrapper
+#include <functional>    // std::cref, std::reference_wrapper
 #include <limits>        // std::numeric_limits
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr
@@ -49,6 +48,17 @@ template <std::derived_from<SchemaTransformRule> T>
           std::is_same_v<typename T::reframe_after_transform, std::true_type>};
 }
 
+/// Whether the given pointer still holds the reference it held before a rule
+/// ran, which is what tells a reference that stayed where it was from one the
+/// rule moved elsewhere
+auto holds_reference(const sourcemeta::core::JSON &schema,
+                     const sourcemeta::core::Pointer &pointer,
+                     const sourcemeta::core::JSON::String &original) -> bool {
+  const auto *value{sourcemeta::core::try_get(schema, pointer)};
+  return value != nullptr && value->is_string() &&
+         value->to_string() == original;
+}
+
 /// Apply the given rules top-down to every subschema until none of them applies
 auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
            const sourcemeta::core::SchemaWalker &walker,
@@ -57,19 +67,20 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
            const std::string_view default_id = "") -> void {
   assert(!rules.empty());
 
-  struct ProcessedRuleHasher {
-    auto operator()(const std::tuple<core::Pointer, std::string_view,
-                                     core::JSON> &value) const noexcept
-        -> std::size_t {
-      return core::Pointer::Hasher{}(std::get<0>(value)) ^
-             (std::hash<std::string_view>{}(std::get<1>(value)) << 1) ^
-             (std::hash<std::uint64_t>{}(std::get<2>(value).fast_hash()) << 2);
+#ifndef NDEBUG
+  struct DocumentHasher {
+    auto operator()(const core::JSON &document) const noexcept -> std::size_t {
+      return document.fast_hash();
     }
   };
 
-  std::unordered_set<std::tuple<core::Pointer, std::string_view, core::JSON>,
-                     ProcessedRuleHasher>
-      processed_rules;
+  // What a pass does is settled by the document it starts from, so a document
+  // the loop has started from before means the rules are undoing one another
+  // rather than making progress. Where a rule leaves a subschema is no
+  // substitute: an array the rules reorder puts a different subschema under
+  // the very same pointer
+  std::unordered_set<core::JSON, DocumentHasher> visited_states;
+#endif
 
   std::optional<core::SchemaFrame> frame;
 
@@ -94,6 +105,11 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
                     resolver, default_dialect, default_id,
                     sourcemeta::core::SchemaFrame::IdentifierMode::Fallback);
     }
+
+#ifndef NDEBUG
+    const auto unseen{visited_states.emplace(schema).second};
+    assert(unseen);
+#endif
 
     std::unordered_set<core::Pointer, core::Pointer::Hasher> visited;
     bool applied{false};
@@ -143,7 +159,6 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             });
 
             rule->transform(current);
-
             applied = true;
 
             // A schema the rule leaves as a boolean has nowhere left to
@@ -151,10 +166,6 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             // the traversal starts over, whether or not the rule asks for the
             // frame to be built again
             if (current.is_boolean()) {
-              std::tuple<core::Pointer, std::string_view, core::JSON> mark{
-                  entry_pointer, rule->name(), current};
-              assert(!processed_rules.contains(mark));
-              processed_rules.emplace(std::move(mark));
               frame.reset();
               return true;
             }
@@ -176,14 +187,20 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             const auto resource_offset{
                 new_location.value().get().relative_pointer};
             const auto current_slice{entry_pointer.slice(resource_offset)};
+            // Whether a reference still says what it said is the rule's to
+            // answer rather than the document's. A pointer whose last token is
+            // an array position still resolves after the entry it named is
+            // taken away, only to something else, and nothing the document
+            // holds afterwards tells the two apart
             for (const auto &saved_reference : potentially_broken_references) {
-              if (core::try_get(schema, saved_reference.target_pointer)) {
-                continue;
-              }
-
-              // If the origin was also relocated, resolve its new location
+              // If the origin was also relocated, resolve its new location.
+              // Whether it was is a question about the reference itself rather
+              // than about the container it sat in: a rule that moves a
+              // subschema out of a keyword can leave something else behind
+              // under the very same pointer
               auto effective_origin{saved_reference.origin};
-              if (!core::try_get(schema, saved_reference.origin.initial())) {
+              if (!holds_reference(schema, saved_reference.origin,
+                                   saved_reference.original)) {
                 const auto new_origin{rule->rereference(
                     saved_reference.destination, saved_reference.origin,
                     saved_reference.origin.slice(resource_offset),
@@ -194,7 +211,8 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
                 effective_origin =
                     saved_reference.origin.slice(0, resource_offset)
                         .concat(new_origin.value());
-                if (!core::try_get(schema, effective_origin.initial())) {
+                if (!holds_reference(schema, effective_origin,
+                                     saved_reference.original)) {
                   continue;
                 }
               }
@@ -217,8 +235,16 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
 
               core::URI original{saved_reference.original};
               original.fragment(core::to_string(new_fragment));
+              auto recomposed{original.recompose()};
+              // A rule that edited the target in place rather than moving it
+              // leaves the reference saying exactly what it said, and writing
+              // it again would only ask for the document to be framed anew
+              if (recomposed == saved_reference.original) {
+                continue;
+              }
+
               core::set(schema, effective_origin,
-                        core::JSON{original.recompose()});
+                        core::JSON{std::move(recomposed)});
               references_fixed = true;
             }
 
@@ -228,11 +254,6 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             assert(!rule->condition(current, schema, new_vocabularies, *frame,
                                     new_location.value().get(), walker,
                                     resolver));
-
-            std::tuple<core::Pointer, std::string_view, core::JSON> mark{
-                entry_pointer, rule->name(), current};
-            assert(!processed_rules.contains(mark));
-            processed_rules.emplace(std::move(mark));
 
             if (references_fixed) {
               frame.reset();
@@ -924,8 +945,7 @@ auto entry_skeleton(const sourcemeta::core::JSON &body,
   return result;
 }
 
-/// Collect the groups reachable from the given one, in the order they are
-/// reached
+/// Collect the groups the entry point reaches, in the order it reaches them
 auto walk_groups(const std::size_t group,
                  const std::vector<std::size_t> &classes,
                  const std::vector<std::vector<std::size_t>> &outgoing,
@@ -1394,11 +1414,11 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
     }
 
     std::vector<std::size_t> walked;
+    // Only what the entry point reaches is part of the graph. An entry
+    // nothing reaches says nothing about any instance, and keeping it would
+    // leave a second pass with something to take away
     walk_groups(classes.at(collapsed_entry), classes, outgoing, representative,
                 walked);
-    for (std::size_t index = 0; index < bodies.size(); index++) {
-      walk_groups(classes.at(index), classes, outgoing, representative, walked);
-    }
 
     std::map<std::size_t, std::size_t> position;
     for (std::size_t index = 0; index < walked.size(); index++) {
@@ -1497,6 +1517,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 #include "rules/empty_dependent_schemas_drop.h"
 #include "rules/empty_disallow_drop.h"
 #include "rules/empty_object_as_true.h"
+#include "rules/empty_required_drop.h"
 #include "rules/enum_drop_redundant_validation.h"
 #include "rules/enum_filter_by_type.h"
 #include "rules/enum_split_by_type.h"
@@ -1748,6 +1769,7 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   rules.push_back(make_rule<EmptyDependentSchemasDrop>());
   rules.push_back(make_rule<EmptyDependentRequiredDrop>());
   rules.push_back(make_rule<EmptyDisallowDrop>());
+  rules.push_back(make_rule<EmptyRequiredDrop>());
   rules.push_back(make_rule<AdditionalItemsImplicit>());
   rules.push_back(make_rule<RequiredPropertyImplicit>());
   rules.push_back(make_rule<DuplicateDisallowEntries>());

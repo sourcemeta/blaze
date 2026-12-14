@@ -1,0 +1,73 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "minimum": 2,
+    "oneOf": [ { "minimum": 0 } ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "1": {
+        "anyOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" }
+        ]
+      },
+      "2": { "enum": [ null ] },
+      "3": { "enum": [ false, true ] },
+      "4": {
+        "type": "object",
+        "patternProperties": {},
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": true
+      },
+      "5": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/6" },
+        "minItems": 0
+      },
+      "6": {},
+      "7": { "type": "string", "minLength": 0 },
+      "8": { "type": "number", "minimum": 0 },
+      "9": {
+        "anyOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/10" }
+        ]
+      },
+      "10": { "type": "number", "minimum": 2 }
+    }
+  },
+  "examples": [
+    null,
+    true,
+    false,
+    2,
+    3,
+    10,
+    "",
+    "a",
+    [],
+    [ 1 ],
+    {},
+    { "foo": 1 }
+  ],
+  "counterExamples": [ 0, 1, -1, 1.5 ]
+}
