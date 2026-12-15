@@ -31,8 +31,82 @@ public:
         location.pointer,
         sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
 
-    const auto &branches{*all_of};
+    // Merging a pair can leave another pair mergeable, and a rule that stops
+    // after one is handed the same schema again. Settle every pair here, on a
+    // copy that each merge is applied to, so that what the dialect and the
+    // walker decide stays where they are to hand
+    auto branches{*all_of};
+    std::vector<std::pair<std::size_t, std::size_t>> merges;
+    while (true) {
+      const auto pair{find_mergeable_pair(branches, walker, vocabularies)};
+      if (!pair.has_value()) {
+        break;
+      }
 
+      merge_branch(branches, pair->first, pair->second);
+      merges.push_back(pair.value());
+    }
+
+    ONLY_CONTINUE_IF(!merges.empty());
+
+    this->merges_ = std::move(merges);
+    return true;
+  }
+
+  auto transform(sourcemeta::core::JSON &schema) const -> void override {
+    static const sourcemeta::core::JSON::String KEYWORD{"allOf"};
+    for (const auto &merge : this->merges_) {
+      merge_branch(schema.at(KEYWORD), merge.first, merge.second);
+    }
+  }
+
+  [[nodiscard]] auto rereference(const std::string_view,
+                                 const sourcemeta::core::Pointer &,
+                                 const sourcemeta::core::Pointer &target,
+                                 const sourcemeta::core::Pointer &current) const
+      -> std::optional<sourcemeta::core::Pointer> override {
+    static const sourcemeta::core::JSON::String KEYWORD{"allOf"};
+    const auto relative{target.resolve_from(current)};
+    if (relative.size() < 2 || !relative.at(0).is_property() ||
+        relative.at(0).to_property() != KEYWORD || !relative.at(1).is_index()) {
+      return target;
+    }
+
+    const auto index{relative.at(1).to_index()};
+    auto moved{index};
+    for (const auto &merge : this->merges_) {
+      if (moved == merge.second) {
+        moved = merge.first;
+      } else if (moved > merge.second) {
+        moved -= 1;
+      }
+    }
+
+    if (moved == index) {
+      return target;
+    }
+
+    const sourcemeta::core::Pointer old_prefix{
+        current.concat(sourcemeta::core::Pointer{KEYWORD, index})};
+    const sourcemeta::core::Pointer new_prefix{
+        current.concat(sourcemeta::core::Pointer{KEYWORD, moved})};
+    return target.rebase(old_prefix, new_prefix);
+  }
+
+private:
+  static auto merge_branch(sourcemeta::core::JSON &branches,
+                           const std::size_t into, const std::size_t from)
+      -> void {
+    branches.at(into).merge(branches.at(from).as_object());
+    branches.erase(std::next(branches.as_array().begin(),
+                             static_cast<std::ptrdiff_t>(from)));
+  }
+
+  [[nodiscard]] static auto
+  find_mergeable_pair(const sourcemeta::core::JSON &branches,
+                      const sourcemeta::core::SchemaWalker &walker,
+                      const sourcemeta::core::SchemaVocabularies &vocabularies)
+      -> std::optional<std::pair<std::size_t, std::size_t>> {
     for (std::size_t index_a = 0; index_a < branches.size(); ++index_a) {
       const auto &branch_a{branches.at(index_a)};
       if (!is_mergeable_branch(branch_a)) {
@@ -65,58 +139,13 @@ public:
           continue;
         }
 
-        this->merge_into_ = index_a;
-        this->merge_from_ = index_b;
-        return true;
+        return std::pair<std::size_t, std::size_t>{index_a, index_b};
       }
     }
 
-    return false;
+    return std::nullopt;
   }
 
-  auto transform(sourcemeta::core::JSON &schema) const -> void override {
-    static const sourcemeta::core::JSON::String KEYWORD{"allOf"};
-    auto &target{schema.at(KEYWORD).at(this->merge_into_)};
-    const auto &source{schema.at(KEYWORD).at(this->merge_from_)};
-    target.merge(source.as_object());
-    schema.at(KEYWORD).erase(
-        std::next(schema.at(KEYWORD).as_array().begin(),
-                  static_cast<std::ptrdiff_t>(this->merge_from_)));
-  }
-
-  [[nodiscard]] auto rereference(const std::string_view,
-                                 const sourcemeta::core::Pointer &,
-                                 const sourcemeta::core::Pointer &target,
-                                 const sourcemeta::core::Pointer &current) const
-      -> std::optional<sourcemeta::core::Pointer> override {
-    static const sourcemeta::core::JSON::String KEYWORD{"allOf"};
-    const auto relative{target.resolve_from(current)};
-    if (relative.size() < 2 || !relative.at(0).is_property() ||
-        relative.at(0).to_property() != KEYWORD || !relative.at(1).is_index()) {
-      return target;
-    }
-
-    const auto index{relative.at(1).to_index()};
-    if (index == this->merge_from_) {
-      const sourcemeta::core::Pointer old_prefix{current.concat(
-          sourcemeta::core::Pointer{KEYWORD, this->merge_from_})};
-      const sourcemeta::core::Pointer new_prefix{current.concat(
-          sourcemeta::core::Pointer{KEYWORD, this->merge_into_})};
-      return target.rebase(old_prefix, new_prefix);
-    }
-
-    if (index > this->merge_from_) {
-      const sourcemeta::core::Pointer old_prefix{
-          current.concat(sourcemeta::core::Pointer{KEYWORD, index})};
-      const sourcemeta::core::Pointer new_prefix{
-          current.concat(sourcemeta::core::Pointer{KEYWORD, index - 1})};
-      return target.rebase(old_prefix, new_prefix);
-    }
-
-    return target;
-  }
-
-private:
   static auto is_type_only_branch(const sourcemeta::core::JSON &branch)
       -> bool {
     return branch.size() == 1 && branch.defines("type");
@@ -178,6 +207,5 @@ private:
     return false;
   }
 
-  mutable std::size_t merge_into_{0};
-  mutable std::size_t merge_from_{0};
+  mutable std::vector<std::pair<std::size_t, std::size_t>> merges_;
 };

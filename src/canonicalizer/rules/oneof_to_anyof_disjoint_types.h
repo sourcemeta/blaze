@@ -59,13 +59,11 @@ public:
         ONLY_CONTINUE_IF(branch_types.any());
         type_sets.push_back(branch_types);
       } else if ((const_value != nullptr) && !has_enum) {
-        sourcemeta::core::JSON::TypeSet branch_types;
-        branch_types.set(std::to_underlying(const_value->type()));
-        type_sets.push_back(branch_types);
+        type_sets.push_back(types_that_can_equal(*const_value));
       } else if (has_enum && (const_value == nullptr)) {
         sourcemeta::core::JSON::TypeSet branch_types;
         for (const auto &item : enum_value->as_array()) {
-          branch_types.set(std::to_underlying(item.type()));
+          branch_types |= types_that_can_equal(item);
         }
         type_sets.push_back(branch_types);
       } else {

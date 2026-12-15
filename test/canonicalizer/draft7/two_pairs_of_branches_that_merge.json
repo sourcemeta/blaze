@@ -1,0 +1,27 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [
+      { "type": "number" },
+      { "minimum": 1 },
+      { "type": "integer" },
+      { "maximum": 9 }
+    ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" }
+        ]
+      },
+      "1": { "type": "number", "minimum": 1 },
+      "2": { "type": "integer", "maximum": 9, "multipleOf": 1 }
+    }
+  },
+  "examples": [ 1, 5, 9 ],
+  "counterExamples": [ 0, 10, 1.5, "a", null, true, [], {} ]
+}

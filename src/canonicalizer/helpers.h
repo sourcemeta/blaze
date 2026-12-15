@@ -73,6 +73,28 @@ inline auto type_can_equal(const sourcemeta::core::JSON::TypeSet &types,
          types.test(std::to_underlying(Type::Decimal));
 }
 
+// The types an instance can have and still equal this value. Equality reads a
+// number by its value and not by its spelling, so every numeric spelling can
+// equal an integral option, which is what keeps two branches that name the
+// same number from reading as branches no instance can match at once
+inline auto types_that_can_equal(const sourcemeta::core::JSON &value)
+    -> sourcemeta::core::JSON::TypeSet {
+  using Type = sourcemeta::core::JSON::Type;
+  sourcemeta::core::JSON::TypeSet result;
+  if (!value.is_number()) {
+    result.set(std::to_underlying(value.type()));
+    return result;
+  }
+
+  result.set(std::to_underlying(Type::Real));
+  result.set(std::to_underlying(Type::Decimal));
+  if (value.is_integral()) {
+    result.set(std::to_underlying(Type::Integer));
+  }
+
+  return result;
+}
+
 // Whether every instance that can equal this value is of a type the schema
 // admits, which is what leaves `type` with nothing to say that the value does
 // not. Draft 3 and Draft 4 do not read a number written with a fractional part
