@@ -177,6 +177,17 @@ inline auto is_known_type_form(const sourcemeta::core::JSON &type,
   });
 }
 
+// Draft 3 states requiredness inside the property subschema, where it is a
+// flag the parent object reads rather than an assertion about the instance
+// that sits here. Collapsing a schema to the unsatisfiable one has to leave
+// the flag where it is, or the parent stops asking for the property at all.
+// From Draft 4 on the keyword is an array at the parent, so an array here is
+// an assertion like any other
+inline auto is_presence_flag(const sourcemeta::core::JSON::String &keyword,
+                             const sourcemeta::core::JSON &value) -> bool {
+  return keyword == "required" && value.is_boolean();
+}
+
 // Whether a subschema says that no instance can satisfy it, however the
 // dialect in force spells that. A dialect whose booleans are schemas can say
 // it with one, and every dialect says it the way the canonical form does once
@@ -238,8 +249,14 @@ inline auto says_nothing_satisfies(const sourcemeta::core::JSON &schema,
   // A schema a rule has already collapsed keeps the dialect it declared, and
   // naming a dialect says nothing of which instances a schema accepts. Any
   // other keyword beside the negation does, so it is not this schema
-  const std::size_t dialect{schema.defines("$schema") ? 1U : 0U};
-  if (schema.size() - dialect != unsatisfiable.size()) {
+  std::size_t carried{schema.defines("$schema") ? 1U : 0U};
+  for (const auto &entry : schema.as_object()) {
+    if (is_presence_flag(entry.first, entry.second)) {
+      carried += 1;
+    }
+  }
+
+  if (schema.size() - carried != unsatisfiable.size()) {
     return false;
   }
 
@@ -265,7 +282,8 @@ inline auto into_unsatisfiable(sourcemeta::core::JSON &schema,
 
   std::vector<sourcemeta::core::JSON::String> superseded;
   for (const auto &entry : schema.as_object()) {
-    if (entry.first != "$schema") {
+    if (entry.first != "$schema" &&
+        !is_presence_flag(entry.first, entry.second)) {
       superseded.push_back(entry.first);
     }
   }

@@ -1549,6 +1549,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 #include "rules/empty_dependent_required_drop.h"
 #include "rules/empty_dependent_schemas_drop.h"
 #include "rules/empty_disallow_drop.h"
+#include "rules/empty_items_to_additional_items.h"
 #include "rules/empty_object_as_true.h"
 #include "rules/empty_required_drop.h"
 #include "rules/enum_drop_redundant_validation.h"
@@ -1625,6 +1626,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 #include "rules/unnecessary_extends_ref_wrapper.h"
 #include "rules/unsatisfiable_drop_validation.h"
 #include "rules/unsatisfiable_empty_enum.h"
+#include "rules/unsatisfiable_empty_type_union.h"
 #include "rules/unsatisfiable_exclusive_equal_bounds.h"
 #include "rules/unsatisfiable_in_place_applicator_type.h"
 #include "rules/unsatisfiable_type_and_enum.h"
@@ -1784,6 +1786,7 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   rules.push_back(make_rule<DropExtendsEmptySchemas>());
   rules.push_back(make_rule<EmptyObjectAsTrue>());
   rules.push_back(make_rule<UnsatisfiableEmptyEnum>());
+  rules.push_back(make_rule<UnsatisfiableEmptyTypeUnion>());
   rules.push_back(make_rule<UnsatisfiableTypeAndEnum>());
   rules.push_back(make_rule<EnumFilterByType>());
   rules.push_back(make_rule<TypeUnionToSchemas>());
@@ -1802,6 +1805,7 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   rules.push_back(make_rule<EmptyDependentSchemasDrop>());
   rules.push_back(make_rule<EmptyDependentRequiredDrop>());
   rules.push_back(make_rule<EmptyDisallowDrop>());
+  rules.push_back(make_rule<EmptyItemsToAdditionalItems>());
   rules.push_back(make_rule<EmptyRequiredDrop>());
   rules.push_back(make_rule<AdditionalItemsImplicit>());
   rules.push_back(make_rule<RequiredPropertyImplicit>());

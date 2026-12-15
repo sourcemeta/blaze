@@ -1,0 +1,72 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "properties": {
+      "held": { "items": [], "additionalItems": { "type": "string" } },
+      "x": { "$ref": "#/properties/held/additionalItems" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/10" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "1": { "enum": [ null ] },
+      "2": { "enum": [ false, true ] },
+      "3": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "required": false,
+            "extends": [ { "$ref": "#/definitions/5" } ]
+          },
+          "x": { "$ref": "#/definitions/8" }
+        },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/4" }
+      },
+      "4": {},
+      "5": {
+        "type": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/6" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "6": {
+        "type": "object",
+        "patternProperties": {},
+        "properties": {},
+        "additionalProperties": { "$ref": "#/definitions/4" }
+      },
+      "7": {
+        "type": "array",
+        "items": { "$ref": "#/definitions/8" },
+        "uniqueItems": false,
+        "minItems": 0
+      },
+      "8": { "type": "string", "minLength": 0 },
+      "9": { "type": "number" },
+      "10": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/4" },
+        "minItems": 0
+      }
+    }
+  },
+  "examples": [ { "x": "a" }, { "held": [ "a" ] }, {} ],
+  "counterExamples": [ { "x": 5 }, { "held": [ 1 ] } ]
+}

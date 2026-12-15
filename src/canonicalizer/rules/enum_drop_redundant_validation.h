@@ -102,7 +102,15 @@ public:
       const auto takes_schema{metadata.type !=
                               sourcemeta::core::SchemaKeywordType::Assertion};
 
-      if (takes_schema && entry.second.is_boolean() &&
+      // A condition that accepts everything still decides that what sits
+      // beside it applies, so the three move into a branch together. Taking
+      // the condition alone would leave the other two behind, where they say
+      // nothing at all
+      const auto holds_group{
+          this->has_if_group_ && entry.first == "if" &&
+          (schema.defines("then") || schema.defines("else"))};
+
+      if (takes_schema && !holds_group && entry.second.is_boolean() &&
           entry.second.to_boolean()) {
         if (!this->is_referenced(frame, location, schema, entry.first)) {
           this->keywords_.emplace_back(entry.first);
@@ -110,7 +118,8 @@ public:
         continue;
       }
 
-      if (takes_schema && entry.second.is_object() && entry.second.empty()) {
+      if (takes_schema && !holds_group && entry.second.is_object() &&
+          entry.second.empty()) {
         this->keywords_.emplace_back(entry.first);
         continue;
       }
