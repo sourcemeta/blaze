@@ -1,0 +1,38 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "anyOf": [
+      { "enum": [ [ 1, 1 ] ], "uniqueItems": true },
+      { "const": "ok" }
+    ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/5" }
+        ]
+      },
+      "1": {
+        "allOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/4" }
+        ]
+      },
+      "2": {
+        "uniqueItems": true,
+        "type": "array",
+        "items": { "$ref": "#/definitions/3" },
+        "minItems": 0
+      },
+      "3": true,
+      "4": { "enum": [ [ 1, 1 ] ] },
+      "5": { "enum": [ "ok" ] }
+    }
+  },
+  "examples": [ "ok" ],
+  "counterExamples": [ [ 1, 1 ], [ 1, 2 ], 1, "zzz" ]
+}

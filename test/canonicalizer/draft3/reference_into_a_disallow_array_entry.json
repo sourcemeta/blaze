@@ -1,0 +1,87 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "properties": {
+      "held": {
+        "disallow": [
+          "string",
+          {
+            "type": "object",
+            "properties": { "foo": { "type": "string" } }
+          }
+        ]
+      },
+      "x": { "$ref": "#/properties/held/disallow/1" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/10" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/11" }
+        ]
+      },
+      "1": { "enum": [ null ] },
+      "2": { "enum": [ false, true ] },
+      "3": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "required": false,
+            "extends": [ { "$ref": "#/definitions/5" } ]
+          },
+          "x": { "$ref": "#/definitions/9" }
+        },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/4" }
+      },
+      "4": {},
+      "5": {
+        "extends": [ { "$ref": "#/definitions/6" }, { "$ref": "#/definitions/8" } ]
+      },
+      "6": { "disallow": [ { "$ref": "#/definitions/7" } ] },
+      "7": { "type": "string", "minLength": 0 },
+      "8": { "disallow": [ { "$ref": "#/definitions/9" } ] },
+      "9": {
+        "type": "object",
+        "properties": {
+          "foo": {
+            "required": false,
+            "extends": [ { "$ref": "#/definitions/7" } ]
+          }
+        },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/4" }
+      },
+      "10": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/4" },
+        "minItems": 0
+      },
+      "11": { "type": "number" }
+    }
+  },
+  "examples": [
+    { "x": {} },
+    { "x": { "foo": "s" } },
+    {},
+    null,
+    { "held": 1 },
+    { "held": true }
+  ],
+  "counterExamples": [
+    { "x": 1 },
+    { "x": "abc" },
+    { "x": null },
+    { "x": { "foo": 1 } },
+    { "held": "s" }
+  ]
+}

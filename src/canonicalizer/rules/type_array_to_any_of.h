@@ -9,8 +9,8 @@ public:
   condition(const sourcemeta::core::JSON &schema,
             const sourcemeta::core::JSON &,
             const sourcemeta::core::SchemaVocabularies &vocabularies,
-            const sourcemeta::core::SchemaFrame &,
-            const sourcemeta::core::SchemaFrame::Location &,
+            const sourcemeta::core::SchemaFrame &frame,
+            const sourcemeta::core::SchemaFrame::Location &location,
             const sourcemeta::core::SchemaWalker &walker,
             const sourcemeta::core::SchemaResolver &) const -> bool override {
 
@@ -46,11 +46,33 @@ public:
                  SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
             (entry.first == "unevaluatedProperties" ||
              entry.first == "unevaluatedItems"))) {
+        // A keyword that none of the types answers for is taken away rather
+        // than copied into a branch, so one that something reaches into stays
+        // where it is, saying nothing about the types that are left
+        if (!answers_for_any(*type, metadata.instances) &&
+            frame.has_references_through(
+                location.pointer,
+                sourcemeta::core::WeakPointer::Token{std::cref(entry.first)})) {
+          continue;
+        }
+
         this->keyword_instances_[entry.first] = metadata.instances;
       }
     }
 
     return true;
+  }
+
+  [[nodiscard]] static auto
+  answers_for_any(const sourcemeta::core::JSON &type,
+                  const sourcemeta::core::JSON::TypeSet &instances) -> bool {
+    for (const auto &entry : type.as_array()) {
+      if ((instances & parse_schema_type(entry)).any()) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   auto transform(sourcemeta::core::JSON &schema) const -> void override {

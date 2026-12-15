@@ -1,0 +1,24 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "maximum": 5,
+    "exclusiveMaximum": true,
+    "enum": [ 4, 5 ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" }
+        ]
+      },
+      "1": { "maximum": 4, "type": "integer", "multipleOf": 1 },
+      "2": { "enum": [ 4, 5 ] }
+    }
+  },
+  "examples": [ 4 ],
+  "counterExamples": [ 5, 3, 6, "abc", null, true, [], {} ]
+}
