@@ -9,7 +9,7 @@ public:
   // Taking a branch away renumbers the ones that follow it, and taking a
   // keyword away takes whatever reaches through it, so a keyword that
   // something reaches into stays as it is. Walking the frame is linear on the
-  // whole document, so only ask once a keyword is about to go
+  // whole document, so ask once per keyword, and only once one is about to go
   [[nodiscard]] static auto
   is_reached_into(const sourcemeta::core::SchemaFrame &frame,
                   const sourcemeta::core::SchemaFrame::Location &location,
@@ -53,6 +53,7 @@ public:
         }
 
         const auto &branches{entry.second};
+        const auto before{locations.size()};
         for (std::size_t index = 0; index < branches.size(); ++index) {
           const auto &branch{branches.at(index)};
           if (!branch.is_object()) {
@@ -66,12 +67,13 @@ public:
 
           const auto branch_types{parse_schema_type(*branch_type)};
           if (branch_types.any() && (parent_types & branch_types).none()) {
-            if (is_reached_into(frame, location, keyword)) {
-              break;
-            }
-
             locations.push_back(sourcemeta::core::Pointer{keyword, index});
           }
+        }
+
+        if (locations.size() != before &&
+            is_reached_into(frame, location, keyword)) {
+          locations.resize(before);
         }
       } else if (keyword_type ==
                      SchemaKeywordType::ApplicatorValueInPlaceMaybe ||
