@@ -1,0 +1,29 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "anyOf": [ { "enum": [ null ], "const": {} }, { "const": "ok" } ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/4" }
+        ]
+      },
+      "1": {
+        "allOf": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" }
+        ]
+      },
+      "2": { "enum": [ {} ] },
+      "3": { "enum": [ null ] },
+      "4": { "enum": [ "ok" ] }
+    }
+  },
+  "examples": [ "ok" ],
+  "counterExamples": [ null, {}, 1, "zzz" ]
+}

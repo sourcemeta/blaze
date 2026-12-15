@@ -40,6 +40,11 @@ public:
       ONLY_CONTINUE_IF(!branch.defines("$ref") &&
                        !branch.defines("$dynamicRef") &&
                        !branch.defines("$recursiveRef"));
+      // Merging the branch in writes over the keyword that holds it, taking
+      // away what the branch says with that keyword along with the branch
+      // itself. The rule reaches the inner one where it sits, and answers for
+      // this one once there is nothing left to collide
+      ONLY_CONTINUE_IF(!branch.defines(KEYWORD));
     }
     return true;
   }

@@ -40,6 +40,16 @@ public:
     this->is_pre_draft4_ = vocabularies.contains_any(
         {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
+    // Where the wrapper keyword is already here, the new branches join what it
+    // holds, so it waits until it reads as a conjunction rather than a single
+    // schema of its own
+    const auto *const wrapper{this->is_pre_draft4_ ? "extends" : "allOf"};
+    ONLY_CONTINUE_IF(!schema.defines(wrapper) || schema.at(wrapper).is_array());
+
+    this->has_boolean_bounds_ = vocabularies.contains_any(
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4});
     this->has_if_group_ =
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
@@ -76,23 +86,36 @@ public:
         continue;
       }
 
-      if (entry.second.is_boolean() && entry.second.to_boolean()) {
-        if (!frame.has_references_through(
-                location.pointer,
-                sourcemeta::core::WeakPointer::Token{std::cref(entry.first)})) {
+      // Before Draft 6, an exclusive bound is a flag on the bound beside it
+      // rather than an assertion of its own, so the two go into a branch
+      // together and neither reads as saying nothing on its own
+      if (this->has_boolean_bounds_ &&
+          ((entry.first == "exclusiveMaximum" && schema.defines("maximum")) ||
+           (entry.first == "exclusiveMinimum" && schema.defines("minimum")))) {
+        continue;
+      }
+
+      // Only a keyword that takes a schema says nothing when it is set to one
+      // that accepts everything. Where the value is itself what the keyword
+      // asserts, as with `const` and `uniqueItems`, the same spelling says
+      // something of its own
+      const auto takes_schema{metadata.type !=
+                              sourcemeta::core::SchemaKeywordType::Assertion};
+
+      if (takes_schema && entry.second.is_boolean() &&
+          entry.second.to_boolean()) {
+        if (!this->is_referenced(frame, location, schema, entry.first)) {
           this->keywords_.emplace_back(entry.first);
         }
         continue;
       }
 
-      if (entry.second.is_object() && entry.second.empty()) {
+      if (takes_schema && entry.second.is_object() && entry.second.empty()) {
         this->keywords_.emplace_back(entry.first);
         continue;
       }
 
-      if (!frame.has_references_through(
-              location.pointer,
-              sourcemeta::core::WeakPointer::Token{std::cref(entry.first)})) {
+      if (!this->is_referenced(frame, location, schema, entry.first)) {
         this->wrap_keywords_.emplace_back(entry.first);
       }
     }
@@ -114,6 +137,12 @@ public:
     for (const auto &keyword : this->wrap_keywords_) {
       auto branch{sourcemeta::core::JSON::make_object()};
       branch.assign(keyword, schema.at(keyword));
+      const auto *const companion{
+          this->has_boolean_bounds_ ? exclusive_flag_for(keyword) : nullptr};
+      if (companion != nullptr && schema.defines(*companion)) {
+        branch.assign(*companion, schema.at(*companion));
+      }
+
       if (keyword == "if" && this->has_if_group_) {
         if (schema.defines("then")) {
           branch.assign("then", schema.at("then"));
@@ -124,6 +153,10 @@ public:
       }
       new_allof.push_back(std::move(branch));
       schema.erase(keyword);
+      if (companion != nullptr && schema.defines(*companion)) {
+        schema.erase(*companion);
+      }
+
       if (keyword == "if" && this->has_if_group_) {
         if (schema.defines("then")) {
           schema.erase("then");
@@ -141,12 +174,70 @@ public:
 
     const auto *const wrapper_keyword{this->is_pre_draft4_ ? "extends"
                                                            : "allOf"};
-    schema.assign(wrapper_keyword, std::move(new_allof));
+    // A conjunction that stays behind holds what a reference points at, so the
+    // new branches join it rather than take its place. Joining at the end also
+    // leaves the branches already there at the positions they had
+    if (schema.defines(wrapper_keyword) &&
+        schema.at(wrapper_keyword).is_array()) {
+      for (auto &branch : new_allof.as_array()) {
+        schema.at(wrapper_keyword).push_back(std::move(branch));
+      }
+    } else {
+      schema.assign(wrapper_keyword, std::move(new_allof));
+    }
+  }
+
+  // What an `if` holds moves together with what sits in its `then` and its
+  // `else`, so a reference into any one of the three answers for all of them
+  [[nodiscard]] auto
+  is_referenced(const sourcemeta::core::SchemaFrame &frame,
+                const sourcemeta::core::SchemaFrame::Location &location,
+                const sourcemeta::core::JSON &schema,
+                const sourcemeta::core::JSON::String &keyword) const -> bool {
+    static const sourcemeta::core::JSON::String THEN{"then"};
+    static const sourcemeta::core::JSON::String ELSE{"else"};
+    if (frame.has_references_through(
+            location.pointer,
+            sourcemeta::core::WeakPointer::Token{std::cref(keyword)})) {
+      return true;
+    }
+
+    if (!this->has_if_group_ || keyword != "if") {
+      return false;
+    }
+
+    return (schema.defines(THEN) &&
+            frame.has_references_through(
+                location.pointer,
+                sourcemeta::core::WeakPointer::Token{std::cref(THEN)})) ||
+           (schema.defines(ELSE) &&
+            frame.has_references_through(
+                location.pointer,
+                sourcemeta::core::WeakPointer::Token{std::cref(ELSE)}));
+  }
+
+  [[nodiscard]] static auto
+  exclusive_flag_for(const sourcemeta::core::JSON::String &keyword)
+      -> const sourcemeta::core::JSON::String * {
+    static const sourcemeta::core::JSON::String EXCLUSIVE_MAXIMUM{
+        "exclusiveMaximum"};
+    static const sourcemeta::core::JSON::String EXCLUSIVE_MINIMUM{
+        "exclusiveMinimum"};
+    if (keyword == "maximum") {
+      return &EXCLUSIVE_MAXIMUM;
+    }
+
+    if (keyword == "minimum") {
+      return &EXCLUSIVE_MINIMUM;
+    }
+
+    return nullptr;
   }
 
 private:
   mutable std::vector<sourcemeta::core::JSON::String> keywords_;
   mutable std::vector<sourcemeta::core::JSON::String> wrap_keywords_;
   mutable bool has_if_group_{false};
+  mutable bool has_boolean_bounds_{false};
   mutable bool is_pre_draft4_{false};
 };

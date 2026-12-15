@@ -1,0 +1,50 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "minimum": 5,
+    "exclusiveMinimum": true,
+    "enum": [ 5, 6 ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "extends": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "1": {
+        "type": [
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/4" },
+          { "$ref": "#/definitions/6" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" }
+        ]
+      },
+      "2": { "enum": [ null ] },
+      "3": { "enum": [ false, true ] },
+      "4": {
+        "type": "object",
+        "patternProperties": {},
+        "properties": {},
+        "additionalProperties": { "$ref": "#/definitions/5" }
+      },
+      "5": {},
+      "6": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/5" },
+        "minItems": 0
+      },
+      "7": { "type": "string", "minLength": 0 },
+      "8": { "type": "number", "minimum": 5, "exclusiveMinimum": true },
+      "9": { "enum": [ 5, 6 ] }
+    }
+  },
+  "examples": [ 6 ],
+  "counterExamples": [ 5, 4, 7, "abc", null, true, [], {} ]
+}
