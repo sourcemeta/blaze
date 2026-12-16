@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "properties": { "held": { "enum": [ "abc" ], "format": "date-time" } }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/2" },
+          { "$ref": "#/definitions/3" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" },
+          { "$ref": "#/definitions/10" }
+        ]
+      },
+      "1": { "enum": [ null ] },
+      "2": { "enum": [ false, true ] },
+      "3": {
+        "type": "object",
+        "properties": { "held": { "$ref": "#/definitions/5" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/4" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/4" }
+      },
+      "4": true,
+      "5": {
+        "allOf": [
+          { "$ref": "#/definitions/6" },
+          { "$ref": "#/definitions/7" }
+        ]
+      },
+      "6": { "format": "date-time", "type": "string", "minLength": 0 },
+      "7": { "enum": [ "abc" ] },
+      "8": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/4" },
+        "minItems": 0
+      },
+      "9": { "type": "string", "minLength": 0 },
+      "10": { "type": "number" }
+    }
+  },
+  "examples": [ {}, { "held": "abc" }, 5, "x", null ],
+  "counterExamples": [ { "held": "x" }, { "held": 1 }, { "held": null } ]
+}

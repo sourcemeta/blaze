@@ -1,3 +1,4 @@
+
 class EnumDropRedundantValidation final : public SchemaTransformRule {
 public:
   using reframe_after_transform = std::true_type;
@@ -67,12 +68,23 @@ public:
       }
 
       const auto &metadata{walker(entry.first, vocabularies)};
-      if (metadata.type == sourcemeta::core::SchemaKeywordType::Unknown ||
-          metadata.type == sourcemeta::core::SchemaKeywordType::Annotation ||
-          metadata.type == sourcemeta::core::SchemaKeywordType::Other ||
-          metadata.type == sourcemeta::core::SchemaKeywordType::Comment ||
-          metadata.type ==
-              sourcemeta::core::SchemaKeywordType::LocationMembers) {
+      // The canonical form keeps most of what only describes an instance
+      // beside the values it describes, but these three it keeps on a typed
+      // node, so leaving one here leaves it where the form does not admit it.
+      // Moving it into a branch of its own says the same thing: the values
+      // stand on one side, and on the other what is said about them together
+      // with the type it is said of
+      const auto belongs_on_a_typed_node{entry.first == "format" ||
+                                         entry.first == "contentEncoding" ||
+                                         entry.first == "contentMediaType"};
+
+      if (!belongs_on_a_typed_node &&
+          (metadata.type == sourcemeta::core::SchemaKeywordType::Unknown ||
+           metadata.type == sourcemeta::core::SchemaKeywordType::Annotation ||
+           metadata.type == sourcemeta::core::SchemaKeywordType::Other ||
+           metadata.type == sourcemeta::core::SchemaKeywordType::Comment ||
+           metadata.type ==
+               sourcemeta::core::SchemaKeywordType::LocationMembers)) {
         continue;
       }
 
