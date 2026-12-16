@@ -192,10 +192,13 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
                 new_location.value().get().relative_pointer};
             const auto current_slice{entry_pointer.slice(resource_offset)};
             // A rule answers for the subschema it was given, in the resource
-            // that holds it. Both pointers below are relative to a resource,
-            // so a target that belongs to another one reads as though it sat
-            // inside this subschema, and the rule would move a reference that
-            // nothing here touched
+            // that holds it. Both pointers below are relative to that
+            // resource, so a target outside it reads as though it sat inside
+            // this subschema, and the rule would move a reference that nothing
+            // here touched. A subschema that names itself is a resource of its
+            // own, so a target within one that the rule did move still belongs
+            // to the rule, which is why this asks whether the target sits
+            // under the resource rather than whether it names the same one
             const auto current_resource{
                 entry_pointer.slice(0, resource_offset)};
             // Whether a reference still says what it said is the rule's to
@@ -204,9 +207,20 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
             // taken away, only to something else, and nothing the document
             // holds afterwards tells the two apart
             for (const auto &saved_reference : potentially_broken_references) {
-              if (saved_reference.target_pointer.slice(
-                      0, saved_reference.target_relative_pointer) !=
-                  current_resource) {
+              const auto target_resource{saved_reference.target_pointer.slice(
+                  0, saved_reference.target_relative_pointer)};
+              // A reference whose fragment spells the target's whole pointer
+              // is written in the coordinates of the resource the rule works
+              // in, so following it into a resource nested there reads it the
+              // way it was written. One that spells less than that is resolved
+              // against the nested resource's own base, where the same
+              // pointer means somewhere else entirely
+              const auto reaches_by_root_pointer{
+                  saved_reference.fragment ==
+                  core::to_string(saved_reference.target_pointer)};
+              if (target_resource != current_resource &&
+                  !(reaches_by_root_pointer &&
+                    target_resource.starts_with(current_resource))) {
                 continue;
               }
 
@@ -236,8 +250,7 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
 
               const auto new_relative{rule->rereference(
                   saved_reference.destination, saved_reference.origin,
-                  saved_reference.target_pointer.slice(
-                      saved_reference.target_relative_pointer),
+                  saved_reference.target_pointer.slice(resource_offset),
                   current_slice)};
               if (!new_relative.has_value()) {
                 continue;
@@ -245,9 +258,7 @@ auto apply(const std::vector<Rule> &rules, sourcemeta::core::JSON &schema,
               const auto new_fragment{
                   saved_reference.fragment ==
                           core::to_string(saved_reference.target_pointer)
-                      ? saved_reference.target_pointer
-                            .slice(0, saved_reference.target_relative_pointer)
-                            .concat(new_relative.value())
+                      ? current_resource.concat(new_relative.value())
                       : new_relative.value()};
 
               core::URI original{saved_reference.original};

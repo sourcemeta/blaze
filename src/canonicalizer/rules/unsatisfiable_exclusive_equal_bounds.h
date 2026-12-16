@@ -10,8 +10,8 @@ public:
   condition(const sourcemeta::core::JSON &schema,
             const sourcemeta::core::JSON &,
             const sourcemeta::core::SchemaVocabularies &vocabularies,
-            const sourcemeta::core::SchemaFrame &,
-            const sourcemeta::core::SchemaFrame::Location &,
+            const sourcemeta::core::SchemaFrame &frame,
+            const sourcemeta::core::SchemaFrame::Location &location,
             const sourcemeta::core::SchemaWalker &,
             const sourcemeta::core::SchemaResolver &) const -> bool override {
     ONLY_CONTINUE_IF(vocabularies.contains_any(
@@ -38,6 +38,8 @@ public:
                              exclusive_maximum->is_boolean() &&
                              exclusive_maximum->to_boolean()};
     ONLY_CONTINUE_IF(exclusive_min || exclusive_max);
+    ONLY_CONTINUE_IF(!is_reached_by_name(schema, frame, location));
+
     this->unsatisfiable_ = unsatisfiable_schema(vocabularies);
     return true;
   }

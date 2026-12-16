@@ -55,24 +55,6 @@ inline auto integral_reals_are_integers(const SchemaVocabularies &vocabularies)
        SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4_HYPER});
 }
 
-// Whether an instance of a type the schema admits can equal this value.
-// Equality reads a number by its value, so an integral number matches however
-// it was written, which makes this a different question from whether the value
-// is itself of an admitted type: an option of `1.0` is what an instance of `1`
-// equals, and that instance is an integer in every dialect
-inline auto type_can_equal(const sourcemeta::core::JSON::TypeSet &types,
-                           const sourcemeta::core::JSON &value) -> bool {
-  using Type = sourcemeta::core::JSON::Type;
-  if (!value.is_number()) {
-    return types.test(std::to_underlying(value.type()));
-  }
-
-  return (value.is_integral() &&
-          types.test(std::to_underlying(Type::Integer))) ||
-         types.test(std::to_underlying(Type::Real)) ||
-         types.test(std::to_underlying(Type::Decimal));
-}
-
 // The types an instance can have and still equal this value. Equality reads a
 // number by its value and not by its spelling, so every numeric spelling can
 // equal an integral option, which is what keeps two branches that name the
@@ -93,6 +75,16 @@ inline auto types_that_can_equal(const sourcemeta::core::JSON &value)
   }
 
   return result;
+}
+
+// Whether an instance of a type the schema admits can equal this value.
+// Equality reads a number by its value, so an integral number matches however
+// it was written, which makes this a different question from whether the value
+// is itself of an admitted type: an option of `1.0` is what an instance of `1`
+// equals, and that instance is an integer in every dialect
+inline auto type_can_equal(const sourcemeta::core::JSON::TypeSet &types,
+                           const sourcemeta::core::JSON &value) -> bool {
+  return (types & types_that_can_equal(value)).any();
 }
 
 // Whether every instance that can equal this value is of a type the schema
@@ -199,6 +191,13 @@ inline auto is_known_type_form(const sourcemeta::core::JSON &type,
   });
 }
 
+// Whether a keyword gives the schema a name of its own. Draft 3 and Draft 4
+// spell it `id`, Draft 6 onwards `$id`
+inline auto names_itself(const sourcemeta::core::JSON::String &keyword,
+                         const sourcemeta::core::JSON &value) -> bool {
+  return (keyword == "$id" || keyword == "id") && value.is_string();
+}
+
 // Draft 3 states requiredness inside the property subschema, where it is a
 // flag the parent object reads rather than an assertion about the instance
 // that sits here. Collapsing a schema to the unsatisfiable one has to leave
@@ -208,6 +207,38 @@ inline auto is_known_type_form(const sourcemeta::core::JSON &type,
 inline auto is_presence_flag(const sourcemeta::core::JSON::String &keyword,
                              const sourcemeta::core::JSON &value) -> bool {
   return keyword == "required" && value.is_boolean();
+}
+
+// What a collapse to the unsatisfiable schema leaves where it is. Naming a
+// dialect says nothing of which instances a schema accepts, and a presence
+// flag is read by the parent object rather than asked of the instance here
+inline auto survives_collapse(const sourcemeta::core::JSON::String &keyword,
+                              const sourcemeta::core::JSON &value) -> bool {
+  return keyword == "$schema" || is_presence_flag(keyword, value);
+}
+
+// Whether a schema gives itself a name that something reaches by. Collapsing
+// it throws the name away, and a reference that arrived by that name would
+// then arrive nowhere. Names are taken away in a pass of their own, which
+// rewrites what reached them into a pointer, so holding off here costs the
+// canonical form nothing: the schema collapses on a later round, once the
+// name it answered to is gone
+inline auto
+is_reached_by_name(const sourcemeta::core::JSON &schema,
+                   const sourcemeta::core::SchemaFrame &frame,
+                   const sourcemeta::core::SchemaFrame::Location &location)
+    -> bool {
+  if (!schema.is_object()) {
+    return false;
+  }
+
+  for (const auto &entry : schema.as_object()) {
+    if (names_itself(entry.first, entry.second)) {
+      return frame.has_references_to(location.pointer);
+    }
+  }
+
+  return false;
 }
 
 // Whether a subschema says that no instance can satisfy it, however the
@@ -271,9 +302,9 @@ inline auto says_nothing_satisfies(const sourcemeta::core::JSON &schema,
   // A schema a rule has already collapsed keeps the dialect it declared, and
   // naming a dialect says nothing of which instances a schema accepts. Any
   // other keyword beside the negation does, so it is not this schema
-  std::size_t carried{schema.defines("$schema") ? 1U : 0U};
+  std::size_t carried{0};
   for (const auto &entry : schema.as_object()) {
-    if (is_presence_flag(entry.first, entry.second)) {
+    if (survives_collapse(entry.first, entry.second)) {
       carried += 1;
     }
   }
@@ -304,8 +335,7 @@ inline auto into_unsatisfiable(sourcemeta::core::JSON &schema,
 
   std::vector<sourcemeta::core::JSON::String> superseded;
   for (const auto &entry : schema.as_object()) {
-    if (entry.first != "$schema" &&
-        !is_presence_flag(entry.first, entry.second)) {
+    if (!survives_collapse(entry.first, entry.second)) {
       superseded.push_back(entry.first);
     }
   }

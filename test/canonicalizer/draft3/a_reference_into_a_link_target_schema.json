@@ -1,0 +1,26 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "type": "object",
+    "properties": { "x": { "$ref": "#/links/0/targetSchema" } },
+    "links": [
+      { "rel": "self", "href": "/thing", "targetSchema": { "type": "integer" } }
+    ]
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": { "x": { "$ref": "#/definitions/2" } },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": {},
+      "2": { "type": "integer", "divisibleBy": 1 }
+    }
+  },
+  "examples": [ {}, { "x": 1 } ],
+  "counterExamples": [ { "x": "q" }, { "x": null }, { "x": [] } ]
+}

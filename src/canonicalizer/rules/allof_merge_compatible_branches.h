@@ -32,11 +32,18 @@ public:
         sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
 
     // Merging a pair can leave another pair mergeable, and a rule that stops
-    // after one is handed the same schema again. Settle every pair here, on a
-    // copy that each merge is applied to, so that what the dialect and the
-    // walker decide stays where they are to hand
+    // after one is handed the same schema again, so every pair is settled
+    // here. What the dialect and the walker say is only to hand in the
+    // condition, so the pairs are found here and replayed in the transform,
+    // against a copy that leaves the schema as it stands until then. Most
+    // schemas hold no pair at all, so the first one is looked for without
+    // copying anything
+    const auto first{find_mergeable_pair(*all_of, walker, vocabularies)};
+    ONLY_CONTINUE_IF(first.has_value());
+
     auto branches{*all_of};
-    std::vector<std::pair<std::size_t, std::size_t>> merges;
+    merge_branch(branches, first->first, first->second);
+    std::vector<std::pair<std::size_t, std::size_t>> merges{first.value()};
     while (true) {
       const auto pair{find_mergeable_pair(branches, walker, vocabularies)};
       if (!pair.has_value()) {
@@ -46,8 +53,6 @@ public:
       merge_branch(branches, pair->first, pair->second);
       merges.push_back(pair.value());
     }
-
-    ONLY_CONTINUE_IF(!merges.empty());
 
     this->merges_ = std::move(merges);
     return true;

@@ -47,6 +47,8 @@ public:
           sourcemeta::core::WeakPointer::Token{std::cref(entry.first)}));
     }
 
+    ONLY_CONTINUE_IF(!is_reached_by_name(schema, frame, location));
+
     this->unsatisfiable_ = unsatisfiable_schema(vocabularies);
     return true;
   }
