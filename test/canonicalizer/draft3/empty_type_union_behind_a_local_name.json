@@ -1,0 +1,32 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "type": "object",
+    "properties": {
+      "held": { "id": "#held", "type": [] },
+      "x": { "$ref": "#held" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "held": {
+            "required": false,
+            "extends": [ { "$ref": "#/definitions/2" } ]
+          },
+          "x": { "$ref": "#/definitions/2" }
+        },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": {},
+      "2": { "disallow": [ { "$ref": "#/definitions/1" } ] }
+    }
+  },
+  "examples": [ {}, { "other": 1 } ],
+  "counterExamples": [ { "x": 1 }, { "x": "q" }, { "held": 1 }, 5, null, [] ]
+}

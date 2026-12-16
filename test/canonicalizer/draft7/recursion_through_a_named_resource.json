@@ -1,0 +1,35 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "https://example.com/root",
+    "type": "object",
+    "properties": {
+      "child": { "$ref": "https://example.com/root" },
+      "value": { "type": "integer" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "child": { "$ref": "#/definitions/0" },
+          "value": { "$ref": "#/definitions/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": true,
+      "2": { "type": "integer", "multipleOf": 1 }
+    }
+  },
+  "examples": [ {}, { "value": 1 }, { "child": { "child": { "value": 1 } } } ],
+  "counterExamples": [
+    { "value": "q" },
+    { "child": { "child": { "value": "q" } } }
+  ]
+}

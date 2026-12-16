@@ -27,9 +27,17 @@ public:
     ONLY_CONTINUE_IF(any_of && any_of->is_array() && any_of->size() == 1);
     const auto &branch{any_of->at(0)};
     ONLY_CONTINUE_IF(branch.is_object() || branch.is_boolean());
-    ONLY_CONTINUE_IF(!frame.has_references_through(
-        location.pointer,
-        sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
+    // A reference that lands on the only branch is answered by the graph form,
+    // which gives every subschema an entry of its own, so merging the branch
+    // away costs that reference nothing. Where there is no graph form the
+    // branch has to stay where it is for a reference to go on naming it
+    if (vocabularies.contains_any(
+            {SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR,
+             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR})) {
+      ONLY_CONTINUE_IF(!frame.has_references_through(
+          location.pointer,
+          sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
+    }
     this->has_unevaluated_ =
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED,
@@ -91,7 +99,7 @@ public:
     }
     const auto relative{target.resolve_from(prefix)};
     if (relative.empty()) {
-      return target;
+      return current;
     }
     const sourcemeta::core::Pointer new_prefix{
         current.concat({relative.at(0)})};
