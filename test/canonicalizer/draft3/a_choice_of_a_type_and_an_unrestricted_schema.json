@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "type": [ "object", { "minLength": 2 } ],
+    "properties": { "q": { "type": "integer" } }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": [ { "$ref": "#/definitions/1" }, { "$ref": "#/definitions/4" } ]
+      },
+      "1": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "required": false,
+            "extends": [ { "$ref": "#/definitions/3" } ]
+          }
+        },
+        "patternProperties": {},
+        "additionalProperties": { "$ref": "#/definitions/2" }
+      },
+      "2": {},
+      "3": { "type": "integer", "divisibleBy": 1 },
+      "4": {
+        "type": [
+          { "$ref": "#/definitions/5" },
+          { "$ref": "#/definitions/6" },
+          { "$ref": "#/definitions/1" },
+          { "$ref": "#/definitions/7" },
+          { "$ref": "#/definitions/8" },
+          { "$ref": "#/definitions/9" }
+        ]
+      },
+      "5": { "enum": [ null ] },
+      "6": { "enum": [ false, true ] },
+      "7": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/definitions/2" },
+        "minItems": 0
+      },
+      "8": { "type": "string", "minLength": 2 },
+      "9": { "type": "number" }
+    }
+  },
+  "examples": [ { "q": 1 }, {}, "abc", 5, null, [ 1, 2 ] ],
+  "counterExamples": [ { "q": "x" }, "a" ]
+}

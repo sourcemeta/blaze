@@ -136,6 +136,16 @@ private:
           continue;
         }
 
+        // Moving a type in beside the values a branch names is what lets
+        // those values be read against it, but only where some value can have
+        // that type. Where none can, the merged branch holds a contradiction
+        // the canonical form keeps apart, so it is taken back out as soon as
+        // it is put in and the two rules never settle
+        const auto &type_branch{a_is_type_only ? branch_a : branch_b};
+        if (excludes_every_named_value(type_branch, non_type_branch)) {
+          continue;
+        }
+
         if (has_overlapping_keywords(branch_a, branch_b)) {
           continue;
         }
@@ -154,6 +164,37 @@ private:
   static auto is_type_only_branch(const sourcemeta::core::JSON &branch)
       -> bool {
     return branch.size() == 1 && branch.defines("type");
+  }
+
+  static auto
+  excludes_every_named_value(const sourcemeta::core::JSON &type_branch,
+                             const sourcemeta::core::JSON &value_branch)
+      -> bool {
+    const auto *type{type_branch.try_at("type")};
+    if (type == nullptr) {
+      return false;
+    }
+
+    const auto declared_types{parse_schema_type(*type)};
+    if (declared_types.none()) {
+      return false;
+    }
+
+    const auto *enum_value{value_branch.try_at("enum")};
+    if ((enum_value != nullptr) && enum_value->is_array() &&
+        !enum_value->empty()) {
+      return std::ranges::none_of(
+          enum_value->as_array(), [&declared_types](const auto &value) -> auto {
+            return type_can_equal(declared_types, value);
+          });
+    }
+
+    const auto *const_value{value_branch.try_at("const")};
+    if (const_value != nullptr) {
+      return !type_can_equal(declared_types, *const_value);
+    }
+
+    return false;
   }
 
   static auto has_in_place_applicators(const sourcemeta::core::JSON &branch)

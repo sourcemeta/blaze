@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "dependencies": {},
+    "not": { "type": "string" }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-04/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": { "not": { "$ref": "#/definitions/1" } },
+      "1": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ 1, {}, [], null, true ],
+  "counterExamples": [ "a", "" ]
+}

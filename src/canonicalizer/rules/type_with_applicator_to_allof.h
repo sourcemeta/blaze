@@ -93,8 +93,13 @@ public:
     bool has_orphaned_typed_keywords{false};
     if (applicator_count >= 1 && !has_structural) {
       for (const auto &entry : schema.as_object()) {
+        // The transform leaves these where they are, so counting one as a
+        // keyword in need of a branch of its own asks for a move that never
+        // comes, and the condition would still hold once the transform returns
         if (entry.first == "unevaluatedProperties" ||
-            entry.first == "unevaluatedItems") {
+            entry.first == "unevaluatedItems" ||
+            entry.first == "dependencies" ||
+            entry.first == "dependentSchemas") {
           continue;
         }
         const auto &metadata{walker(entry.first, vocabularies)};

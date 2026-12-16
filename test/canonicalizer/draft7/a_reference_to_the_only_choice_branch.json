@@ -1,0 +1,31 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "held": { "title": "a note", "anyOf": [ { "type": "integer" } ] },
+      "x": { "$ref": "#/properties/held/anyOf/0" }
+    }
+  },
+  "expected": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "allOf": [ { "$ref": "#/definitions/0" } ],
+    "definitions": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "held": { "$ref": "#/definitions/2" },
+          "x": { "$ref": "#/definitions/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/definitions/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/definitions/1" }
+      },
+      "1": true,
+      "2": { "title": "a note", "type": "integer", "multipleOf": 1 }
+    }
+  },
+  "examples": [ {}, { "x": 1 }, { "held": 1 }, { "x": 1, "held": 2 } ],
+  "counterExamples": [ { "x": "q" }, { "held": "q" }, { "x": null } ]
+}
