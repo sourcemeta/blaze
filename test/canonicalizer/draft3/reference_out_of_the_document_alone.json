@@ -1,23 +1,16 @@
 {
-  "schema": {
-    "$ref": "https://example.com/other.json"
-  },
+  "schema": { "$ref": "https://example.com/other.json" },
   "expected": {
-    "extends": [
-      {
-        "$ref": "#/definitions/0"
-      }
-    ],
-    "definitions": {
-      "0": {
-        "$ref": "https://example.com/other.json"
-      }
+    "extends": [ { "$ref": "#/definitions/0" } ],
+    "definitions": { "0": { "$ref": "https://example.com/other.json" } }
+  },
+  "resolver": {
+    "https://example.com/other.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/other.json",
+      "type": "string"
     }
   },
-  "examples": [
-    "foo"
-  ],
-  "counterExamples": [
-    1
-  ]
+  "examples": [ "foo" ],
+  "counterExamples": [ 1 ]
 }

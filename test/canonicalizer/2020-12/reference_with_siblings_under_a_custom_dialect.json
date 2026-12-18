@@ -7,10 +7,20 @@
   },
   "expected": {
     "$schema": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
-    "$defs": {
-      "text": { "type": "string", "minLength": 0 }
-    },
+    "$defs": { "text": { "type": "string", "minLength": 0 } },
     "allOf": [ { "$ref": "#/$defs/text", "title": "Text" } ]
+  },
+  "resolver": {
+    "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies": {
+      "$id": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+        "https://json-schema.org/draft/2020-12/vocab/validation": true,
+        "https://json-schema.org/draft/2020-12/vocab/meta-data": true
+      }
+    }
   },
   "examples": [ "", "text" ],
   "counterExamples": [ 1, null, true, [], {} ]

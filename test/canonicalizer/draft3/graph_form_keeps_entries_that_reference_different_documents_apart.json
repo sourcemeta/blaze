@@ -49,6 +49,18 @@
       "5": { "$ref": "https://example.com/y.json" }
     }
   },
+  "resolver": {
+    "https://example.com/x.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/x.json",
+      "type": "number"
+    },
+    "https://example.com/y.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/y.json",
+      "type": "boolean"
+    }
+  },
   "examples": [
     {},
     { "a": { "z": 1 } },

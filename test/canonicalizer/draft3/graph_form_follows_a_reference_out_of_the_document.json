@@ -24,6 +24,13 @@
       "2": { "$ref": "https://example.com/other.json" }
     }
   },
+  "resolver": {
+    "https://example.com/other.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/other.json",
+      "type": "string"
+    }
+  },
   "examples": [
     {},
     { "a": "x" },
