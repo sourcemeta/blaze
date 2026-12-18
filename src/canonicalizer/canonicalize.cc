@@ -6,10 +6,10 @@
 
 #include "schema_helpers.h"
 
-#include <algorithm>     // std::sort, std::unique, std::ranges::contains,
-                         // std::ranges::none_of, std::ranges::sort,
-                         // std::ranges::find, std::ranges::find_if,
-                         // std::ranges::any_of
+#include <algorithm> // std::sort, std::unique, std::ranges::contains,
+// std::ranges::none_of, std::ranges::sort,
+// std::ranges::find, std::ranges::find_if,
+// std::ranges::any_of
 #include <array>         // std::array
 #include <bit>           // std::popcount
 #include <cassert>       // assert
@@ -455,6 +455,557 @@ auto names_itself(const core::SchemaFrame &frame,
 /// Returns the name the document answered to while the identifiers were still
 /// in place, which outlives them as the name every reference it keeps was
 /// read against
+/// Whether a resource root asks that a `$recursiveRef` reaching it be resolved
+/// a second time. Section 8.2.4.2.2 of JSON Schema 2019-09 reads an absent
+/// keyword and a `false` one alike, so only a `true` one marks the resource
+auto states_recursive_anchor(const sourcemeta::core::JSON &subschema) -> bool {
+  if (!subschema.is_object()) {
+    return false;
+  }
+
+  const auto *anchor{subschema.try_at("$recursiveAnchor")};
+  return anchor != nullptr && anchor->is_boolean() && anchor->to_boolean();
+}
+
+// 2019-09 resolves `$recursiveRef` against a base URI picked while an instance
+// is being read, which neither the graph form nor any other static form has a
+// spelling for. The choice is nonetheless decidable ahead of time, and
+// eliminating it preserves the verdict and the annotations alike: Attouche,
+// Baazizi, Colazzo, Ghelli, Sartiani and Scherzinger, `Validation of Modern
+// JSON Schema: Formalization and Complexity`, POPL 2024,
+// doi:10.1145/3632891, Theorem 12, which is stated for every closed schema and
+// every instance rather than for a shape of schema.
+//
+// Their section 9 reads 2019-09 as the 2020-12 mechanism carrying a single
+// anchor name, and that is what keeps the cost down. Their Theorem 9 counts one
+// class of dynamic contexts per anchored resource where the general case counts
+// a factorial of them, and their Corollary 13 states the same collapse for
+// validation. The whole context reduces to one slot, the first anchored
+// resource the evaluation entered, and the proof of Theorem 9 shows the slot
+// latches: once set it never changes again on that branch.
+//
+// Rewriting a document whose slot differs between the paths that reach one
+// `$recursiveRef` asks for a copy of that subschema per slot. This pass turns
+// such a document down instead, and answers only for the documents that need no
+// copy at all. Two shapes qualify, and between them they cover the recursion
+// the keyword was introduced for, section 8.2.4.2 of the specification having
+// the first and the 2019-09 meta-schema the second:
+//
+//   - exactly one resource carries the anchor, so the slot is either unset or
+//     that resource, and a `$recursiveRef` inside it resolves to that resource
+//     either way
+//   - the document's own root carries it, so the slot latches on entry and
+//     every path agrees on it thereafter
+/// The slot that holds once a resource is entered with the given one in hand.
+/// Section 8.2.4.2.2 of JSON Schema 2019-09 reads the dynamic base URI off the
+/// outermost anchored schema in the dynamic scope, and the proof of Theorem 9
+/// of Attouche et al. has it that a slot already set stays set however much
+/// further the scope grows, since entering appends to the end of the scope
+/// while the lookup reads from the front
+auto slot_after_entering(const std::set<std::string_view> &anchored,
+                         const std::string_view resource,
+                         const std::optional<std::string_view> slot)
+    -> std::optional<std::string_view> {
+  if (slot.has_value()) {
+    return slot;
+  }
+
+  if (anchored.contains(resource)) {
+    return resource;
+  }
+
+  return std::nullopt;
+}
+
+using RecursiveCopy =
+    std::pair<std::string_view, std::optional<std::string_view>>;
+
+/// Where a plain reference inside a resource leads, in the coordinates of the
+/// resource it lands in rather than of the document
+struct RecursiveDestination {
+  std::string_view resource;
+  sourcemeta::core::Pointer within;
+};
+
+/// What a copy of a resource has to say once a slot is settled on it
+struct RecursiveResourcePlan {
+  /// The keywords to take out, by their place inside the resource
+  std::set<std::pair<sourcemeta::core::Pointer, sourcemeta::core::JSON::String>>
+      erasures;
+  /// The resources nested inside this one, by their place inside it
+  std::map<sourcemeta::core::Pointer, std::string_view> nested;
+  /// Where each plain reference inside this resource leads
+  std::map<sourcemeta::core::Pointer, RecursiveDestination> plain;
+  /// The subschemas inside this resource that state a recursive reference
+  std::set<sourcemeta::core::Pointer> recursive;
+};
+
+/// Emit one copy of each resource per slot it can be entered under, which is
+/// what section 8 of Attouche et al. does for the general case and what their
+/// Theorem 9 bounds at one copy per anchored resource plus one. The copies
+/// become the definitions of a fresh document root, and that move is also what
+/// section 3.1 of the same paper calls resource flattening: a resource reached
+/// by descending into it joins the dynamic scope just as one reached by a
+/// reference does, and only a reference can tell one copy of it from another
+auto specialise_recursive_references(
+    sourcemeta::core::JSON &schema, const sourcemeta::core::SchemaFrame &frame,
+    const std::set<std::string_view> &anchored,
+    const std::map<std::string_view, std::set<std::optional<std::string_view>>>
+        &slots,
+    const std::string_view root_base) -> void {
+  // One key per copy. They are the whole of the definitions of the document
+  // this builds, so nothing the author wrote can collide with one
+  std::map<RecursiveCopy, sourcemeta::core::JSON::String> keys;
+  for (const auto &entry : slots) {
+    for (const auto &slot : entry.second) {
+      // A copy stays a resource of its own, which section 3.1 of the paper
+      // keys by an absolute URI. Carrying one lets every reference below stay
+      // in the form it was written in, and leaves `$anchor` and `$schema`
+      // meaning inside a copy what they meant inside the resource it came from
+      keys.emplace(RecursiveCopy{entry.first, slot},
+                   "tag:sourcemeta.com,2026:canonicalizer:recursive:" +
+                       std::to_string(keys.size()));
+    }
+  }
+
+  std::map<std::string_view, sourcemeta::core::Pointer> resource_roots;
+  resource_roots.emplace(root_base, sourcemeta::core::Pointer{});
+  std::map<std::string_view, RecursiveResourcePlan> plans;
+  frame.for_each_subschema(
+      [&resource_roots, &plans, &schema, &frame](
+          const sourcemeta::core::SchemaFrame::Location &location) -> void {
+        const auto pointer{sourcemeta::core::to_pointer(location.pointer)};
+        if (location.type ==
+            sourcemeta::core::SchemaFrame::LocationType::Resource) {
+          resource_roots.insert_or_assign(location.base, pointer);
+
+          // A resource nested in another stands in for itself with a reference
+          if (location.parent.has_value()) {
+            const auto parent{frame.traverse(location.parent.value())};
+            if (parent.has_value() &&
+                parent.value().get().base != location.base) {
+              const auto host{
+                  sourcemeta::core::to_pointer(parent.value().get().pointer)};
+              plans[parent.value().get().base].nested.insert_or_assign(
+                  pointer.resolve_from(
+                      host.slice(0, parent.value().get().relative_pointer)),
+                  location.base);
+            }
+          }
+        }
+
+        const auto &subschema{sourcemeta::core::get(schema, pointer)};
+        if (!subschema.is_object()) {
+          return;
+        }
+
+        const auto within{pointer.slice(location.relative_pointer)};
+        auto &plan{plans[location.base]};
+        if (subschema.defines("$recursiveAnchor")) {
+          plan.erasures.emplace(within, "$recursiveAnchor");
+        }
+
+        if (subschema.defines("$recursiveRef")) {
+          plan.recursive.insert(within);
+        }
+      });
+
+  frame.for_each_reference(
+      [&plans, &frame](
+          const sourcemeta::core::SchemaReferenceType,
+          const sourcemeta::core::WeakPointer &origin,
+          const sourcemeta::core::SchemaFrame::Reference &reference) -> void {
+        assert(!origin.empty() && origin.back().is_property());
+        if (origin.back().to_property() != "$ref") {
+          return;
+        }
+
+        const auto source{frame.traverse(origin.initial())};
+        const auto destination{frame.traverse(reference.destination)};
+        if (!source.has_value() || !destination.has_value()) {
+          return;
+        }
+
+        const auto &target{destination.value().get()};
+        plans[source.value().get().base].plain.insert_or_assign(
+            sourcemeta::core::to_pointer(origin.initial())
+                .slice(source.value().get().relative_pointer),
+            RecursiveDestination{
+                .resource = target.base,
+                .within = sourcemeta::core::to_pointer(target.pointer)
+                              .slice(target.relative_pointer)});
+      });
+
+  auto definitions{sourcemeta::core::JSON::make_object()};
+  for (const auto &entry : keys) {
+    const auto &resource{entry.first.first};
+    const auto &slot{entry.first.second};
+    const auto root_match{resource_roots.find(resource)};
+    assert(root_match != resource_roots.cend());
+    auto copy{sourcemeta::core::get(schema, root_match->second)};
+    const auto plan{plans.find(resource)};
+
+    if (plan != plans.cend()) {
+      for (const auto &item : plan->second.nested) {
+        const auto target{keys.find(RecursiveCopy{
+            item.second, slot_after_entering(anchored, item.second, slot)})};
+        auto stub{sourcemeta::core::JSON{true}};
+        if (target != keys.cend()) {
+          stub = sourcemeta::core::JSON::make_object();
+          stub.assign("$ref", sourcemeta::core::JSON{target->second + "#"});
+        }
+
+        if (item.first.empty()) {
+          copy = std::move(stub);
+        } else {
+          sourcemeta::core::get(copy, item.first) = std::move(stub);
+        }
+      }
+
+      for (const auto &item : plan->second.erasures) {
+        sourcemeta::core::get(copy, item.first).erase(item.second);
+      }
+
+      for (const auto &item : plan->second.plain) {
+        const auto target{keys.find(RecursiveCopy{
+            item.second.resource,
+            slot_after_entering(anchored, item.second.resource, slot)})};
+        if (target == keys.cend()) {
+          continue;
+        }
+
+        sourcemeta::core::get(copy, item.first)
+            .assign("$ref", sourcemeta::core::JSON{target->second + "#" +
+                                                   sourcemeta::core::to_string(
+                                                       item.second.within)});
+      }
+
+      for (const auto &within : plan->second.recursive) {
+        // A resource that carries the keyword sends the reference to the slot,
+        // and one that does not leaves it pointing at its own root
+        const auto destination{anchored.contains(resource)
+                                   ? RecursiveCopy{slot.value(), slot}
+                                   : RecursiveCopy{resource, slot}};
+        const auto target{keys.find(destination)};
+        assert(target != keys.cend());
+        const sourcemeta::core::JSON::String reference{target->second + "#"};
+        auto &subschema{sourcemeta::core::get(copy, within)};
+        if (subschema.defines("$ref")) {
+          auto branches{sourcemeta::core::JSON::make_array()};
+          auto stated{sourcemeta::core::JSON::make_object()};
+          stated.assign("$ref", subschema.at("$ref"));
+          branches.push_back(std::move(stated));
+          auto resolved{sourcemeta::core::JSON::make_object()};
+          resolved.assign("$ref", sourcemeta::core::JSON{reference});
+          branches.push_back(std::move(resolved));
+          subschema.erase("$ref");
+          subschema.erase("$recursiveRef");
+          subschema.assign("allOf", std::move(branches));
+        } else {
+          subschema.erase("$recursiveRef");
+          subschema.assign("$ref", sourcemeta::core::JSON{reference});
+        }
+      }
+    }
+
+    copy.assign("$id", sourcemeta::core::JSON{entry.second});
+    definitions.assign(std::to_string(definitions.size()), std::move(copy));
+  }
+
+  const auto entry_key{keys.find(RecursiveCopy{
+      root_base, slot_after_entering(anchored, root_base, std::nullopt)})};
+  assert(entry_key != keys.cend());
+  auto replacement{sourcemeta::core::JSON::make_object()};
+  if (schema.defines("$schema")) {
+    replacement.assign("$schema", schema.at("$schema"));
+  }
+
+  auto wrapper{sourcemeta::core::JSON::make_array()};
+  auto branch{sourcemeta::core::JSON::make_object()};
+  branch.assign("$ref", sourcemeta::core::JSON{entry_key->second + "#"});
+  wrapper.push_back(std::move(branch));
+  replacement.assign("allOf", std::move(wrapper));
+  replacement.assign("$defs", std::move(definitions));
+  schema = std::move(replacement);
+}
+
+auto eliminate_recursive_references(
+    sourcemeta::core::JSON &schema,
+    const sourcemeta::core::SchemaWalker &walker,
+    const sourcemeta::core::SchemaResolver &resolver,
+    const std::string_view default_dialect, const std::string_view default_id)
+    -> void {
+  if (!schema.is_object()) {
+    return;
+  }
+
+  struct ReferenceChange {
+    core::Pointer pointer;
+    core::JSON::String destination;
+    /// Whether the subschema states a `$ref` of its own to gather this with
+    bool gathers;
+  };
+
+  std::vector<ReferenceChange> reference_changes;
+  std::vector<core::Pointer> anchor_owners;
+
+  {
+    const core::SchemaFrame frame{core::SchemaFrame::Mode::References,
+                                  schema,
+                                  walker,
+                                  resolver,
+                                  default_dialect,
+                                  default_id,
+                                  core::SchemaFrame::IdentifierMode::Fallback};
+
+    const auto root{frame.traverse(core::to_weak_pointer(core::Pointer{}))};
+    if (!root.has_value()) {
+      return;
+    }
+
+    // A document that says neither is left exactly as it came in, which is what
+    // keeps every other dialect and every document that merely reaches out of
+    // itself clear of the refusals below
+    auto states_either{false};
+    frame.for_each_subschema(
+        [&states_either,
+         &schema](const core::SchemaFrame::Location &location) -> void {
+          const auto &subschema{
+              core::get(schema, core::to_pointer(location.pointer))};
+          if (subschema.is_object() && (subschema.defines("$recursiveRef") ||
+                                        states_recursive_anchor(subschema))) {
+            states_either = true;
+          }
+        });
+    if (!states_either) {
+      return;
+    }
+
+    // Theorem 12 is stated for a closed schema, which their section 3.1 defines
+    // as one holding every resource reachable from the top of it, and the word
+    // carries its weight here. A document this one reaches out to may hold a
+    // `$recursiveRef` of its own, and that reference latches onto the outermost
+    // anchored resource of whatever entered it, which is to say onto this
+    // document's root whenever this root carries the keyword. Taking the
+    // keyword away would move that reference somewhere else without anything
+    // here saying so. Nothing read from this document alone can rule it out, so
+    // a document that reaches past itself is left alone and bundling it first
+    // is what makes this pass answer for it
+    // Nothing read from this document alone can rule out that a document it
+    // reaches out to carries a `$recursiveRef` of its own, and such a reference
+    // latches onto the outermost anchored resource of whatever entered it,
+    // which is to say onto this root whenever this root carries the keyword.
+    // Taking the keyword away would move that reference without anything here
+    // saying so. The question is asked while leaving the dialect out of it,
+    // since a document names that with a reference as well and was never going
+    // to hold it. Bundling first is what makes this pass answer for such a
+    // document
+    if (!frame.standalone_ignoring_metaschemas()) {
+      throw core::SchemaError(
+          "Cannot canonicalise a `$recursiveRef` in a schema that reaches past "
+          "itself without bundling it first");
+    }
+
+    // Section 8.2.4.2.2 reads the dynamic base URI off the outermost schema in
+    // the dynamic scope that carries the keyword, and what it takes is "the
+    // base URI of that schema", which every schema inherits from the resource
+    // holding it. The keyword therefore speaks for the whole of its resource
+    // wherever inside it the keyword sits, which is also why one resource may
+    // carry no more than one of them. Nothing asks it to sit at a resource
+    // root: section 8.2.4.2.2 speaks of "the containing schema object", and the
+    // root-only rule that section 8.1.1 states is written for `$schema` alone
+    std::set<std::string_view> anchored;
+    frame.for_each_subschema(
+        [&anchored,
+         &schema](const core::SchemaFrame::Location &location) -> void {
+          if (states_recursive_anchor(
+                  core::get(schema, core::to_pointer(location.pointer)))) {
+            anchored.insert(location.base);
+          }
+        });
+
+    if (anchored.empty()) {
+      // Every reference behaves as a `$ref` already, which is what
+      // `DynamicRefToStaticRef` makes of it
+      return;
+    }
+
+    // Which resources can be entered from which. A reference into a resource
+    // puts it in the dynamic scope, and so does descending into one that sits
+    // lexically inside another, so both count as a way in
+    std::map<std::string_view, std::set<std::string_view>> entries;
+    frame.for_each_subschema(
+        [&entries, &frame, &walker,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
+          if (location.type != core::SchemaFrame::LocationType::Resource ||
+              !location.parent.has_value()) {
+            return;
+          }
+
+          const auto parent{frame.traverse(location.parent.value())};
+          if (!parent.has_value() ||
+              parent.value().get().base == location.base) {
+            return;
+          }
+
+          const auto relative{
+              location.pointer.resolve_from(location.parent.value())};
+          assert(!relative.empty() && relative.at(0).is_property());
+
+          // A reserved location holds definitions without ever descending into
+          // one, so a resource sitting under it is reached by reference alone
+          if (walker(relative.at(0).to_property(),
+                     frame.vocabularies(parent.value().get(), resolver))
+                  .type != core::SchemaKeywordType::LocationMembers) {
+            entries[parent.value().get().base].insert(location.base);
+          }
+        });
+
+    frame.for_each_reference(
+        [&entries, &frame](
+            const core::SchemaReferenceType, const core::WeakPointer &origin,
+            const core::SchemaFrame::Reference &reference) -> void {
+          assert(!origin.empty() && origin.back().is_property());
+          const auto &keyword{origin.back().to_property()};
+          if (keyword != "$ref" && keyword != "$recursiveRef") {
+            return;
+          }
+
+          const auto destination{frame.traverse(reference.destination)};
+          const auto source{frame.traverse(origin.initial())};
+          if (destination.has_value() && source.has_value()) {
+            entries[source.value().get().base].insert(
+                destination.value().get().base);
+          }
+        });
+
+    // Every slot each resource can be entered under, as a reachability
+    // fixpoint rather than an enumeration of the contexts: Theorem 9 bounds
+    // the latter at one per anchored resource plus one, and the reachable part
+    // of that is normally a small fraction
+    std::map<std::string_view, std::set<std::optional<std::string_view>>> slots;
+    std::vector<std::pair<std::string_view, std::optional<std::string_view>>>
+        pending;
+    const auto &root_base{root.value().get().base};
+    const auto initial{slot_after_entering(anchored, root_base, std::nullopt)};
+    slots[root_base].insert(initial);
+    pending.emplace_back(root_base, initial);
+    while (!pending.empty()) {
+      const auto current{pending.back()};
+      pending.pop_back();
+      const auto match{entries.find(current.first)};
+      if (match == entries.cend()) {
+        continue;
+      }
+
+      for (const auto &target : match->second) {
+        const auto next{slot_after_entering(anchored, target, current.second)};
+        if (slots[target].insert(next).second) {
+          pending.emplace_back(target, next);
+        }
+      }
+    }
+
+    // A resource reached under one slot resolves its references to that slot
+    // wherever the evaluation came from, and a document whose resources are all
+    // like that is answered where it stands. One reached under several is not,
+    // and telling those paths apart is what asks for a copy of it per slot
+    auto resolves_by_the_path{false};
+    for (const auto &entry : slots) {
+      if (entry.second.size() > 1) {
+        resolves_by_the_path = true;
+        break;
+      }
+    }
+
+    if (resolves_by_the_path) {
+      specialise_recursive_references(schema, frame, anchored, slots,
+                                      root.value().get().base);
+      return;
+    }
+
+    std::map<std::string_view, std::string_view> resolved;
+    for (const auto &entry : slots) {
+      if (!anchored.contains(entry.first)) {
+        continue;
+      }
+
+      // Entering an anchored resource sets the slot, so one reached at all is
+      // never reached without one
+      assert(entry.second.size() == 1 && entry.second.cbegin()->has_value());
+      resolved.emplace(entry.first, entry.second.cbegin()->value());
+    }
+
+    frame.for_each_subschema(
+        [&reference_changes, &resolved,
+         &schema](const core::SchemaFrame::Location &location) -> void {
+          const auto pointer{core::to_pointer(location.pointer)};
+          const auto &subschema{core::get(schema, pointer)};
+          if (!subschema.is_object() || !subschema.defines("$recursiveRef")) {
+            return;
+          }
+
+          // Section 8.2.4.2.1 resolves `#` against the current base URI and
+          // examines what it finds for the keyword: a resource that does not
+          // carry it leaves the reference pointing at its own root
+          // A resource that carries no anchor leaves the reference pointing at
+          // its own root, and so does one the evaluation never reaches, whose
+          // references answer for nothing
+          const auto match{resolved.find(location.base)};
+          const auto target{match == resolved.cend() ? location.base
+                                                     : match->second};
+          auto reference{core::JSON::String{target}};
+          reference.push_back('#');
+          reference_changes.emplace_back(pointer, std::move(reference),
+                                         subschema.defines("$ref"));
+        });
+    frame.for_each_subschema(
+        [&anchor_owners,
+         &schema](const core::SchemaFrame::Location &location) -> void {
+          const auto pointer{core::to_pointer(location.pointer)};
+          const auto &subschema{core::get(schema, pointer)};
+          if (subschema.is_object() && subschema.defines("$recursiveAnchor")) {
+            anchor_owners.push_back(pointer);
+          }
+        });
+  }
+
+  for (const auto &change : reference_changes) {
+    auto &subschema{core::get(schema, change.pointer)};
+
+    // From 2019-09 on a reference no longer takes the place of what sits beside
+    // it, so a subschema may state both keywords and mean both targets. One
+    // cannot be written where the other already is, and gathering the two under
+    // an `allOf` says what they said: each applies to the instance in hand, and
+    // the branches of an `allOf` carry out what they annotated. Appending keeps
+    // every branch already there at the index it had
+    if (change.gathers) {
+      auto branches{subschema.defines("allOf") &&
+                            subschema.at("allOf").is_array()
+                        ? subschema.at("allOf")
+                        : core::JSON::make_array()};
+      auto stated{core::JSON::make_object()};
+      stated.assign("$ref", subschema.at("$ref"));
+      branches.push_back(std::move(stated));
+      auto resolved{core::JSON::make_object()};
+      resolved.assign("$ref", core::JSON{change.destination});
+      branches.push_back(std::move(resolved));
+
+      subschema.erase("$ref");
+      subschema.erase("$recursiveRef");
+      subschema.assign("allOf", std::move(branches));
+      continue;
+    }
+
+    subschema.erase("$recursiveRef");
+    subschema.assign("$ref", core::JSON{change.destination});
+  }
+
+  for (const auto &owner : anchor_owners) {
+    core::get(schema, owner).erase("$recursiveAnchor");
+  }
+}
+
 auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                            const sourcemeta::core::SchemaWalker &walker,
                            const sourcemeta::core::SchemaResolver &resolver,
@@ -1957,6 +2508,14 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   // with nothing pointing at it any longer. Only another round sees that, and
   // the round that sees nothing is the cheap one: every rule declines on the
   // first walk, and lifting finds the form it has already produced
+  // Once, before the rules, and for the same reason the refusals above come
+  // first: the slot a `$recursiveRef` resolves to is read off the identifiers
+  // and the anchors, and a rule that normalises either of those away would
+  // leave the question unanswerable. Doing it here also keeps the rounds below
+  // free of a pass that rewrites references across the whole document
+  eliminate_recursive_references(schema, walker, resolver, default_dialect,
+                                 default_id);
+
   core::JSON::String effective_id{default_id};
   for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {
     auto previous{schema};

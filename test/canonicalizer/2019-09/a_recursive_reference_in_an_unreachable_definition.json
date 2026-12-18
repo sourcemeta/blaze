@@ -1,0 +1,34 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/top",
+    "$recursiveAnchor": true,
+    "type": "object",
+    "required": [ "a" ],
+    "$defs": {
+      "dead": {
+        "$id": "https://example.com/dead",
+        "$recursiveAnchor": true,
+        "properties": { "back": { "$recursiveRef": "#" } }
+      }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "required": [ "a" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 1,
+        "properties": { "a": { "$ref": "#/$defs/1" } },
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true
+    }
+  },
+  "examples": [ { "a": 1 } ],
+  "counterExamples": [ {} ]
+}
