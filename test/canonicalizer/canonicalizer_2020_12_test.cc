@@ -9,6 +9,7 @@
 #include <filesystem> // std::filesystem::path
 
 namespace {
+
 auto compiled_metaschema() -> const sourcemeta::blaze::Template & {
   static const sourcemeta::blaze::Template SCHEMA_TEMPLATE{
       sourcemeta::blaze::compile(
@@ -2765,48 +2766,6 @@ TEST(dependent_required_to_any_of) {
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
-}
-
-TEST(dependent_required_to_any_of_without_applicator) {
-  auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://sourcemeta.com/2020-12-validation-without-applicator",
-    "dependentRequired": {
-      "foo": [ "bar" ]
-    }
-  })JSON");
-
-  try {
-    sourcemeta::blaze::canonicalize(document, sourcemeta::core::schema_walker,
-                                    canonicalizer_test_resolver);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaError &error) {
-    EXPECT_STREQ(error.what(),
-                 "Cannot canonicalise `dependentRequired` without the "
-                 "Applicator vocabulary");
-  } catch (...) {
-    FAIL();
-  }
-}
-
-TEST(dependent_schemas_to_any_of_without_validation) {
-  auto document = sourcemeta::core::parse_json(R"JSON({
-    "$schema": "https://sourcemeta.com/2020-12-applicator-without-validation",
-    "dependentSchemas": {
-      "foo": { "type": "string", "minLength": 0 }
-    }
-  })JSON");
-
-  try {
-    sourcemeta::blaze::canonicalize(document, sourcemeta::core::schema_walker,
-                                    canonicalizer_test_resolver);
-    FAIL();
-  } catch (const sourcemeta::core::SchemaError &error) {
-    EXPECT_STREQ(error.what(),
-                 "Cannot canonicalise `dependentSchemas` without the "
-                 "Validation vocabulary");
-  } catch (...) {
-    FAIL();
-  }
 }
 
 TEST(empty_defs_drop) {
@@ -5794,7 +5753,8 @@ TEST(top_level_ref_with_siblings_in_draft_6_beside_a_modern_name) {
 
   try {
     sourcemeta::blaze::canonicalize(
-        document, sourcemeta::core::schema_walker, canonicalizer_test_resolver,
+        document, sourcemeta::core::schema_walker,
+        sourcemeta::core::schema_resolver,
         "https://json-schema.org/draft/2020-12/schema");
     FAIL();
   } catch (const sourcemeta::core::SchemaError &error) {

@@ -1796,6 +1796,27 @@ auto canonicalize(sourcemeta::core::JSON &schema,
             "introducing undefined behavior");
       }
     }
+
+    // A dialect that reads one of these keywords without the vocabulary that
+    // spells what it turns into leaves the pass with nothing to write, and the
+    // rule that would carry it out only reaches the subschema once earlier
+    // rules have rewritten what sits beside it. Asking here hands such a
+    // document back as it came in
+    frame.for_each_subschema(
+        [&frame, &schema,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
+          const auto &subschema{core::get(schema, location.pointer)};
+          const auto &vocabularies{frame.vocabularies(location, resolver)};
+          if (dependent_required_without_applicator(subschema, vocabularies)) {
+            throw core::SchemaError("Cannot canonicalise `dependentRequired` "
+                                    "without the Applicator vocabulary");
+          }
+
+          if (dependent_schemas_without_validation(subschema, vocabularies)) {
+            throw core::SchemaError("Cannot canonicalise `dependentSchemas` "
+                                    "without the Validation vocabulary");
+          }
+        });
   }
 
   std::vector<Rule> rules;
