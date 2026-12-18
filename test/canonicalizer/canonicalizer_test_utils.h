@@ -52,6 +52,14 @@ static auto canonicalizer_test_resolver(std::string_view identifier)
         "foo": { "type": "string" }
       }
     })JSON");
+  } else if (identifier == "https://example.com/external-with-anchor") {
+    return sourcemeta::core::parse_json(R"JSON({
+      "$id": "https://example.com/external-with-anchor",
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$defs": {
+        "text": { "$anchor": "text", "type": "string" }
+      }
+    })JSON");
   } else if (identifier == "ref.schema.json") {
     return sourcemeta::core::parse_json(R"JSON({
       "$id": "ref.schema.json",

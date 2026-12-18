@@ -1,0 +1,33 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "$defs": {
+      "text": { "$anchor": "text", "type": "string" },
+      "count": { "$anchor": "count", "type": "integer" }
+    },
+    "properties": { "foo": { "$ref": "#text" }, "bar": { "$ref": "#count" } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "foo": { "$ref": "#/$defs/3" },
+          "bar": { "$ref": "#/$defs/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": { "type": "integer", "multipleOf": 1 },
+      "3": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ {}, { "foo": "a", "bar": 1 } ],
+  "counterExamples": [ { "foo": 1 }, { "bar": "a" } ]
+}
