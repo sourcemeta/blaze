@@ -1,0 +1,13 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "enum": [ 1, 2, 3 ]
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": { "0": { "enum": [ 1, 2, 3 ] } }
+  },
+  "examples": [ 1, 2, 3 ],
+  "counterExamples": [ 4, "1", null ]
+}

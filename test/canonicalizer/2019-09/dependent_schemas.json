@@ -1,0 +1,54 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "dependentSchemas": { "foo": { "required": [ "bar" ] } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/8" } ] },
+      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
+      "2": {
+        "properties": { "foo": { "$ref": "#/$defs/4" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "3": true,
+      "4": { "not": { "$ref": "#/$defs/3" } },
+      "5": { "allOf": [ { "$ref": "#/$defs/6" }, { "$ref": "#/$defs/7" } ] },
+      "6": {
+        "type": "object",
+        "required": [ "foo" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "properties": { "foo": { "$ref": "#/$defs/3" } },
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "7": {
+        "required": [ "bar" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "properties": { "bar": { "$ref": "#/$defs/3" } },
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "8": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      }
+    }
+  },
+  "examples": [ {}, { "foo": 1, "bar": 2 }, { "bar": 1 } ],
+  "counterExamples": [ { "foo": 1 } ]
+}

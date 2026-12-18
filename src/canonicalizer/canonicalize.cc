@@ -359,12 +359,41 @@ auto has_nested_id(const core::SchemaBaseDialect base_dialect,
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_3_HYPER:
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_6:
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_7:
+    case core::SchemaBaseDialect::JSON_SCHEMA_2019_09:
       return true;
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_4:
       return !is_openapi_3_0(dialect);
     default:
       return false;
   }
+}
+
+/// The keywords no profile has a spelling for, named here as well as in the
+/// profiles so that identifier elimination can ask the question before the
+/// profiles are in scope. Erasing the identifiers of a document stating one of
+/// them without going on to lift it would leave it half rewritten, and in the
+/// case of a recursive anchor would take away the very base URI that a caller
+/// in another document resolves its recursive reference against
+constexpr std::array<std::string_view, 4> UNSUPPORTED_KEYWORDS{
+    {"unevaluatedProperties", "unevaluatedItems", "$recursiveRef",
+     "$recursiveAnchor"}};
+
+/// Whether any subschema states one of those keywords
+auto states_unsupported_keyword(const core::SchemaFrame &frame,
+                                const sourcemeta::core::JSON &schema) -> bool {
+  return frame.any_subschema(
+      [&schema](const core::SchemaFrame::Location &location) -> bool {
+        const auto &subschema{core::get(schema, location.pointer)};
+        if (!subschema.is_object()) {
+          return false;
+        }
+
+        return std::ranges::any_of(
+            UNSUPPORTED_KEYWORDS,
+            [&subschema](const std::string_view keyword) -> bool {
+              return subschema.defines(keyword);
+            });
+      });
 }
 
 /// Whether the document names its own meta-schema: a dialect spelled with an
@@ -452,7 +481,8 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
       return root_base;
     }
 
-    if (names_itself(frame, schema)) {
+    if (names_itself(frame, schema) ||
+        states_unsupported_keyword(frame, schema)) {
       return root_base;
     }
 
@@ -479,9 +509,24 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
           const auto keyword{
               core::schema_identifier_keyword(location.base_dialect)};
           const auto &subschema{core::get(schema, location.pointer)};
-          if (subschema.is_object() && subschema.defines(keyword)) {
+          if (!subschema.is_object()) {
+            return;
+          }
+
+          if (subschema.defines(keyword)) {
             identifier_owners.emplace_back(core::to_pointer(location.pointer),
                                            keyword);
+          }
+
+          // Up to Draft 7 a name for a subschema is an identifier whose value
+          // is nothing but a fragment, so erasing the identifier erases the
+          // name with it. From 2019-09 on the two are separate keywords, and
+          // the name has to go the same way: the references that reached for
+          // it were resolved into pointers above, so nothing is left to read
+          // it
+          if (subschema.defines("$anchor")) {
+            identifier_owners.emplace_back(core::to_pointer(location.pointer),
+                                           "$anchor");
           }
         });
   }
@@ -533,19 +578,18 @@ auto pointer_after(const sourcemeta::core::Pointer &left,
 
 /// Whether the given reference points at an entry this pass produced. A
 /// reference that leaves the document keeps its absolute URI instead
-auto entry_number(const sourcemeta::core::JSON &reference)
-    -> std::optional<std::size_t> {
-  static const std::string_view PREFIX{"#/definitions/"};
+auto entry_number(const sourcemeta::core::JSON &reference,
+                  const std::string_view prefix) -> std::optional<std::size_t> {
   if (!reference.is_string()) {
     return std::nullopt;
   }
 
   const auto &value{reference.to_string()};
-  if (!value.starts_with(PREFIX)) {
+  if (!value.starts_with(prefix)) {
     return std::nullopt;
   }
 
-  const auto suffix{value.substr(PREFIX.size())};
+  const auto suffix{value.substr(prefix.size())};
   if (suffix.empty() ||
       suffix.find_first_not_of("0123456789") != std::string::npos) {
     return std::nullopt;
@@ -559,6 +603,11 @@ auto entry_number(const sourcemeta::core::JSON &reference)
 struct Profile {
   /// The keyword a conjunction is written with
   sourcemeta::core::JSON::String wrapper;
+  /// The keyword at the root that holds the entries
+  sourcemeta::core::JSON::String container;
+  /// How a reference to one of those entries begins, which is the container
+  /// spelled as a pointer into this document
+  sourcemeta::core::JSON::String entry_prefix;
   /// Keywords whose value is an object whose members are subschemas
   std::set<sourcemeta::core::JSON::String> mappings;
   /// Keywords whose value is a single subschema
@@ -584,6 +633,9 @@ struct Profile {
   /// dialect whose booleans are schemas says it with one, and the rest say it
   /// with the schema that asks nothing
   sourcemeta::core::JSON tautology;
+  /// Keywords the form has no spelling for. A document stating one of them is
+  /// left exactly as the rules left it, since lifting could not carry it
+  std::set<sourcemeta::core::JSON::String> unsupported;
 };
 
 /// Draft 3 states a conjunction with `extends`, a disjunction as an array of
@@ -592,6 +644,8 @@ struct Profile {
 auto draft3_profile() -> const Profile & {
   static const Profile PROFILE{
       .wrapper = "extends",
+      .container = "definitions",
+      .entry_prefix = "#/definitions/",
       .mappings = {"properties", "patternProperties", "dependencies"},
       .singles = {"additionalProperties", "additionalItems"},
       .branches = {"items", "type", "extends", "disallow"},
@@ -599,7 +653,8 @@ auto draft3_profile() -> const Profile & {
       .collapsible_branches = {"extends"},
       .property_marker = true,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON::make_object()};
+      .tautology = sourcemeta::core::JSON::make_object(),
+      .unsupported = {}};
   return PROFILE;
 }
 
@@ -609,6 +664,8 @@ auto draft3_profile() -> const Profile & {
 auto draft4_profile() -> const Profile & {
   static const Profile PROFILE{
       .wrapper = "allOf",
+      .container = "definitions",
+      .entry_prefix = "#/definitions/",
       .mappings = {"properties", "patternProperties", "dependencies"},
       .singles = {"additionalProperties", "additionalItems", "not"},
       .branches = {"items", "allOf", "anyOf", "oneOf"},
@@ -620,7 +677,8 @@ auto draft4_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = false,
-      .tautology = sourcemeta::core::JSON::make_object()};
+      .tautology = sourcemeta::core::JSON::make_object(),
+      .unsupported = {}};
   return PROFILE;
 }
 
@@ -630,6 +688,8 @@ auto draft4_profile() -> const Profile & {
 auto draft6_profile() -> const Profile & {
   static const Profile PROFILE{
       .wrapper = "allOf",
+      .container = "definitions",
+      .entry_prefix = "#/definitions/",
       .mappings = {"properties", "patternProperties", "dependencies"},
       .singles = {"additionalProperties", "additionalItems", "not", "contains",
                   "propertyNames"},
@@ -638,7 +698,8 @@ auto draft6_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON{true}};
+      .tautology = sourcemeta::core::JSON{true},
+      .unsupported = {}};
   return PROFILE;
 }
 
@@ -649,6 +710,8 @@ auto draft6_profile() -> const Profile & {
 auto draft7_profile() -> const Profile & {
   static const Profile PROFILE{
       .wrapper = "allOf",
+      .container = "definitions",
+      .entry_prefix = "#/definitions/",
       .mappings = {"properties", "patternProperties", "dependencies"},
       .singles = {"additionalProperties", "additionalItems", "not", "contains",
                   "propertyNames", "if", "then", "else"},
@@ -657,7 +720,37 @@ auto draft7_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON{true}};
+      .tautology = sourcemeta::core::JSON{true},
+      .unsupported = {}};
+  return PROFILE;
+}
+
+/// 2019-09 renames the container to `$defs` and splits what Draft 7 spelled
+/// with `dependencies` into `dependentSchemas` and `dependentRequired`, the
+/// first of which still holds subschemas. It adds `contentSchema`, which holds
+/// one too, and `minContains` alongside `contains`.
+///
+/// The keywords this dialect adds for annotation-dependent validation, and
+/// the recursive reference that goes with them, have no spelling in the form:
+/// one asks what the subschemas beside it evaluated, which nesting states and
+/// a graph does not, and the other picks its target while an instance is being
+/// read. A document stating any of them is left alone rather than rewritten
+auto modern_2019_09_profile() -> const Profile & {
+  static const Profile PROFILE{
+      .wrapper = "allOf",
+      .container = "$defs",
+      .entry_prefix = "#/$defs/",
+      .mappings = {"properties", "patternProperties", "dependentSchemas"},
+      .singles = {"additionalProperties", "additionalItems", "not", "contains",
+                  "propertyNames", "if", "then", "else", "contentSchema"},
+      .branches = {"items", "allOf", "anyOf", "oneOf"},
+      .unique_branches = {"allOf", "anyOf"},
+      .collapsible_branches = {"allOf", "anyOf", "oneOf"},
+      .property_marker = false,
+      .boolean_nodes = true,
+      .tautology = sourcemeta::core::JSON{true},
+      .unsupported = {"unevaluatedProperties", "unevaluatedItems",
+                      "$recursiveRef", "$recursiveAnchor"}};
   return PROFILE;
 }
 
@@ -680,6 +773,8 @@ auto profile_for(const core::SchemaBaseDialect base_dialect,
       return &draft6_profile();
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_7:
       return &draft7_profile();
+    case core::SchemaBaseDialect::JSON_SCHEMA_2019_09:
+      return &modern_2019_09_profile();
     default:
       return nullptr;
   }
@@ -734,7 +829,7 @@ auto without_containers(sourcemeta::core::JSON body, const Profile &profile)
     -> sourcemeta::core::JSON {
   if (body.is_object()) {
     body.erase("$schema");
-    body.erase("definitions");
+    body.erase(profile.container);
     if (profile.property_marker) {
       body.erase("required");
     }
@@ -865,7 +960,8 @@ auto survey_nodes_and_links(
     }
   });
 
-  if (unsupported || profile == nullptr || names_itself(frame, schema)) {
+  if (unsupported || profile == nullptr || names_itself(frame, schema) ||
+      states_unsupported_keyword(frame, schema)) {
     return false;
   }
 
@@ -885,7 +981,7 @@ auto survey_nodes_and_links(
           // that still carries one would leave a node inside a node. A
           // marker is not a container: it says something about the parent
           // that holds the edge, and belongs where it is
-          if (body.is_object() && body.defines("definitions")) {
+          if (body.is_object() && body.defines(profile->container)) {
             container_edges.push_back(core::to_pointer(location.pointer));
           }
 
@@ -951,7 +1047,8 @@ auto rewrite_entry_references(
     const std::map<std::size_t, std::size_t> &renamed,
     const Profile *const profile) -> void {
   for (const auto &slot : reference_slots(body, *profile)) {
-    const auto entry{entry_number(core::get(body, slot))};
+    const auto entry{
+        entry_number(core::get(body, slot), profile->entry_prefix)};
     if (!entry.has_value()) {
       continue;
     }
@@ -960,7 +1057,7 @@ auto rewrite_entry_references(
         renamed.at(collapsed_destination(entry.value(), collapsed))};
     core::set(
         body, slot,
-        sourcemeta::core::JSON{"#/definitions/" + std::to_string(target)});
+        sourcemeta::core::JSON{profile->entry_prefix + std::to_string(target)});
   }
 }
 
@@ -969,7 +1066,8 @@ auto entry_targets(const sourcemeta::core::JSON &body,
                    const Profile *const profile,
                    std::vector<std::size_t> &result) -> void {
   for (const auto &slot : reference_slots(body, *profile)) {
-    const auto entry{entry_number(core::get(body, slot))};
+    const auto entry{
+        entry_number(core::get(body, slot), profile->entry_prefix)};
     if (entry.has_value()) {
       result.push_back(entry.value());
     }
@@ -981,7 +1079,8 @@ auto entry_skeleton(const sourcemeta::core::JSON &body,
                     const Profile *const profile) -> sourcemeta::core::JSON {
   auto result{body};
   for (const auto &slot : reference_slots(result, *profile)) {
-    if (entry_number(core::get(result, slot)).has_value()) {
+    if (entry_number(core::get(result, slot), profile->entry_prefix)
+            .has_value()) {
       core::set(result, slot, sourcemeta::core::JSON{""});
     }
   }
@@ -1012,14 +1111,15 @@ auto relabel_entry(const sourcemeta::core::JSON &body,
                    const Profile *const profile) -> sourcemeta::core::JSON {
   auto result{body};
   for (const auto &slot : reference_slots(result, *profile)) {
-    const auto entry{entry_number(core::get(result, slot))};
+    const auto entry{
+        entry_number(core::get(result, slot), profile->entry_prefix)};
     if (!entry.has_value()) {
       continue;
     }
 
     core::set(result, slot,
               sourcemeta::core::JSON{
-                  "#/definitions/" +
+                  profile->entry_prefix +
                   std::to_string(position.at(classes.at(entry.value())))});
   }
 
@@ -1176,8 +1276,8 @@ auto link_to(const std::size_t index, const sourcemeta::core::JSON &target,
              const sourcemeta::core::Pointer &position,
              const Profile *const profile) -> sourcemeta::core::JSON {
   auto reference{sourcemeta::core::JSON::make_object()};
-  reference.assign(
-      "$ref", sourcemeta::core::JSON{"#/definitions/" + std::to_string(index)});
+  reference.assign("$ref", sourcemeta::core::JSON{profile->entry_prefix +
+                                                  std::to_string(index)});
   return edge_to(std::move(reference), target, position, profile);
 }
 
@@ -1278,7 +1378,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
       }
 
       core::set(body, entry.first.resolve_from(pointer),
-                sourcemeta::core::JSON{"#/definitions/" +
+                sourcemeta::core::JSON{profile->entry_prefix +
                                        std::to_string(entry.second)});
     }
 
@@ -1310,10 +1410,10 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
       if (profile->property_marker) {
         body.erase("required");
       }
-      // Every entry of a `definitions` is a node of its own, so the container
+      // Every entry of the container is a node of its own, so the container
       // is not part of any body. Leaving it in would make a later pass lift
       // the same entries again
-      body.erase("definitions");
+      body.erase(profile->container);
     }
 
     definitions.assign(std::to_string(index), std::move(body));
@@ -1338,7 +1438,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
         continue;
       }
 
-      const auto target{entry_number(*reference)};
+      const auto target{entry_number(*reference, profile->entry_prefix)};
       if (target.has_value()) {
         collapsed.emplace(std::stoull(entry.first), target.value());
       }
@@ -1503,11 +1603,11 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 
   auto wrapper{sourcemeta::core::JSON::make_array()};
   auto reference{sourcemeta::core::JSON::make_object()};
-  reference.assign("$ref", sourcemeta::core::JSON{"#/definitions/" +
+  reference.assign("$ref", sourcemeta::core::JSON{profile->entry_prefix +
                                                   std::to_string(entry_point)});
   wrapper.push_back(std::move(reference));
   result.assign(profile->wrapper, std::move(wrapper));
-  result.assign("definitions", std::move(definitions));
+  result.assign(profile->container, std::move(definitions));
   schema.into(std::move(result));
 }
 

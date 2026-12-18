@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "properties": { "child": { "$ref": "#" }, "value": { "type": "integer" } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "child": { "$ref": "#/$defs/0" },
+          "value": { "$ref": "#/$defs/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": { "type": "integer", "multipleOf": 1 }
+    }
+  },
+  "examples": [ {}, { "value": 1 }, { "child": { "value": 1 } } ],
+  "counterExamples": [ { "value": "q" }, { "child": { "value": "q" } } ]
+}

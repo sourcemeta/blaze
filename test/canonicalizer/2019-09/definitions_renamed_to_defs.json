@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "definitions": { "text": { "type": "string" } },
+    "properties": { "foo": { "$ref": "#/definitions/text" } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/5" },
+          { "$ref": "#/$defs/7" }
+        ]
+      },
+      "1": { "enum": [ null ] },
+      "2": { "enum": [ false, true ] },
+      "3": {
+        "type": "object",
+        "properties": { "foo": { "$ref": "#/$defs/5" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/4" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/4" }
+      },
+      "4": true,
+      "5": { "type": "string", "minLength": 0 },
+      "6": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/4" },
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
+      },
+      "7": { "type": "number" }
+    }
+  },
+  "examples": [ {}, { "foo": "a" }, 1 ],
+  "counterExamples": [ { "foo": 1 } ]
+}

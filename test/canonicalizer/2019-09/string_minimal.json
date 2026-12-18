@@ -1,0 +1,13 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "string"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": { "0": { "type": "string", "minLength": 0 } }
+  },
+  "examples": [ "", "a" ],
+  "counterExamples": [ 1, null, true, [], {} ]
+}
