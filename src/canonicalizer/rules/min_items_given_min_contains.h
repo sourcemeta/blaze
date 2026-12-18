@@ -24,14 +24,13 @@ public:
     ONLY_CONTINUE_IF(type && type->is_string() && type->to_string() == "array");
 
     const auto *minimum_contains{schema.try_at("minContains")};
-    ONLY_CONTINUE_IF(minimum_contains && minimum_contains->is_integer() &&
-                     minimum_contains->to_integer() > 0);
+    ONLY_CONTINUE_IF(minimum_contains && minimum_contains->is_integral() &&
+                     minimum_contains->as_real() > 0);
 
     const auto *minimum_items{schema.try_at("minItems")};
-    ONLY_CONTINUE_IF(
-        minimum_items == nullptr ||
-        (minimum_items->is_integer() &&
-         minimum_items->to_integer() < minimum_contains->to_integer()));
+    ONLY_CONTINUE_IF(minimum_items == nullptr ||
+                     (minimum_items->is_integral() &&
+                      minimum_items->as_real() < minimum_contains->as_real()));
     return true;
   }
 
