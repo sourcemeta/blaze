@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "$schema": "https://sourcemeta.com/2020-12-validation-without-applicator",
+    "dependentRequired": { "foo": [ "bar" ] }
+  },
+  "error": "Cannot canonicalise `dependentRequired` without the Applicator vocabulary",
+  "resolver": {
+    "https://sourcemeta.com/2020-12-validation-without-applicator": {
+      "$id": "https://sourcemeta.com/2020-12-validation-without-applicator",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://json-schema.org/draft/2020-12/vocab/validation": true
+      }
+    }
+  }
+}

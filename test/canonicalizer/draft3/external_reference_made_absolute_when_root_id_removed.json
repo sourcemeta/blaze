@@ -19,6 +19,13 @@
       "2": { "$ref": "https://example.com/dir/other.json" }
     }
   },
+  "resolver": {
+    "https://example.com/dir/other.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/dir/other.json",
+      "type": "string"
+    }
+  },
   "examples": [ {}, { "a": "x" }, { "b": 1 }, { "a": "", "b": 1 } ],
   "counterExamples": [ { "a": 1 }, { "a": null }, null, "x", [], true ]
 }

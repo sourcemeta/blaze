@@ -2,11 +2,8 @@
   "schema": {
     "$schema": "http://json-schema.org/draft-06/schema#",
     "type": "object",
-    "properties": {
-      "other": { "$ref": "other.json" }
-    }
+    "properties": { "other": { "$ref": "other.json" } }
   },
-  "defaultId": "https://EXAMPLE.com/dir/child",
   "expected": {
     "$schema": "http://json-schema.org/draft-06/schema#",
     "allOf": [ { "$ref": "#/definitions/0" } ],
@@ -23,11 +20,14 @@
       "2": { "$ref": "https://example.com/dir/other.json" }
     }
   },
-  "examples": [
-    {},
-    { "other": "text" },
-    { "unrelated": 1 }
-  ],
+  "resolver": {
+    "https://example.com/dir/other.json": {
+      "$schema": "http://json-schema.org/draft-03/schema#",
+      "id": "https://example.com/dir/other.json",
+      "type": "string"
+    }
+  },
+  "examples": [ {}, { "other": "text" }, { "unrelated": 1 } ],
   "counterExamples": [
     null,
     true,
@@ -41,5 +41,6 @@
     [ 1 ],
     { "other": 1 },
     { "other": null }
-  ]
+  ],
+  "defaultId": "https://EXAMPLE.com/dir/child"
 }

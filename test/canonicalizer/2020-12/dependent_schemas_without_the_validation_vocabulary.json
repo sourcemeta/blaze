@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "$schema": "https://sourcemeta.com/2020-12-applicator-without-validation",
+    "dependentSchemas": { "foo": { "type": "string", "minLength": 0 } }
+  },
+  "error": "Cannot canonicalise `dependentSchemas` without the Validation vocabulary",
+  "resolver": {
+    "https://sourcemeta.com/2020-12-applicator-without-validation": {
+      "$id": "https://sourcemeta.com/2020-12-applicator-without-validation",
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "$vocabulary": {
+        "https://json-schema.org/draft/2020-12/vocab/core": true,
+        "https://json-schema.org/draft/2020-12/vocab/applicator": true
+      }
+    }
+  }
+}

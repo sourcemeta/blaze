@@ -5,8 +5,6 @@
 #include <sourcemeta/core/jsonschema.h>
 #include <sourcemeta/core/test.h>
 
-#include "canonicalizer_test_utils.h"
-
 #include <algorithm>   // std::ranges::contains
 #include <cstddef>     // std::size_t
 #include <filesystem>  // std::filesystem
@@ -19,6 +17,36 @@
 #include <vector>      // std::vector
 
 namespace {
+
+// A fixture reaching out of itself names the documents it reaches for, so that
+// what it depends on is read where the fixture is read. A table shared with
+// every other fixture says nothing about which fixture needs which entry, and
+// leaves one of them free to lean on a document another one put there.
+// Whatever a fixture does not name is left to the official resolver, which is
+// what answers for the meta-schemas a dialect names
+class FixtureResolver {
+public:
+  FixtureResolver(const sourcemeta::core::JSON &test) {
+    if (test.is_object() && test.defines("resolver")) {
+      this->documents_ = test.at("resolver");
+    }
+  }
+
+  auto operator()(const std::string_view identifier) const
+      -> sourcemeta::core::SchemaResolverResult {
+    if (this->documents_.is_object()) {
+      const auto *match{this->documents_.try_at(identifier)};
+      if (match != nullptr) {
+        return *match;
+      }
+    }
+
+    return sourcemeta::core::schema_resolver(identifier);
+  }
+
+private:
+  sourcemeta::core::JSON documents_{sourcemeta::core::JSON::make_object()};
+};
 
 // The directory a fixture sits in names the dialect it is written in, and the
 // canonical meta-schema of that dialect goes by the same spelling. Compiling
@@ -46,21 +74,28 @@ auto compiled_metaschema(const std::string &dialect)
 
 // The meta-schema a document names, compiled once. Resolving and compiling one
 // of these costs far more than evaluating it, and every fixture of a dialect
-// names the same one
-auto compiled_dialect(const sourcemeta::core::JSON::String &uri)
+// names the same one. A fixture may name a dialect it carries itself, and two
+// of them naming one URI need not mean the same document by it, so what the
+// fixture said is part of what the result is remembered under
+auto compiled_dialect(const sourcemeta::core::JSON::String &uri,
+                      const FixtureResolver &resolver)
     -> const sourcemeta::blaze::Template & {
   static std::map<sourcemeta::core::JSON::String, sourcemeta::blaze::Template>
       compiled;
-  const auto match{compiled.find(uri)};
+  const auto document{resolver(uri).value()};
+  std::ostringstream key;
+  key << uri << '\n';
+  sourcemeta::core::stringify(document, key);
+
+  const auto match{compiled.find(key.str())};
   if (match != compiled.cend()) {
     return match->second;
   }
 
   return compiled
-      .emplace(uri,
+      .emplace(key.str(),
                sourcemeta::blaze::compile(
-                   canonicalizer_test_resolver(uri).value(),
-                   sourcemeta::core::schema_walker, canonicalizer_test_resolver,
+                   document, sourcemeta::core::schema_walker, resolver,
                    sourcemeta::blaze::default_schema_compiler,
                    sourcemeta::blaze::Mode::FastValidation))
       .first->second;
@@ -134,15 +169,15 @@ auto enclosing_subschema(
 // document rather than one of these, and every instance put to it reaches a
 // verdict in the end
 auto never_reaches_a_verdict(const sourcemeta::core::JSON &schema,
-                             const std::string_view default_dialect) -> bool {
+                             const std::string_view default_dialect,
+                             const FixtureResolver &resolver) -> bool {
   if (!schema.is_object()) {
     return false;
   }
 
   const sourcemeta::core::SchemaFrame frame{
       sourcemeta::core::SchemaFrame::Mode::References, schema,
-      sourcemeta::core::schema_walker, canonicalizer_test_resolver,
-      default_dialect};
+      sourcemeta::core::schema_walker, resolver, default_dialect};
 
   std::vector<sourcemeta::core::WeakPointer> subschemas;
   frame.for_each_subschema(
@@ -164,8 +199,8 @@ auto never_reaches_a_verdict(const sourcemeta::core::JSON &schema,
       continue;
     }
 
-    const auto &vocabularies{frame.vocabularies(location.value().get(),
-                                                canonicalizer_test_resolver)};
+    const auto &vocabularies{
+        frame.vocabularies(location.value().get(), resolver)};
     if (applies_in_place_always(
             sourcemeta::core::schema_walker(token.to_property(), vocabularies)
                 .type)) {
@@ -277,8 +312,8 @@ auto stated_id(const sourcemeta::core::JSON &test) -> std::string_view {
 // round compares nothing against the name the fixture wrote, which framing
 // would hand back canonicalised rather than as it was spelled
 auto stated_id_as_given(const sourcemeta::core::JSON &test,
-                        const std::string_view default_dialect)
-    -> std::string_view {
+                        const std::string_view default_dialect,
+                        const FixtureResolver &resolver) -> std::string_view {
   const auto name{stated_id(test)};
   if (name.empty()) {
     return name;
@@ -286,8 +321,7 @@ auto stated_id_as_given(const sourcemeta::core::JSON &test,
 
   const sourcemeta::core::SchemaFrame frame{
       sourcemeta::core::SchemaFrame::Mode::Locations, test.at("schema"),
-      sourcemeta::core::schema_walker, canonicalizer_test_resolver,
-      default_dialect};
+      sourcemeta::core::schema_walker, resolver, default_dialect};
   const auto root{frame.root_location()};
   return root.has_value() && !root.value().get().base.empty()
              ? std::string_view{}
@@ -296,12 +330,12 @@ auto stated_id_as_given(const sourcemeta::core::JSON &test,
 
 auto canonicalize_schema(const sourcemeta::core::JSON &schema,
                          const std::string_view default_dialect,
+                         const FixtureResolver &resolver,
                          const std::string_view default_id = "")
     -> sourcemeta::core::JSON {
   auto document{schema};
   sourcemeta::blaze::canonicalize(document, sourcemeta::core::schema_walker,
-                                  canonicalizer_test_resolver, default_dialect,
-                                  default_id);
+                                  resolver, default_dialect, default_id);
   return document;
 }
 
@@ -315,9 +349,10 @@ auto check_instances(const sourcemeta::core::JSON &test,
                      const sourcemeta::core::JSON &schema,
                      const std::string_view default_dialect,
                      const std::string_view default_id,
+                     const FixtureResolver &resolver,
                      sourcemeta::core::JSON &disagreements) -> void {
   const auto compiled{sourcemeta::blaze::compile(
-      schema, sourcemeta::core::schema_walker, canonicalizer_test_resolver,
+      schema, sourcemeta::core::schema_walker, resolver,
       sourcemeta::blaze::default_schema_compiler,
       sourcemeta::blaze::Mode::FastValidation, default_dialect, default_id)};
 
@@ -343,6 +378,24 @@ auto check_instances(const sourcemeta::core::JSON &test,
   }
 }
 
+// Every document a fixture names for itself is read as a schema, so each one
+// has to be a schema: an object, or a boolean from Draft 6 on. A fixture that
+// named something else would have the resolver handing back what no dialect
+// describes, and the failure would surface far from the fixture that caused it
+auto check_resolver_shape(const sourcemeta::core::JSON &test) -> bool {
+  if (!test.is_object() || !test.defines("resolver")) {
+    return false;
+  }
+
+  EXPECT_TRUE(test.at("resolver").is_object());
+  EXPECT_FALSE(test.at("resolver").empty());
+  for (const auto &entry : test.at("resolver").as_object()) {
+    EXPECT_TRUE(entry.second.is_object() || entry.second.is_boolean());
+  }
+
+  return true;
+}
+
 // A fixture is the document to canonicalise, the document it canonicalises to,
 // and the instances that say what both of them mean. Anything more would be an
 // expectation the runner does not read, which would otherwise go unnoticed
@@ -357,16 +410,19 @@ auto check_shape(const sourcemeta::core::JSON &test, const std::string &dialect)
     EXPECT_TRUE(test.at("defaultId").is_string());
   }
 
+  const auto reaches_out{check_resolver_shape(test)};
+
   // A fixture whose input is a document the dialect itself refuses says so,
   // and the two above are the only other things it may say beyond the four
   // the rest carry
   const auto refused{test.defines("invalidSchema")};
   if (refused) {
     EXPECT_EQ(test.at("invalidSchema"), sourcemeta::core::JSON{true});
-    EXPECT_EQ(test.size(), named ? 6 : 5);
-  } else {
-    EXPECT_EQ(test.size(), named ? 5 : 4);
   }
+
+  EXPECT_EQ(test.size(), 4 + static_cast<std::size_t>(named) +
+                             static_cast<std::size_t>(reaches_out) +
+                             static_cast<std::size_t>(refused));
   EXPECT_TRUE(test.defines("schema"));
   EXPECT_TRUE(test.defines("expected"));
   EXPECT_TRUE(test.defines("examples"));
@@ -408,7 +464,8 @@ auto check_shape(const sourcemeta::core::JSON &test, const std::string &dialect)
 auto check_refusal_shape(const sourcemeta::core::JSON &test,
                          const std::string &dialect) -> void {
   EXPECT_TRUE(test.is_object());
-  EXPECT_EQ(test.size(), 2);
+  EXPECT_EQ(test.size(),
+            2 + static_cast<std::size_t>(check_resolver_shape(test)));
   EXPECT_TRUE(test.defines("schema"));
   EXPECT_TRUE(test.at("error").is_string());
 
@@ -432,8 +489,7 @@ auto run_refusal_test(const sourcemeta::core::JSON &test,
   auto document{test.at("schema")};
   try {
     sourcemeta::blaze::canonicalize(document, sourcemeta::core::schema_walker,
-                                    canonicalizer_test_resolver,
-                                    default_dialect);
+                                    FixtureResolver{test}, default_dialect);
     FAIL();
   } catch (const sourcemeta::core::SchemaError &error) {
     EXPECT_EQ(sourcemeta::core::JSON::String{error.what()},
@@ -459,8 +515,9 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
                                  ? implied_dialect(dialect)
                                  : std::string_view{}};
   const auto refused{test.defines("invalidSchema")};
-  const auto document{
-      canonicalize_schema(test.at("schema"), default_dialect, stated_id(test))};
+  const FixtureResolver resolver{test};
+  const auto document{canonicalize_schema(test.at("schema"), default_dialect,
+                                          resolver, stated_id(test))};
 
   // The instances have their say before any expectation about the shape of the
   // result. An `expected` that turns out wrong would otherwise abort the test
@@ -477,15 +534,17 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
     // What the dialect refuses is not a schema to put an instance to, and
     // neither is a document that asserts whatever it itself asserts, so a
     // fixture of either kind says what its result means and nothing more
-    if (!refused &&
-        !never_reaches_a_verdict(test.at("schema"), default_dialect)) {
+    if (!refused && !never_reaches_a_verdict(test.at("schema"), default_dialect,
+                                             resolver)) {
       check_instances(test, "schema", test.at("schema"), default_dialect,
-                      stated_id_as_given(test, default_dialect), disagreements);
+                      stated_id_as_given(test, default_dialect, resolver),
+                      resolver, disagreements);
     }
 
-    if (!never_reaches_a_verdict(document, default_dialect)) {
+    if (!never_reaches_a_verdict(document, default_dialect, resolver)) {
       check_instances(test, "expected", document, default_dialect,
-                      stated_id_as_given(test, default_dialect), disagreements);
+                      stated_id_as_given(test, default_dialect, resolver),
+                      resolver, disagreements);
     }
     EXPECT_EQ(disagreements, sourcemeta::core::JSON::make_array());
   }
@@ -500,7 +559,8 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
   const auto &dialect_metaschema{
       compiled_dialect(names_no_dialect(test.at("schema"))
                            ? sourcemeta::core::JSON::String{default_dialect}
-                           : test.at("schema").at("$schema").to_string())};
+                           : test.at("schema").at("$schema").to_string(),
+                       resolver)};
   if (refused) {
     EXPECT_FALSE(evaluator.validate(dialect_metaschema, test.at("schema")));
   } else {
@@ -518,8 +578,8 @@ auto run_canonicalizer_test(const sourcemeta::core::JSON &test,
   // The second pass is told the name the first pass was told it stood for, as
   // a name the document overrode never applied to either
   expect_equal_with_ordering(
-      canonicalize_schema(document, default_dialect,
-                          stated_id_as_given(test, default_dialect)),
+      canonicalize_schema(document, default_dialect, resolver,
+                          stated_id_as_given(test, default_dialect, resolver)),
       document);
 }
 

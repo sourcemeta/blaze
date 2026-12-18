@@ -544,6 +544,63 @@ inline auto unevaluated_in_scope(
       });
 }
 
+// `dependentRequired` becomes a choice between a branch that turns the member
+// away and one that asks for what it depends on, so a dialect that reads the
+// keyword but spells no choice has no canonical form to offer for it. The same
+// goes the other way for `dependentSchemas`, whose branches assert what the
+// members of an instance are. Each is asked of the document as it came in,
+// before a rule can rewrite anything, so that the answer is the same whether it
+// is asked there or by the rule that would carry it out
+inline auto
+dependent_required_without_applicator(const sourcemeta::core::JSON &schema,
+                                      const SchemaVocabularies &vocabularies)
+    -> bool {
+  if (!schema.is_object() ||
+      !vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_VALIDATION,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_VALIDATION})) {
+    return false;
+  }
+
+  const auto *dependent_required{schema.try_at("dependentRequired")};
+  if (dependent_required == nullptr || !dependent_required->is_object() ||
+      dependent_required->empty()) {
+    return false;
+  }
+
+  if (!std::ranges::any_of(
+          dependent_required->as_object(),
+          [](const auto &entry) -> auto { return entry.second.is_array(); })) {
+    return false;
+  }
+
+  return !vocabularies.contains_any(
+      {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+       SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR});
+}
+
+inline auto
+dependent_schemas_without_validation(const sourcemeta::core::JSON &schema,
+                                     const SchemaVocabularies &vocabularies)
+    -> bool {
+  if (!schema.is_object() ||
+      !vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR})) {
+    return false;
+  }
+
+  const auto *dependent_schemas{schema.try_at("dependentSchemas")};
+  if (dependent_schemas == nullptr || !dependent_schemas->is_object() ||
+      dependent_schemas->empty()) {
+    return false;
+  }
+
+  return !vocabularies.contains_any(
+      {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_VALIDATION,
+       SchemaVocabularies::Known::JSON_SCHEMA_2020_12_VALIDATION});
+}
+
 // `x-format-assertion` only ever speaks about a `format` written in the same
 // schema object, so whatever receives `format` has to receive this with it.
 // Parting the two turns an assertion back into an annotation, and the schema
