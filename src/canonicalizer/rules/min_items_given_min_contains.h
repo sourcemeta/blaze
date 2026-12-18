@@ -23,14 +23,15 @@ public:
     const auto *type{schema.try_at("type")};
     ONLY_CONTINUE_IF(type && type->is_string() && type->to_string() == "array");
 
+    static const sourcemeta::core::JSON ZERO{0};
     const auto *minimum_contains{schema.try_at("minContains")};
     ONLY_CONTINUE_IF(minimum_contains && minimum_contains->is_integral() &&
-                     minimum_contains->as_real() > 0);
+                     *minimum_contains > ZERO);
 
     const auto *minimum_items{schema.try_at("minItems")};
-    ONLY_CONTINUE_IF(minimum_items == nullptr ||
-                     (minimum_items->is_integral() &&
-                      minimum_items->as_real() < minimum_contains->as_real()));
+    ONLY_CONTINUE_IF(
+        minimum_items == nullptr ||
+        (minimum_items->is_integral() && *minimum_items < *minimum_contains));
     return true;
   }
 

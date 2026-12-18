@@ -24,7 +24,7 @@ public:
     ONLY_CONTINUE_IF(max_contains && max_contains->is_integral());
     const auto *max_items{schema.try_at("maxItems")};
     ONLY_CONTINUE_IF(max_items && max_items->is_integral() &&
-                     max_contains->as_real() > max_items->as_real());
+                     *max_contains > *max_items);
     return true;
   }
 
