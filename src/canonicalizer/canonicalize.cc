@@ -439,32 +439,36 @@ auto names_itself(const core::SchemaFrame &frame,
   return found;
 }
 
-/// Remove every identifier the dialect spells, `id` up to Draft 4 and `$id`
-/// from Draft 6 on, including anchors and the identifier of the root. Every
-/// reference is first resolved while the frame still knows the identifiers,
-/// and rewritten into a form that does not depend on any of them: a JSON
-/// Pointer into this document when the destination is local, or the absolute
-/// URI when it is not. Only then are the identifiers erased, so no reference
-/// can lose the base it was resolved against.
-///
-/// This only applies to documents that spell it the same way throughout. A
-/// document of another dialect may embed such a resource and reference it by
-/// its identifier from outside, with a reference this pass must not rewrite,
-/// so such documents are left untouched.
-///
-/// Returns the name the document answered to while the identifiers were still
-/// in place, which outlives them as the name every reference it keeps was
-/// read against
+/// Whether a subschema reads these keywords as keywords at all. Only the
+/// 2019-09 core vocabulary gives them meaning, so a document of another
+/// dialect may carry a member of either name that this pass must read as data,
+/// as may a resource of another dialect embedded in a 2019-09 one
+auto reads_recursive_keywords(
+    const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
+  return vocabularies.contains(
+      sourcemeta::core::SchemaVocabularies::Known::JSON_SCHEMA_2019_09_CORE);
+}
+
 /// Whether a resource root asks that a `$recursiveRef` reaching it be resolved
 /// a second time. Section 8.2.4.2.2 of JSON Schema 2019-09 reads an absent
 /// keyword and a `false` one alike, so only a `true` one marks the resource
-auto states_recursive_anchor(const sourcemeta::core::JSON &subschema) -> bool {
-  if (!subschema.is_object()) {
+auto states_recursive_anchor(
+    const sourcemeta::core::JSON &subschema,
+    const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
+  if (!reads_recursive_keywords(vocabularies) || !subschema.is_object()) {
     return false;
   }
 
   const auto *anchor{subschema.try_at("$recursiveAnchor")};
   return anchor != nullptr && anchor->is_boolean() && anchor->to_boolean();
+}
+
+/// Whether a subschema states a reference that resolves a second time
+auto states_recursive_reference(
+    const sourcemeta::core::JSON &subschema,
+    const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
+  return reads_recursive_keywords(vocabularies) && subschema.is_object() &&
+         subschema.defines("$recursiveRef");
 }
 
 // 2019-09 resolves `$recursiveRef` against a base URI picked while an instance
@@ -485,17 +489,25 @@ auto states_recursive_anchor(const sourcemeta::core::JSON &subschema) -> bool {
 // latches: once set it never changes again on that branch.
 //
 // Rewriting a document whose slot differs between the paths that reach one
-// `$recursiveRef` asks for a copy of that subschema per slot. This pass turns
-// such a document down instead, and answers only for the documents that need no
-// copy at all. Two shapes qualify, and between them they cover the recursion
-// the keyword was introduced for, section 8.2.4.2 of the specification having
-// the first and the 2019-09 meta-schema the second:
+// `$recursiveRef` asks for a copy of that subschema per slot, which section 8
+// of the same paper spells out and `specialise_recursive_references` carries
+// out. A document that reaches each of its resources under a single slot needs
+// no copy and is rewritten where it stands. Two shapes qualify, and between
+// them they cover the recursion the keyword was introduced for, section
+// 8.2.4.2 of the specification having the first and the 2019-09 meta-schema
+// the second:
 //
 //   - exactly one resource carries the anchor, so the slot is either unset or
 //     that resource, and a `$recursiveRef` inside it resolves to that resource
 //     either way
 //   - the document's own root carries it, so the slot latches on entry and
 //     every path agrees on it thereafter
+//
+// Either way the slot is settled for this schema read as the top of a
+// validation. An outer document that reached into it carrying a slot of its own
+// would have settled it otherwise, which is why the result answers for the
+// schema on its own rather than as a component another document references
+
 /// The slot that holds once a resource is entered with the given one in hand.
 /// Section 8.2.4.2.2 of JSON Schema 2019-09 reads the dynamic base URI off the
 /// outermost anchored schema in the dynamic scope, and the proof of Theorem 9
@@ -552,6 +564,7 @@ auto specialise_recursive_references(
     const std::set<std::string_view> &anchored,
     const std::map<std::string_view, std::set<std::optional<std::string_view>>>
         &slots,
+    const sourcemeta::core::SchemaResolver &resolver,
     const std::string_view root_base) -> void {
   // One key per copy. They are the whole of the definitions of the document
   // this builds, so nothing the author wrote can collide with one
@@ -572,7 +585,7 @@ auto specialise_recursive_references(
   resource_roots.emplace(root_base, sourcemeta::core::Pointer{});
   std::map<std::string_view, RecursiveResourcePlan> plans;
   frame.for_each_subschema(
-      [&resource_roots, &plans, &schema, &frame](
+      [&resource_roots, &plans, &schema, &frame, &resolver](
           const sourcemeta::core::SchemaFrame::Location &location) -> void {
         const auto pointer{sourcemeta::core::to_pointer(location.pointer)};
         if (location.type ==
@@ -601,11 +614,13 @@ auto specialise_recursive_references(
 
         const auto within{pointer.slice(location.relative_pointer)};
         auto &plan{plans[location.base]};
-        if (subschema.defines("$recursiveAnchor")) {
+        const auto &vocabularies{frame.vocabularies(location, resolver)};
+        if (reads_recursive_keywords(vocabularies) &&
+            subschema.defines("$recursiveAnchor")) {
           plan.erasures.emplace(within, "$recursiveAnchor");
         }
 
-        if (subschema.defines("$recursiveRef")) {
+        if (states_recursive_reference(subschema, vocabularies)) {
           plan.recursive.insert(within);
         }
       });
@@ -683,6 +698,9 @@ auto specialise_recursive_references(
       for (const auto &within : plan->second.recursive) {
         // A resource that carries the keyword sends the reference to the slot,
         // and one that does not leaves it pointing at its own root
+        // Entering an anchored resource sets the slot, so a copy of one is
+        // never emitted without a slot to send the reference to
+        assert(!anchored.contains(resource) || slot.has_value());
         const auto destination{anchored.contains(resource)
                                    ? RecursiveCopy{slot.value(), slot}
                                    : RecursiveCopy{resource, slot}};
@@ -690,8 +708,24 @@ auto specialise_recursive_references(
         assert(target != keys.cend());
         const sourcemeta::core::JSON::String reference{target->second + "#"};
         auto &subschema{sourcemeta::core::get(copy, within)};
+
+        // A resource that states both keywords may have them land on the same
+        // copy, and two references to one place assert what one of them does.
+        // Gathering them would leave an `allOf` of a single branch, which is no
+        // canonical form of anything
+        if (subschema.defines("$ref") && subschema.at("$ref").is_string() &&
+            subschema.at("$ref").to_string() == reference) {
+          subschema.erase("$recursiveRef");
+          continue;
+        }
+
         if (subschema.defines("$ref")) {
-          auto branches{sourcemeta::core::JSON::make_array()};
+          // Appending keeps every branch the subschema already stated, and
+          // keeps each at the index it had
+          auto branches{subschema.defines("allOf") &&
+                                subschema.at("allOf").is_array()
+                            ? subschema.at("allOf")
+                            : sourcemeta::core::JSON::make_array()};
           auto stated{sourcemeta::core::JSON::make_object()};
           stated.assign("$ref", subschema.at("$ref"));
           branches.push_back(std::move(stated));
@@ -740,14 +774,16 @@ auto eliminate_recursive_references(
   }
 
   struct ReferenceChange {
-    core::Pointer pointer;
     core::JSON::String destination;
     /// Whether the subschema states a `$ref` of its own to gather this with
     bool gathers;
   };
 
-  std::vector<ReferenceChange> reference_changes;
-  std::vector<core::Pointer> anchor_owners;
+  // A subschema that sits at more than one place in the frame is handed over
+  // more than once, and a rewrite applied twice would read what the first pass
+  // wrote. Keying each by where it goes states every rewrite once
+  std::map<core::Pointer, ReferenceChange> reference_changes;
+  std::set<core::Pointer> anchor_owners;
 
   {
     const core::SchemaFrame frame{core::SchemaFrame::Mode::References,
@@ -768,12 +804,13 @@ auto eliminate_recursive_references(
     // itself clear of the refusals below
     auto states_either{false};
     frame.for_each_subschema(
-        [&states_either,
-         &schema](const core::SchemaFrame::Location &location) -> void {
+        [&states_either, &schema, &frame,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
           const auto &subschema{
               core::get(schema, core::to_pointer(location.pointer))};
-          if (subschema.is_object() && (subschema.defines("$recursiveRef") ||
-                                        states_recursive_anchor(subschema))) {
+          const auto &vocabularies{frame.vocabularies(location, resolver)};
+          if (states_recursive_reference(subschema, vocabularies) ||
+              states_recursive_anchor(subschema, vocabularies)) {
             states_either = true;
           }
         });
@@ -816,10 +853,11 @@ auto eliminate_recursive_references(
     // root-only rule that section 8.1.1 states is written for `$schema` alone
     std::set<std::string_view> anchored;
     frame.for_each_subschema(
-        [&anchored,
-         &schema](const core::SchemaFrame::Location &location) -> void {
+        [&anchored, &schema, &frame,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
           if (states_recursive_anchor(
-                  core::get(schema, core::to_pointer(location.pointer)))) {
+                  core::get(schema, core::to_pointer(location.pointer)),
+                  frame.vocabularies(location, resolver))) {
             anchored.insert(location.base);
           }
         });
@@ -919,7 +957,7 @@ auto eliminate_recursive_references(
     }
 
     if (resolves_by_the_path) {
-      specialise_recursive_references(schema, frame, anchored, slots,
+      specialise_recursive_references(schema, frame, anchored, slots, resolver,
                                       root.value().get().base);
       return;
     }
@@ -937,11 +975,12 @@ auto eliminate_recursive_references(
     }
 
     frame.for_each_subschema(
-        [&reference_changes, &resolved,
-         &schema](const core::SchemaFrame::Location &location) -> void {
+        [&reference_changes, &resolved, &schema, &frame,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
           const auto pointer{core::to_pointer(location.pointer)};
           const auto &subschema{core::get(schema, pointer)};
-          if (!subschema.is_object() || !subschema.defines("$recursiveRef")) {
+          if (!states_recursive_reference(
+                  subschema, frame.vocabularies(location, resolver))) {
             return;
           }
 
@@ -956,22 +995,25 @@ auto eliminate_recursive_references(
                                                      : match->second};
           auto reference{core::JSON::String{target}};
           reference.push_back('#');
-          reference_changes.emplace_back(pointer, std::move(reference),
-                                         subschema.defines("$ref"));
+          reference_changes.insert_or_assign(
+              pointer, ReferenceChange{.destination = std::move(reference),
+                                       .gathers = subschema.defines("$ref")});
         });
     frame.for_each_subschema(
-        [&anchor_owners,
-         &schema](const core::SchemaFrame::Location &location) -> void {
+        [&anchor_owners, &schema, &frame,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
           const auto pointer{core::to_pointer(location.pointer)};
           const auto &subschema{core::get(schema, pointer)};
-          if (subschema.is_object() && subschema.defines("$recursiveAnchor")) {
-            anchor_owners.push_back(pointer);
+          if (reads_recursive_keywords(
+                  frame.vocabularies(location, resolver)) &&
+              subschema.is_object() && subschema.defines("$recursiveAnchor")) {
+            anchor_owners.insert(pointer);
           }
         });
   }
 
-  for (const auto &change : reference_changes) {
-    auto &subschema{core::get(schema, change.pointer)};
+  for (const auto &[pointer, change] : reference_changes) {
+    auto &subschema{core::get(schema, pointer)};
 
     // From 2019-09 on a reference no longer takes the place of what sits beside
     // it, so a subschema may state both keywords and mean both targets. One
@@ -1006,6 +1048,22 @@ auto eliminate_recursive_references(
   }
 }
 
+/// Remove every identifier the dialect spells, `id` up to Draft 4 and `$id`
+/// from Draft 6 on, including anchors and the identifier of the root. Every
+/// reference is first resolved while the frame still knows the identifiers,
+/// and rewritten into a form that does not depend on any of them: a JSON
+/// Pointer into this document when the destination is local, or the absolute
+/// URI when it is not. Only then are the identifiers erased, so no reference
+/// can lose the base it was resolved against.
+///
+/// This only applies to documents that spell it the same way throughout. A
+/// document of another dialect may embed such a resource and reference it by
+/// its identifier from outside, with a reference this pass must not rewrite,
+/// so such documents are left untouched.
+///
+/// Returns the name the document answered to while the identifiers were still
+/// in place, which outlives them as the name every reference it keeps was
+/// read against
 auto eliminate_identifiers(sourcemeta::core::JSON &schema,
                            const sourcemeta::core::SchemaWalker &walker,
                            const sourcemeta::core::SchemaResolver &resolver,

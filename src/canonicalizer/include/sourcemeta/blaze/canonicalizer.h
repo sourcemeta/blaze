@@ -50,16 +50,9 @@ namespace sourcemeta::blaze {
 /// default dialect.
 ///
 /// The result answers for the schema as the top of a validation, not as a
-/// component another schema reaches into. Identifiers and names are resolved
-/// away, so nothing outside can address a part of the result any longer, and
-/// from 2019-09 on a document that resolves a reference while an instance is
-/// being read loses more than an address: `$recursiveRef` picks its target by
-/// asking which anchored resource the evaluation entered first, and settling
-/// that question is what lets the keyword be written as an ordinary reference
-/// at all. An outer document that reached in carrying one of its own would have
-/// supplied that answer, so the result holds the answer for this schema read on
-/// its own. Canonicalise what is about to be compiled, and keep the schema as
-/// it was written for anyone to publish or reference.
+/// component another schema reaches into, and no other schema can reference a
+/// part of it. Canonicalise what is about to be compiled, and keep the schema
+/// as it was written for anyone to publish or reference.
 SOURCEMETA_BLAZE_CANONICALIZER_EXPORT
 auto canonicalize(sourcemeta::core::JSON &schema,
                   const sourcemeta::core::SchemaWalker &walker,

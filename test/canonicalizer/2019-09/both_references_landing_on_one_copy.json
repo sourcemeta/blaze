@@ -1,0 +1,146 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/entry",
+    "anyOf": [
+      {
+        "$ref": "https://example.com/r0"
+      },
+      {
+        "$ref": "https://example.com/r2"
+      },
+      {
+        "$ref": "https://example.com/r1"
+      }
+    ],
+    "$defs": {
+      "r0": {
+        "$id": "https://example.com/r0",
+        "$recursiveAnchor": true,
+        "type": "object",
+        "required": [
+          "r0"
+        ],
+        "items": {
+          "$ref": "https://example.com/r2"
+        }
+      },
+      "r2": {
+        "$id": "https://example.com/r2",
+        "$recursiveAnchor": true,
+        "type": "object",
+        "required": [
+          "r2"
+        ]
+      },
+      "r1": {
+        "$id": "https://example.com/r1",
+        "$recursiveAnchor": true,
+        "type": "object",
+        "required": [
+          "r1"
+        ],
+        "additionalProperties": {
+          "$ref": "https://example.com/r1",
+          "$recursiveRef": "#"
+        }
+      }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/1"
+          },
+          {
+            "$ref": "#/$defs/3"
+          },
+          {
+            "$ref": "#/$defs/4"
+          }
+        ]
+      },
+      "1": {
+        "type": "object",
+        "required": [
+          "r0"
+        ],
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/2"
+        },
+        "minProperties": 1,
+        "properties": {
+          "r0": {
+            "$ref": "#/$defs/2"
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/2"
+        }
+      },
+      "2": true,
+      "3": {
+        "type": "object",
+        "required": [
+          "r2"
+        ],
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/2"
+        },
+        "minProperties": 1,
+        "properties": {
+          "r2": {
+            "$ref": "#/$defs/2"
+          }
+        },
+        "additionalProperties": {
+          "$ref": "#/$defs/2"
+        }
+      },
+      "4": {
+        "type": "object",
+        "required": [
+          "r1"
+        ],
+        "additionalProperties": {
+          "$ref": "#/$defs/4"
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/2"
+        },
+        "minProperties": 1,
+        "properties": {}
+      }
+    }
+  },
+  "examples": [
+    {
+      "r0": true
+    },
+    {
+      "r2": true
+    },
+    {
+      "r0": true,
+      "x": 1
+    }
+  ],
+  "counterExamples": [
+    {},
+    [],
+    {
+      "r1": true
+    }
+  ]
+}
