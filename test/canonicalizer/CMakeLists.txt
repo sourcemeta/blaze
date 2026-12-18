@@ -1,7 +1,6 @@
 sourcemeta_test(NAMESPACE sourcemeta PROJECT blaze NAME canonicalizer
   SOURCES
     canonicalizer_2020_12_test.cc
-    canonicalizer_2019_09_test.cc
     canonicalizer_draft2_test.cc
     canonicalizer_draft1_test.cc
     canonicalizer_draft0_test.cc

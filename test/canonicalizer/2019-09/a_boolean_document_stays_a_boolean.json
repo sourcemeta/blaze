@@ -1,0 +1,6 @@
+{
+  "schema": true,
+  "expected": true,
+  "examples": [ null, 1, "a" ],
+  "counterExamples": []
+}
