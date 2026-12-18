@@ -368,12 +368,22 @@ auto has_nested_id(const core::SchemaBaseDialect base_dialect,
   }
 }
 
-/// The keywords no profile has a spelling for, named here as well as in the
-/// profiles so that identifier elimination can ask the question before the
-/// profiles are in scope. Erasing the identifiers of a document stating one of
-/// them without going on to lift it would leave it half rewritten, and in the
-/// case of a recursive anchor would take away the very base URI that a caller
-/// in another document resolves its recursive reference against
+/// The keywords the graph form has no spelling for, which both passes below
+/// turn a document down on. One asks what the subschemas beside it evaluated,
+/// which nesting states and a graph does not, and the other picks its target
+/// while an instance is being read.
+///
+/// Both passes ask the same question because erasing the identifiers of such a
+/// document without going on to lift it would leave it half rewritten, and in
+/// the case of a recursive anchor would take away the very base URI that a
+/// caller in another document resolves its recursive reference against.
+///
+/// No dialect the form covers spells any of these, so the question is put to
+/// every subschema rather than to the profile its dialect selects. Answering it
+/// on a document of an older draft that happens to carry a member of the same
+/// name only leaves that document as the rules left it, which is the safe
+/// direction: the rules that answer for unknown keywords have renamed it out of
+/// the way long before either pass runs
 constexpr std::array<std::string_view, 4> UNSUPPORTED_KEYWORDS{
     {"unevaluatedProperties", "unevaluatedItems", "$recursiveRef",
      "$recursiveAnchor"}};
@@ -633,9 +643,6 @@ struct Profile {
   /// dialect whose booleans are schemas says it with one, and the rest say it
   /// with the schema that asks nothing
   sourcemeta::core::JSON tautology;
-  /// Keywords the form has no spelling for. A document stating one of them is
-  /// left exactly as the rules left it, since lifting could not carry it
-  std::set<sourcemeta::core::JSON::String> unsupported;
 };
 
 /// Draft 3 states a conjunction with `extends`, a disjunction as an array of
@@ -653,8 +660,7 @@ auto draft3_profile() -> const Profile & {
       .collapsible_branches = {"extends"},
       .property_marker = true,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON::make_object(),
-      .unsupported = {}};
+      .tautology = sourcemeta::core::JSON::make_object()};
   return PROFILE;
 }
 
@@ -677,8 +683,7 @@ auto draft4_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = false,
-      .tautology = sourcemeta::core::JSON::make_object(),
-      .unsupported = {}};
+      .tautology = sourcemeta::core::JSON::make_object()};
   return PROFILE;
 }
 
@@ -698,8 +703,7 @@ auto draft6_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON{true},
-      .unsupported = {}};
+      .tautology = sourcemeta::core::JSON{true}};
   return PROFILE;
 }
 
@@ -720,8 +724,7 @@ auto draft7_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON{true},
-      .unsupported = {}};
+      .tautology = sourcemeta::core::JSON{true}};
   return PROFILE;
 }
 
@@ -730,11 +733,9 @@ auto draft7_profile() -> const Profile & {
 /// first of which still holds subschemas. It adds `contentSchema`, which holds
 /// one too, and `minContains` alongside `contains`.
 ///
-/// The keywords this dialect adds for annotation-dependent validation, and
-/// the recursive reference that goes with them, have no spelling in the form:
-/// one asks what the subschemas beside it evaluated, which nesting states and
-/// a graph does not, and the other picks its target while an instance is being
-/// read. A document stating any of them is left alone rather than rewritten
+/// The keywords this dialect adds for annotation-dependent validation, and the
+/// recursive reference that goes with them, are the ones `UNSUPPORTED_KEYWORDS`
+/// names, so a document stating any of them is left alone rather than rewritten
 auto modern_2019_09_profile() -> const Profile & {
   static const Profile PROFILE{
       .wrapper = "allOf",
@@ -748,9 +749,7 @@ auto modern_2019_09_profile() -> const Profile & {
       .collapsible_branches = {"allOf", "anyOf", "oneOf"},
       .property_marker = false,
       .boolean_nodes = true,
-      .tautology = sourcemeta::core::JSON{true},
-      .unsupported = {"unevaluatedProperties", "unevaluatedItems",
-                      "$recursiveRef", "$recursiveAnchor"}};
+      .tautology = sourcemeta::core::JSON{true}};
   return PROFILE;
 }
 

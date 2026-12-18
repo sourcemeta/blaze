@@ -512,12 +512,27 @@ auto walk_up_in_place_applicators_across_references(
 // nothing left to speak about. Such a keyword stays implicit wherever one of
 // those is in scope, which is the schema itself and every in-place applicator
 // that reaches it
+// Whether a subschema states the keyword in a dialect that reads it as one.
+// Only the vocabulary that defines it makes it mean anything: a dialect that
+// never heard of it reads a member of that name as instance data, and the
+// rules that answer for unknown keywords rename it out of the way
+inline auto states_unevaluated(const sourcemeta::core::JSON &schema,
+                               const SchemaVocabularies &vocabularies,
+                               const sourcemeta::core::JSON::String &keyword)
+    -> bool {
+  return schema.defines(keyword) &&
+         vocabularies.contains_any(
+             {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+              SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED});
+}
+
 inline auto unevaluated_in_scope(
-    const sourcemeta::core::JSON &schema, const sourcemeta::core::JSON &root,
+    const sourcemeta::core::JSON &schema,
+    const SchemaVocabularies &vocabularies, const sourcemeta::core::JSON &root,
     const SchemaFrame &frame, const SchemaFrame::Location &location,
     const SchemaWalker &walker, const SchemaResolver &resolver,
     const sourcemeta::core::JSON::String &keyword) -> bool {
-  if (schema.defines(keyword)) {
+  if (states_unevaluated(schema, vocabularies, keyword)) {
     return true;
   }
 
@@ -525,11 +540,7 @@ inline auto unevaluated_in_scope(
       root, frame, location, walker, resolver,
       [&keyword](const sourcemeta::core::JSON &ancestor,
                  const SchemaVocabularies &ancestor_vocabularies) -> bool {
-        return ancestor.defines(keyword) &&
-               ancestor_vocabularies.contains_any(
-                   {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
-                    SchemaVocabularies::Known::
-                        JSON_SCHEMA_2020_12_UNEVALUATED});
+        return states_unevaluated(ancestor, ancestor_vocabularies, keyword);
       });
 }
 

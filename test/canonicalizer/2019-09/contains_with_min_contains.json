@@ -15,7 +15,7 @@
         "minContains": 2,
         "uniqueItems": false,
         "items": { "$ref": "#/$defs/2" },
-        "minItems": 0
+        "minItems": 2
       },
       "1": { "type": "integer", "multipleOf": 1 },
       "2": true

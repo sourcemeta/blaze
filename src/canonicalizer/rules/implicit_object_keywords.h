@@ -161,8 +161,8 @@ private:
         (is_legacy ||
          (vocabularies.contains(
               SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR) &&
-          !unevaluated_in_scope(schema, root, frame, location, walker, resolver,
-                                UNEVALUATED_PROPERTIES)));
+          !unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                                walker, resolver, UNEVALUATED_PROPERTIES)));
     this->additional_properties_as_object_ = vocabularies.contains_any(
         {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
@@ -211,8 +211,8 @@ private:
         (!is_modern ||
          (vocabularies.contains(
               SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR) &&
-          !unevaluated_in_scope(schema, root, frame, location, walker, resolver,
-                                UNEVALUATED_ITEMS)));
+          !unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                                walker, resolver, UNEVALUATED_ITEMS)));
     this->items_as_object_ = without_boolean_schemas;
 
     this->add_min_items_ = !schema.defines("minItems");

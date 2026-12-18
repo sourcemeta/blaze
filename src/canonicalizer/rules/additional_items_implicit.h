@@ -29,8 +29,9 @@ public:
     const auto *items{schema.try_at("items")};
     ONLY_CONTINUE_IF(items && items->is_array() &&
                      !schema.defines("additionalItems"));
-    ONLY_CONTINUE_IF(!unevaluated_in_scope(
-        schema, root, frame, location, walker, resolver, UNEVALUATED_ITEMS));
+    ONLY_CONTINUE_IF(!unevaluated_in_scope(schema, vocabularies, root, frame,
+                                           location, walker, resolver,
+                                           UNEVALUATED_ITEMS));
     this->is_draft3_ = vocabularies.contains_any(
         {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
