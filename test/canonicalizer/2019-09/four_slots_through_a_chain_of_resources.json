@@ -1,0 +1,458 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/entry",
+    "anyOf": [
+      { "$ref": "https://example.com/a0" },
+      { "$ref": "https://example.com/a1" },
+      { "$ref": "https://example.com/a2" },
+      { "$ref": "https://example.com/a3" }
+    ],
+    "$defs": {
+      "a0": {
+        "$id": "https://example.com/a0",
+        "$recursiveAnchor": true,
+        "$ref": "https://example.com/chain0",
+        "required": [ "p0" ]
+      },
+      "a1": {
+        "$id": "https://example.com/a1",
+        "$recursiveAnchor": true,
+        "$ref": "https://example.com/chain0",
+        "required": [ "p1" ]
+      },
+      "a2": {
+        "$id": "https://example.com/a2",
+        "$recursiveAnchor": true,
+        "$ref": "https://example.com/chain0",
+        "required": [ "p2" ]
+      },
+      "a3": {
+        "$id": "https://example.com/a3",
+        "$recursiveAnchor": true,
+        "$ref": "https://example.com/chain0",
+        "required": [ "p3" ]
+      },
+      "chain0": {
+        "$id": "https://example.com/chain0",
+        "properties": { "down": { "$ref": "https://example.com/chain1" } }
+      },
+      "chain1": {
+        "$id": "https://example.com/chain1",
+        "properties": { "down": { "$ref": "https://example.com/chain2" } }
+      },
+      "chain2": {
+        "$id": "https://example.com/chain2",
+        "properties": { "down": { "$ref": "https://example.com/target" } }
+      },
+      "target": {
+        "$id": "https://example.com/target",
+        "$recursiveAnchor": true,
+        "properties": { "back": { "$recursiveRef": "#" } }
+      }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/18" },
+          { "$ref": "#/$defs/29" },
+          { "$ref": "#/$defs/40" }
+        ]
+      },
+      "1": { "allOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/16" } ] },
+      "2": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/5" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "3": { "enum": [ null ] },
+      "4": { "enum": [ false, true ] },
+      "5": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/7" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "6": true,
+      "7": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/8" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "8": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/9" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "9": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/10" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "10": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/11" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "11": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/12" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "12": {
+        "type": "object",
+        "properties": { "back": { "$ref": "#/$defs/1" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "13": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/6" },
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/6" },
+        "minContains": 0
+      },
+      "14": { "type": "string", "minLength": 0 },
+      "15": { "type": "number" },
+      "16": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/17" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "17": {
+        "type": "object",
+        "required": [ "p0" ],
+        "properties": { "p0": { "$ref": "#/$defs/6" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "18": { "allOf": [ { "$ref": "#/$defs/19" }, { "$ref": "#/$defs/27" } ] },
+      "19": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/20" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "20": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/21" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "21": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/22" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "22": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/23" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "23": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/24" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "24": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/25" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "25": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/26" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "26": {
+        "type": "object",
+        "properties": { "back": { "$ref": "#/$defs/18" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "27": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/28" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "28": {
+        "type": "object",
+        "required": [ "p1" ],
+        "properties": { "p1": { "$ref": "#/$defs/6" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "29": { "allOf": [ { "$ref": "#/$defs/30" }, { "$ref": "#/$defs/38" } ] },
+      "30": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/31" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "31": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/32" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "32": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/33" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "33": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/34" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "34": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/35" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "35": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/36" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "36": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/37" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "37": {
+        "type": "object",
+        "properties": { "back": { "$ref": "#/$defs/29" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "38": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/39" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "39": {
+        "type": "object",
+        "required": [ "p2" ],
+        "properties": { "p2": { "$ref": "#/$defs/6" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "40": { "allOf": [ { "$ref": "#/$defs/41" }, { "$ref": "#/$defs/49" } ] },
+      "41": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/42" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "42": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/43" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "43": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/44" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "44": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/45" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "45": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/46" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "46": {
+        "type": "object",
+        "properties": { "down": { "$ref": "#/$defs/47" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "47": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/48" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "48": {
+        "type": "object",
+        "properties": { "back": { "$ref": "#/$defs/40" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      },
+      "49": {
+        "anyOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/50" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "50": {
+        "type": "object",
+        "required": [ "p3" ],
+        "properties": { "p3": { "$ref": "#/$defs/6" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/6" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/6" }
+      }
+    }
+  },
+  "examples": [
+    { "p0": 1 },
+    { "p1": 1, "down": { "down": { "down": { "back": { "p1": 2 } } } } }
+  ],
+  "counterExamples": [
+    {},
+    { "p0": 1, "down": { "down": { "down": { "back": { "p1": 2 } } } } }
+  ]
+}

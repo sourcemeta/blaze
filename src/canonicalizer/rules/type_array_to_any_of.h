@@ -56,7 +56,7 @@ public:
           continue;
         }
 
-        this->keyword_instances_[entry.first] = metadata.instances;
+        this->keyword_instances_.emplace_back(entry.first, metadata.instances);
       }
     }
 
@@ -174,7 +174,7 @@ public:
   }
 
 private:
-  mutable std::unordered_map<std::string, sourcemeta::core::JSON::TypeSet>
+  mutable std::vector<std::pair<std::string, sourcemeta::core::JSON::TypeSet>>
       keyword_instances_;
   mutable std::unordered_map<std::string, std::size_t> keyword_branch_index_;
   mutable sourcemeta::core::Pointer disjunctors_prefix_;
