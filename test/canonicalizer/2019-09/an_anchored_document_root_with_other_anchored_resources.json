@@ -44,12 +44,12 @@
       "2": { "enum": [ false, true ] },
       "3": {
         "type": "object",
+        "required": [ "t" ],
         "properties": {
           "x": { "$ref": "#/$defs/5" },
           "y": { "$ref": "#/$defs/7" },
           "t": { "$ref": "#/$defs/4" }
         },
-        "required": [ "t" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/4" },
         "minProperties": 1,
@@ -68,12 +68,12 @@
       },
       "6": {
         "type": "object",
+        "required": [ "pa" ],
         "properties": {
           "n": { "$ref": "#/$defs/0" },
           "cross": { "$ref": "#/$defs/7" },
           "pa": { "$ref": "#/$defs/4" }
         },
-        "required": [ "pa" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/4" },
         "minProperties": 1,
@@ -91,11 +91,11 @@
       },
       "8": {
         "type": "object",
+        "required": [ "pb" ],
         "properties": {
           "n": { "$ref": "#/$defs/0" },
           "pb": { "$ref": "#/$defs/4" }
         },
-        "required": [ "pb" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/4" },
         "minProperties": 1,

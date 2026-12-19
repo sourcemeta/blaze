@@ -49,11 +49,11 @@
       },
       "6": {
         "type": "object",
+        "required": [ "k" ],
         "properties": {
           "leaf": { "$ref": "#/$defs/5" },
           "k": { "$ref": "#/$defs/4" }
         },
-        "required": [ "k" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/4" },
         "minProperties": 1,

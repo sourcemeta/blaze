@@ -65,11 +65,11 @@
       "6": { "enum": [ false, true ] },
       "7": {
         "type": "object",
+        "required": [ "bx" ],
         "properties": {
           "inner": { "$ref": "#/$defs/4" },
           "bx": { "$ref": "#/$defs/3" }
         },
-        "required": [ "bx" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/3" },
         "minProperties": 1,

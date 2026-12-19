@@ -46,12 +46,12 @@
       "3": { "enum": [ false, true ] },
       "4": {
         "type": "object",
+        "required": [ "pp" ],
         "properties": {
           "toq": { "$ref": "#/$defs/6" },
           "rec": { "$ref": "#/$defs/1" },
           "pp": { "$ref": "#/$defs/5" }
         },
-        "required": [ "pp" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -70,12 +70,12 @@
       },
       "7": {
         "type": "object",
+        "required": [ "qq" ],
         "properties": {
           "top": { "$ref": "#/$defs/1" },
           "rec": { "$ref": "#/$defs/1" },
           "qq": { "$ref": "#/$defs/5" }
         },
-        "required": [ "qq" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -103,12 +103,12 @@
       },
       "12": {
         "type": "object",
+        "required": [ "qq" ],
         "properties": {
           "top": { "$ref": "#/$defs/13" },
           "rec": { "$ref": "#/$defs/11" },
           "qq": { "$ref": "#/$defs/5" }
         },
-        "required": [ "qq" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -126,12 +126,12 @@
       },
       "14": {
         "type": "object",
+        "required": [ "pp" ],
         "properties": {
           "toq": { "$ref": "#/$defs/11" },
           "rec": { "$ref": "#/$defs/11" },
           "pp": { "$ref": "#/$defs/5" }
         },
-        "required": [ "pp" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,

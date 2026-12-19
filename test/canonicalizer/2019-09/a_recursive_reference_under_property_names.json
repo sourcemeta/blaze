@@ -85,8 +85,8 @@
       },
       "12": {
         "type": "object",
-        "properties": { "pa": { "$ref": "#/$defs/6" } },
         "required": [ "pa" ],
+        "properties": { "pa": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,
@@ -132,8 +132,8 @@
       },
       "19": {
         "type": "object",
-        "properties": { "pb": { "$ref": "#/$defs/6" } },
         "required": [ "pb" ],
+        "properties": { "pb": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,

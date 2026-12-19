@@ -71,11 +71,11 @@
       "6": { "enum": [ false, true ] },
       "7": {
         "type": "object",
+        "required": [ "ou" ],
         "properties": {
           "inner": { "$ref": "#/$defs/8" },
           "ou": { "$ref": "#/$defs/3" }
         },
-        "required": [ "ou" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/3" },
         "minProperties": 1,
@@ -93,11 +93,11 @@
       },
       "9": {
         "type": "object",
+        "required": [ "in" ],
         "properties": {
           "back": { "$ref": "#/$defs/8" },
           "in": { "$ref": "#/$defs/3" }
         },
-        "required": [ "in" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/3" },
         "minProperties": 1,

@@ -67,11 +67,11 @@
       },
       "7": {
         "type": "object",
+        "required": [ "z" ],
         "properties": {
           "back": { "$ref": "#/$defs/6" },
           "z": { "$ref": "#/$defs/1" }
         },
-        "required": [ "z" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/1" },
         "minProperties": 1,

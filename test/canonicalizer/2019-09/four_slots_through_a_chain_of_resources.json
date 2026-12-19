@@ -162,8 +162,8 @@
       },
       "17": {
         "type": "object",
-        "properties": { "p0": { "$ref": "#/$defs/6" } },
         "required": [ "p0" ],
+        "properties": { "p0": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,
@@ -254,8 +254,8 @@
       },
       "28": {
         "type": "object",
-        "properties": { "p1": { "$ref": "#/$defs/6" } },
         "required": [ "p1" ],
+        "properties": { "p1": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,
@@ -346,8 +346,8 @@
       },
       "39": {
         "type": "object",
-        "properties": { "p2": { "$ref": "#/$defs/6" } },
         "required": [ "p2" ],
+        "properties": { "p2": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,
@@ -438,8 +438,8 @@
       },
       "50": {
         "type": "object",
-        "properties": { "p3": { "$ref": "#/$defs/6" } },
         "required": [ "p3" ],
+        "properties": { "p3": { "$ref": "#/$defs/6" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/6" },
         "minProperties": 1,

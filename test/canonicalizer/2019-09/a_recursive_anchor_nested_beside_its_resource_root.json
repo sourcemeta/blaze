@@ -44,11 +44,11 @@
       "4": { "enum": [ false, true ] },
       "5": {
         "type": "object",
+        "required": [ "kind" ],
         "properties": {
           "sub": { "$ref": "#/$defs/6" },
           "kind": { "$ref": "#/$defs/1" }
         },
-        "required": [ "kind" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/1" },
         "minProperties": 1,

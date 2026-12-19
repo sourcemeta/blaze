@@ -77,11 +77,11 @@
       },
       "8": {
         "type": "object",
+        "required": [ "lf" ],
         "properties": {
           "back": { "$ref": "#/$defs/5" },
           "lf": { "$ref": "#/$defs/4" }
         },
-        "required": [ "lf" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/4" },
         "minProperties": 1,

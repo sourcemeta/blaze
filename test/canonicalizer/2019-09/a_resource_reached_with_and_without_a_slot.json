@@ -44,11 +44,11 @@
       "3": { "enum": [ false, true ] },
       "4": {
         "type": "object",
+        "required": [ "mr" ],
         "properties": {
           "m": { "$ref": "#/$defs/6" },
           "mr": { "$ref": "#/$defs/5" }
         },
-        "required": [ "mr" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -95,11 +95,11 @@
       },
       "12": {
         "type": "object",
+        "required": [ "q" ],
         "properties": {
           "deep": { "$ref": "#/$defs/13" },
           "q": { "$ref": "#/$defs/5" }
         },
-        "required": [ "q" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -117,11 +117,11 @@
       },
       "14": {
         "type": "object",
+        "required": [ "mr" ],
         "properties": {
           "m": { "$ref": "#/$defs/15" },
           "mr": { "$ref": "#/$defs/5" }
         },
-        "required": [ "mr" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,

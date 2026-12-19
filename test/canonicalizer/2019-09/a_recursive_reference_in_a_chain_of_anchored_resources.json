@@ -37,11 +37,11 @@
       "3": { "enum": [ false, true ] },
       "4": {
         "type": "object",
+        "required": [ "x" ],
         "properties": {
           "down": { "$ref": "#/$defs/6" },
           "x": { "$ref": "#/$defs/5" }
         },
-        "required": [ "x" ],
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
@@ -88,8 +88,8 @@
       },
       "12": {
         "type": "object",
-        "properties": { "t": { "$ref": "#/$defs/5" } },
         "required": [ "t" ],
+        "properties": { "t": { "$ref": "#/$defs/5" } },
         "patternProperties": {},
         "propertyNames": { "$ref": "#/$defs/5" },
         "minProperties": 1,
