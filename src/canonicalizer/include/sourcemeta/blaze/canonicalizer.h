@@ -48,6 +48,11 @@ namespace sourcemeta::blaze {
 /// untouched and throws sourcemeta::core::SchemaError. Such a document is
 /// turned down whether it names that dialect itself or is handed it as the
 /// default dialect.
+///
+/// The result answers for the schema as the top of a validation, not as a
+/// component another schema reaches into, and no other schema can reference a
+/// part of it. Canonicalise what is about to be compiled, and keep the schema
+/// as it was written for anyone to publish or reference.
 SOURCEMETA_BLAZE_CANONICALIZER_EXPORT
 auto canonicalize(sourcemeta::core::JSON &schema,
                   const sourcemeta::core::SchemaWalker &walker,

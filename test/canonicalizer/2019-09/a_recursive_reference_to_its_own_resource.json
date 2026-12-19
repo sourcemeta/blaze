@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/tree",
+    "$recursiveAnchor": true,
+    "type": "object",
+    "properties": {
+      "data": true,
+      "children": { "type": "array", "items": { "$recursiveRef": "#" } }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/$defs/1" },
+          "children": { "$ref": "#/$defs/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/0" },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0
+      }
+    }
+  },
+  "examples": [ {}, { "children": [] }, { "children": [ { "children": [] } ] } ],
+  "counterExamples": [ 1, { "children": 1 }, { "children": [ 1 ] } ]
+}

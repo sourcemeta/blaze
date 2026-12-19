@@ -1,0 +1,37 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/sib",
+    "$recursiveAnchor": true,
+    "type": "object",
+    "properties": { "n": { "$ref": "#/$defs/t", "$recursiveRef": "#" } },
+    "$defs": { "t": { "type": "object", "required": [ "k" ] } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": { "n": { "$ref": "#/$defs/2" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": { "allOf": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/0" } ] },
+      "3": {
+        "type": "object",
+        "required": [ "k" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 1,
+        "properties": { "k": { "$ref": "#/$defs/1" } },
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      }
+    }
+  },
+  "examples": [ {}, { "n": { "k": 1 } }, { "n": { "k": 1, "n": { "k": 2 } } } ],
+  "counterExamples": [ 1, { "n": {} }, { "n": { "k": 1, "n": {} } } ]
+}
