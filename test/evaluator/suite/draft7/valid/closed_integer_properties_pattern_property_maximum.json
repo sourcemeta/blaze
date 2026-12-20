@@ -1,0 +1,40 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [ "foo" ],
+    "properties": { "foo": { "type": "integer" } },
+    "patternProperties": { "^@": { "type": "integer", "maximum": 0 } },
+    "additionalProperties": false
+  },
+  "instance": { "foo": 1, "@bar": 5 },
+  "valid": false,
+  "fast": {
+    "pre": [
+      [ "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ],
+      [ "AssertionLessEqual", "/patternProperties/^@/maximum", "#/patternProperties/%5E@/maximum", "/@bar" ]
+    ],
+    "post": [
+      [ false, "AssertionLessEqual", "/patternProperties/^@/maximum", "#/patternProperties/%5E@/maximum", "/@bar" ],
+      [ false, "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ]
+    ],
+    "descriptions": [
+      "The integer value 5 was expected to be less than or equal to the integer 0",
+      "The object properties that match the regular expression \"^@\" were expected to validate against the defined pattern property subschema"
+    ]
+  },
+  "exhaustive": {
+    "pre": [
+      [ "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ],
+      [ "AssertionLessEqual", "/patternProperties/^@/maximum", "#/patternProperties/%5E@/maximum", "/@bar" ]
+    ],
+    "post": [
+      [ false, "AssertionLessEqual", "/patternProperties/^@/maximum", "#/patternProperties/%5E@/maximum", "/@bar" ],
+      [ false, "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ]
+    ],
+    "descriptions": [
+      "The integer value 5 was expected to be less than or equal to the integer 0",
+      "The object properties that match the regular expression \"^@\" were expected to validate against the defined pattern property subschema"
+    ]
+  }
+}

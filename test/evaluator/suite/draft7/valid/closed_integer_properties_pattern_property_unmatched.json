@@ -1,0 +1,55 @@
+{
+  "schema": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": [ "foo" ],
+    "properties": { "foo": { "type": "integer" } },
+    "patternProperties": { "^@": {} },
+    "additionalProperties": false
+  },
+  "instance": { "foo": 1, "baz": "x" },
+  "valid": false,
+  "fast": {
+    "pre": [
+      [ "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ "AssertionPropertyType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ],
+      [ "AssertionFail", "/additionalProperties", "#/additionalProperties", "/baz" ]
+    ],
+    "post": [
+      [ true, "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ true, "AssertionPropertyType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ false, "AssertionFail", "/additionalProperties", "#/additionalProperties", "/baz" ],
+      [ false, "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ]
+    ],
+    "descriptions": [
+      "The value was expected to be an object that defines the property \"foo\"",
+      "The value was expected to be of type integer",
+      "The object value was not expected to define the property \"baz\"",
+      "The object value was not expected to define additional properties"
+    ]
+  },
+  "exhaustive": {
+    "pre": [
+      [ "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ "LogicalWhenType", "/properties", "#/properties", "" ],
+      [ "AssertionType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ],
+      [ "AssertionFail", "/additionalProperties", "#/additionalProperties", "/baz" ]
+    ],
+    "post": [
+      [ true, "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ true, "AssertionType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ true, "LogicalWhenType", "/properties", "#/properties", "" ],
+      [ false, "AssertionFail", "/additionalProperties", "#/additionalProperties", "/baz" ],
+      [ false, "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ]
+    ],
+    "descriptions": [
+      "The value was expected to be an object that defines the property \"foo\"",
+      "The value was expected to be of type integer",
+      "The object value was expected to validate against the single defined property subschema",
+      "The object value was not expected to define the property \"baz\"",
+      "The object value was not expected to define additional properties"
+    ]
+  }
+}
