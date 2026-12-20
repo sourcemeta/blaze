@@ -19,6 +19,12 @@ Checks:
   # A helper that earns a name earns a function, and one small enough to go
   # without a name reads better where it is used
   - "custom-avoid-named-lambda"
+  # A loop whose body does nothing has either put the work in its header or
+  # has none to do, and both read better written as what they are
+  - "custom-avoid-empty-loop"
+  # A loop that runs until something inside it stops it says so with a stated
+  # condition, which leaves one spelling for that rather than two
+  - "custom-avoid-unconditional-for"
   # A by-value parameter is spelled const in the declaration too, so that a
   # declaration reads exactly like the definition below it
   - "-readability-avoid-const-params-in-decls"
@@ -215,8 +221,36 @@ CustomChecks:
       - BindName: "lambda"
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
         Level: "Warning"
+  # Covers both spellings of an empty body, the braces holding nothing and the
+  # bare semicolon, across all four kinds of loop. The rule the tool ships with
+  # for a stray semicolon reads indentation rather than the body, so it passes
+  # over a body left empty on a line of its own
+  - Name: "avoid-empty-loop"
+    Query: |
+      match stmt(anyOf(
+        forStmt(hasBody(stmt(anyOf(compoundStmt(statementCountIs(0)), nullStmt())))),
+        cxxForRangeStmt(hasBody(stmt(anyOf(compoundStmt(statementCountIs(0)), nullStmt())))),
+        whileStmt(hasBody(stmt(anyOf(compoundStmt(statementCountIs(0)), nullStmt())))),
+        doStmt(hasBody(stmt(anyOf(compoundStmt(statementCountIs(0)), nullStmt()))))
+      )).bind("loop")
+    Diagnostic:
+      - BindName: "loop"
+        Message: "prefer a loop that does its work in the body over one that leaves the body empty"
+        Level: "Warning"
+  # The missing condition is the whole of it, so a header that still seeds a
+  # counter or advances one is matched the same as one that states nothing
+  - Name: "avoid-unconditional-for"
+    Query: |
+      match forStmt(unless(hasCondition(expr()))).bind("header")
+    Diagnostic:
+      - BindName: "header"
+        Message: "prefer a loop with a stated condition over a for header that leaves the condition out"
+        Level: "Warning"
 CheckOptions:
-  bugprone-empty-catch.IgnoreCatchWithKeywords: "@TODO;@FIXME;expected"
+  # A catch body that does nothing is a swallowed failure whether or not a
+  # comment sits inside it, so the keyword exemption this rule ships with is
+  # taken away rather than extended
+  bugprone-empty-catch.IgnoreCatchWithKeywords: ""
   portability-restrict-system-includes.Includes: "*,-expected"
   readability-function-cognitive-complexity.IgnoreMacros: "true"
   readability-function-cognitive-complexity.Threshold: "100"

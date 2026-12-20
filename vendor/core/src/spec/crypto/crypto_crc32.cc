@@ -718,7 +718,13 @@ auto detect_crc32_fold() noexcept -> bool {
 
 const auto CRC32_FOLD_AVAILABLE{detect_crc32_fold()};
 #else
-const auto CRC32_FOLD_AVAILABLE{__builtin_cpu_supports("pclmul") != 0};
+// The two compilers that take this branch disagree on the result type, and
+// converting it where it is stored is a narrowing one of them refuses
+auto detect_crc32_fold() noexcept -> bool {
+  return __builtin_cpu_supports("pclmul");
+}
+
+const auto CRC32_FOLD_AVAILABLE{detect_crc32_fold()};
 #endif
 
 // Moving a 128-bit vector forward by a number of 128-bit vectors multiplies
