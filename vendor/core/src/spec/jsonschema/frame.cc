@@ -2596,7 +2596,10 @@ auto SchemaFrame::dereference(
   const auto destination{
       this->locations_.find({SchemaReferenceType::Static,
                              maybe_reference_entry->second.destination})};
-  assert(destination != this->locations_.cend());
+  if (destination == this->locations_.cend()) {
+    return {SchemaReferenceType::Static, std::nullopt};
+  }
+
   return {SchemaReferenceType::Static, destination->second};
 }
 
