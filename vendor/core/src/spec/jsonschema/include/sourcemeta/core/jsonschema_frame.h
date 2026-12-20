@@ -367,8 +367,11 @@ public:
   auto for_each_anchor(const SchemaReferenceType type, const F &callback) const
       -> void {
     for (const auto &entry : this->locations_) {
-      if (entry.first.first == type &&
-          entry.second.type == LocationType::Anchor) {
+      if (entry.second.type != LocationType::Anchor) {
+        continue;
+      }
+
+      if (entry.first.first == type) {
         callback(entry.first.second, entry.second);
       }
     }

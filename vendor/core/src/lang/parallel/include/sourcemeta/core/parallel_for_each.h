@@ -93,7 +93,7 @@ template <typename Iterator, typename Callback>
            std::invocable<Callback, std::iter_reference_t<Iterator>,
                           std::size_t, std::size_t>
 auto parallel_for_each(
-    Iterator first, Iterator last, Callback &&callback,
+    const Iterator &first, const Iterator &last, Callback &&callback,
     const std::size_t parallelism = std::thread::hardware_concurrency(),
     const std::size_t stack_size_bytes = 0) -> void {
   const auto effective_parallelism{

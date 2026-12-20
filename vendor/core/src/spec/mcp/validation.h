@@ -200,8 +200,11 @@ inline auto media_type_field(const JSON &value, const JSON::StringView name,
 // specific number of characters". On the bits a pad character stands in for,
 // "These pad bits MUST be set to zero by conforming encoders". So an outgoing
 // payload is held to the canonical padded form, which is also a subset of ASCII
-// and therefore text already https://www.rfc-editor.org/rfc/rfc4648#section-3.2
+// and therefore text already
+// https://www.rfc-editor.org/rfc/rfc4648#section-3
+// https://www.rfc-editor.org/rfc/rfc4648#section-4
 // https://modelcontextprotocol.io/specification/2026-07-28/server/prompts
+// https://modelcontextprotocol.io/specification/2026-07-28/schema#blobresourcecontents
 inline auto base64_field(const JSON &value, const JSON::StringView name,
                          const JSON::Object::hash_type &hash,
                          const bool required = false) -> bool {

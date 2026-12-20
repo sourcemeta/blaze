@@ -287,17 +287,16 @@ auto find_nearest_bases_ref(const MapType &bases,
         std::pair<std::reference_wrapper<const std::vector<StringType>>,
                   sourcemeta::core::WeakPointer>> {
   auto current_pointer{pointer};
-  while (true) {
-    const auto match{bases.find(current_pointer)};
-    if (match != bases.cend()) {
-      return std::make_pair(std::cref(match->second), current_pointer);
-    }
-
-    if (current_pointer.empty()) {
-      break;
-    }
-
+  auto match{bases.find(current_pointer)};
+  // The walk looks at the pointer itself and then at each of its ancestors, up
+  // to the empty one, which has no ancestor of its own to step onto
+  while (match == bases.cend() && !current_pointer.empty()) {
     current_pointer = current_pointer.initial();
+    match = bases.find(current_pointer);
+  }
+
+  if (match != bases.cend()) {
+    return std::make_pair(std::cref(match->second), current_pointer);
   }
 
   return std::nullopt;
@@ -334,6 +333,29 @@ struct CombinedWalkResult {
       every_base;
 };
 
+// What one stop of the walk below contributes, which is the dialect where none
+// has been settled yet, and every base the stop carries
+template <typename DialectMapType, typename BaseMapType>
+auto take_dialect_and_bases_at(const DialectMapType &base_dialects,
+                               const BaseMapType &base_uris,
+                               const sourcemeta::core::WeakPointer &pointer,
+                               CombinedWalkResult &result) -> void {
+  if (!result.dialect_match.has_value()) {
+    const auto dialect_it{base_dialects.find(pointer)};
+    if (dialect_it != base_dialects.cend()) {
+      result.dialect_match =
+          std::make_pair(std::cref(dialect_it->second), pointer);
+    }
+  }
+
+  const auto base_it{base_uris.find(pointer)};
+  if (base_it != base_uris.cend()) {
+    for (const auto &base : base_it->second) {
+      result.every_base.emplace_back(std::string_view{base}, pointer);
+    }
+  }
+}
+
 template <typename DialectMapType, typename BaseMapType>
 auto find_dialect_and_all_bases(const DialectMapType &base_dialects,
                                 const BaseMapType &base_uris,
@@ -342,27 +364,13 @@ auto find_dialect_and_all_bases(const DialectMapType &base_dialects,
   CombinedWalkResult result;
 
   auto current_pointer{pointer};
-  while (true) {
-    if (!result.dialect_match.has_value()) {
-      const auto dialect_it{base_dialects.find(current_pointer)};
-      if (dialect_it != base_dialects.cend()) {
-        result.dialect_match =
-            std::make_pair(std::cref(dialect_it->second), current_pointer);
-      }
-    }
-
-    const auto base_it{base_uris.find(current_pointer)};
-    if (base_it != base_uris.cend()) {
-      for (const auto &base : base_it->second) {
-        result.every_base.emplace_back(std::string_view{base}, current_pointer);
-      }
-    }
-
-    if (current_pointer.empty()) {
-      break;
-    }
-
+  take_dialect_and_bases_at(base_dialects, base_uris, current_pointer, result);
+  // The walk takes in the pointer itself and then each of its ancestors, up to
+  // the empty one, which has no ancestor of its own to step onto
+  while (!current_pointer.empty()) {
     current_pointer = current_pointer.initial();
+    take_dialect_and_bases_at(base_dialects, base_uris, current_pointer,
+                              result);
   }
 
   if (result.every_base.empty() ||

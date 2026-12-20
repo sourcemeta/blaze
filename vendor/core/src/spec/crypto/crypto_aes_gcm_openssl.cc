@@ -89,6 +89,10 @@ auto aes_gcm_open(const std::string_view key,
 
   std::optional<std::string> result;
   std::string plaintext(ciphertext.size(), '\x00');
+  // The tag parameter is not const-qualified but is only read from
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+  auto *const tag_data{const_cast<unsigned char *>(
+      reinterpret_cast<const unsigned char *>(tag.data()))};
   int length{0};
   int final_length{0};
   int associated_length{0};
@@ -110,10 +114,8 @@ auto aes_gcm_open(const std::string_view key,
            context, reinterpret_cast<unsigned char *>(plaintext.data()),
            &length, reinterpret_cast<const unsigned char *>(ciphertext.data()),
            static_cast<int>(ciphertext.size())) == 1) &&
-      EVP_CIPHER_CTX_ctrl(
-          context, EVP_CTRL_GCM_SET_TAG, static_cast<int>(TAG_BYTES),
-          const_cast<unsigned char *>(
-              reinterpret_cast<const unsigned char *>(tag.data()))) == 1 &&
+      EVP_CIPHER_CTX_ctrl(context, EVP_CTRL_GCM_SET_TAG,
+                          static_cast<int>(TAG_BYTES), tag_data) == 1 &&
       // The final step verifies the tag and reports failure for a mismatch
       EVP_DecryptFinal_ex(
           context, reinterpret_cast<unsigned char *>(plaintext.data()) + length,
