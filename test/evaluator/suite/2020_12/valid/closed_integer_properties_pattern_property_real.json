@@ -1,0 +1,61 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "required": [ "foo" ],
+    "properties": { "foo": { "type": "integer" } },
+    "patternProperties": { "^@": {} },
+    "additionalProperties": false
+  },
+  "instance": { "foo": 1, "@bar": 1.5 },
+  "valid": true,
+  "fast": {
+    "pre": [
+      [ "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ "AssertionPropertyType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ]
+    ],
+    "post": [
+      [ true, "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ true, "AssertionPropertyType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ true, "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ]
+    ],
+    "descriptions": [
+      "The value was expected to be an object that defines the property \"foo\"",
+      "The value was expected to be of type integer",
+      "The object value was not expected to define additional properties"
+    ]
+  },
+  "exhaustive": {
+    "pre": [
+      [ "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ],
+      [ "Annotation", "/patternProperties", "#/patternProperties", "" ],
+      [ "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ "LogicalWhenType", "/properties", "#/properties", "" ],
+      [ "AssertionType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ "Annotation", "/properties", "#/properties", "" ],
+      [ "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ],
+      [ "AssertionTypeStrict", "/type", "#/type", "" ]
+    ],
+    "post": [
+      [ true, "Annotation", "/patternProperties", "#/patternProperties", "", "@bar" ],
+      [ true, "LoopPropertiesRegex", "/patternProperties", "#/patternProperties", "" ],
+      [ true, "AssertionDefinesStrict", "/required", "#/required", "" ],
+      [ true, "AssertionType", "/properties/foo/type", "#/properties/foo/type", "/foo" ],
+      [ true, "Annotation", "/properties", "#/properties", "", "foo" ],
+      [ true, "LogicalWhenType", "/properties", "#/properties", "" ],
+      [ true, "LoopPropertiesExcept", "/additionalProperties", "#/additionalProperties", "" ],
+      [ true, "AssertionTypeStrict", "/type", "#/type", "" ]
+    ],
+    "descriptions": [
+      "The object property \"@bar\" successfully validated against its pattern property subschema",
+      "The object properties that match the regular expression \"^@\" were expected to validate against the defined pattern property subschema",
+      "The value was expected to be an object that defines the property \"foo\"",
+      "The value was expected to be of type integer",
+      "The object property \"foo\" successfully validated against its property subschema",
+      "The object value was expected to validate against the defined properties subschemas",
+      "The object value was not expected to define additional properties",
+      "The value was expected to be of type object"
+    ]
+  }
+}
