@@ -43,6 +43,14 @@ namespace sourcemeta::blaze {
 /// there leaves the given schema untouched and throws
 /// sourcemeta::core::SchemaError, as bundling does.
 ///
+/// The given schema is taken to answer for itself, every reference it makes
+/// leading somewhere within it. The meta-schema it declares is the exception,
+/// and may well sit elsewhere. A reference that leads out of the document is
+/// left as it stands, and what it reaches is unknown here, so a keyword whose
+/// meaning depends on what another schema evaluates cannot be rewritten
+/// against it. Resolve such references beforehand, as the result is only
+/// correct for a document that is whole on its own.
+///
 /// The dialects older than Draft 3 are not supported. A document read in one
 /// of them, or embedding a resource that is, likewise leaves the given schema
 /// untouched and throws sourcemeta::core::SchemaError. Such a document is

@@ -606,6 +606,279 @@ dependent_schemas_without_validation(const sourcemeta::core::JSON &schema,
 // Parting the two turns an assertion back into an annotation, and the schema
 // that comes out accepts what the one going in refuses. The marker moves
 // rather than being copied, so it is still annotated once
+/// The leading run of array indexes that a schema evaluates. The 2019-09
+/// applicator vocabulary feeds `unevaluatedItems` from the `items` and
+/// `additionalItems` annotations alone, and both of those name a prefix, so one
+/// length says everything the keyword is able to read
+struct ItemReach {
+  std::size_t prefix{0};
+  bool every{false};
+};
+
+/// The reach of two schemas that both apply. The dialect combines the
+/// annotations by keeping a boolean over any number, and otherwise the largest
+/// number
+inline auto wider_item_reach(const ItemReach left, const ItemReach right)
+    -> ItemReach {
+  if (left.every || right.every) {
+    return ItemReach{.prefix = 0, .every = true};
+  }
+
+  return ItemReach{.prefix = std::max(left.prefix, right.prefix),
+                   .every = false};
+}
+
+inline auto narrower_item_reach(const ItemReach left, const ItemReach right)
+    -> ItemReach {
+  if (left.every) {
+    return right;
+  }
+
+  if (right.every) {
+    return left;
+  }
+
+  return ItemReach{.prefix = std::min(left.prefix, right.prefix),
+                   .every = false};
+}
+
+/// What every instance a schema accepts evaluates, and what the most generous
+/// of them may evaluate. The two agree unless a branch disagrees with a sibling
+struct ItemReachBounds {
+  ItemReach lower;
+  ItemReach upper;
+};
+
+inline auto item_reach_is_determinate(const ItemReachBounds &bounds) -> bool {
+  return bounds.lower.every == bounds.upper.every &&
+         bounds.lower.prefix == bounds.upper.prefix;
+}
+
+inline auto nothing_evaluated() -> ItemReachBounds {
+  return ItemReachBounds{.lower = ItemReach{}, .upper = ItemReach{}};
+}
+
+inline auto everything_evaluated() -> ItemReachBounds {
+  return ItemReachBounds{.lower = ItemReach{.prefix = 0, .every = true},
+                         .upper = ItemReach{.prefix = 0, .every = true}};
+}
+
+/// What the `items` and `additionalItems` of one schema object evaluate on
+/// their own, leaving whatever its in-place applicators contribute aside
+inline auto stated_item_reach(const sourcemeta::core::JSON &schema)
+    -> ItemReach {
+  const auto *items{schema.try_at("items")};
+  if (items == nullptr) {
+    return ItemReach{};
+  }
+
+  // A schema in this position applies to every index, which the dialect lets an
+  // implementation report as a boolean
+  if (!items->is_array()) {
+    return ItemReach{.prefix = 0, .every = true};
+  }
+
+  // Past the tuple, `additionalItems` takes every index that is left. The
+  // dialect ignores it outright when there is no tuple for it to sit past,
+  // which is why this reads the two together rather than each on its own
+  if (schema.defines("additionalItems")) {
+    return ItemReach{.prefix = 0, .every = true};
+  }
+
+  return ItemReach{.prefix = items->size(), .every = false};
+}
+
+/// What a schema evaluates of an array, counting both the keywords it states
+/// and whatever its in-place applicators contribute. An empty result means the
+/// schema holds something this pass cannot account for, and the caller declines
+///
+/// The set of pointers being visited is taken by value so that it names the
+/// path walked to get here rather than everything seen along the way. A
+/// reference that comes back round therefore contributes nothing of its own,
+/// which is the least fixpoint of a cycle
+// Copying a subschema takes along whatever it declares, and one identifier
+// declared in two places names them both at once, which framing turns down. The
+// driver takes identifiers away at the end of every round, so standing aside
+// while one is still there is a wait rather than a refusal
+inline auto
+declares_identifier_within(const SchemaFrame &frame,
+                           const sourcemeta::core::WeakPointer &pointer)
+    -> bool {
+  return frame.any_location(
+      [&pointer](const sourcemeta::core::SchemaReferenceType,
+                 const std::string_view,
+                 const SchemaFrame::Location &location) -> bool {
+        return (location.type == SchemaFrame::LocationType::Resource ||
+                location.type == SchemaFrame::LocationType::Anchor) &&
+               location.pointer.starts_with(pointer);
+      });
+}
+
+inline auto item_reach_of(
+    const sourcemeta::core::JSON &root, const SchemaFrame &frame,
+    const SchemaWalker &walker, const SchemaResolver &resolver,
+    const SchemaFrame::Location &location,
+    const bool count_own_unevaluated_items,
+    std::set<sourcemeta::core::Pointer> visiting,
+    std::vector<sourcemeta::core::Pointer> *const branching = nullptr,
+    const sourcemeta::core::Pointer &prefix = sourcemeta::core::Pointer{})
+    -> std::optional<ItemReachBounds> {
+  const auto current{sourcemeta::core::to_pointer(location.pointer)};
+  if (!visiting.insert(current).second) {
+    return nothing_evaluated();
+  }
+
+  const auto &schema{sourcemeta::core::get(root, location.pointer)};
+  if (!schema.is_object()) {
+    return nothing_evaluated();
+  }
+
+  const auto &vocabularies{frame.vocabularies(location, resolver)};
+
+  // An `unevaluatedItems` that applies annotates every index, and when it
+  // applies to no index at all every index was evaluated already. Either way a
+  // schema that holds one evaluates the lot
+  if (count_own_unevaluated_items && schema.defines("unevaluatedItems") &&
+      vocabularies.contains(
+          SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) {
+    return everything_evaluated();
+  }
+
+  // A tuple of no entries applies no subschema, so it states no annotation for
+  // `additionalItems` to sit past, and the dialect says nothing about what an
+  // absent annotation means there
+  const auto *items{schema.try_at("items")};
+  if (items != nullptr && items->is_array() && items->empty()) {
+    return std::nullopt;
+  }
+
+  const auto stated{stated_item_reach(schema)};
+  auto bounds{ItemReachBounds{.lower = stated, .upper = stated}};
+
+  for (const auto &entry : schema.as_object()) {
+    const auto keyword_type{walker(entry.first, vocabularies).type};
+    const auto is_reference{keyword_type ==
+                            sourcemeta::core::SchemaKeywordType::Reference};
+    if (!is_in_place_applicator(keyword_type) && !is_reference) {
+      continue;
+    }
+
+    // A reference stands for whatever it names
+    if (entry.first == "$ref") {
+      // The frame keys a reference by the pointer to the keyword that states
+      // it, not by the schema that holds it
+      sourcemeta::core::WeakPointer reference_location;
+      reference_location.push_back(std::cref(entry.first));
+      const auto target{frame.dereference(location, reference_location)};
+      if (target.first != sourcemeta::core::SchemaReferenceType::Static ||
+          !target.second.has_value()) {
+        return std::nullopt;
+      }
+
+      const auto nested{item_reach_of(root, frame, walker, resolver,
+                                      target.second.value().get(), true,
+                                      visiting)};
+      if (!nested.has_value()) {
+        return std::nullopt;
+      }
+
+      bounds.lower = wider_item_reach(bounds.lower, nested.value().lower);
+      bounds.upper = wider_item_reach(bounds.upper, nested.value().upper);
+      continue;
+    }
+
+    // Every branch of an `allOf` has to hold, so everything any of them
+    // evaluates is evaluated
+    if (entry.first == "allOf" && entry.second.is_array()) {
+      for (std::size_t index = 0; index < entry.second.size(); index += 1) {
+        const auto branch_pointer{
+            current.concat(sourcemeta::core::Pointer{"allOf", index})};
+        const auto branch{
+            frame.traverse(sourcemeta::core::to_weak_pointer(branch_pointer))};
+        if (!branch.has_value()) {
+          return std::nullopt;
+        }
+
+        const auto nested{item_reach_of(
+            root, frame, walker, resolver, branch.value().get(), true, visiting,
+            branching,
+            prefix.concat(sourcemeta::core::Pointer{"allOf", index}))};
+        if (!nested.has_value()) {
+          return std::nullopt;
+        }
+
+        bounds.lower = wider_item_reach(bounds.lower, nested.value().lower);
+        bounds.upper = wider_item_reach(bounds.upper, nested.value().upper);
+      }
+
+      continue;
+    }
+
+    // Whatever a `not` holds had to fail for the schema to hold, and a schema
+    // that failed states no annotation at all
+    if (entry.first == "not") {
+      continue;
+    }
+
+    // Whether `if` holds decides which of the other two applies, and a failed
+    // `if` states no annotation of its own, so the two cases reach differently.
+    // Both are reported through the `if` that chooses between them, and neither
+    // says anything here. Without an `if` neither of them has any effect at all
+    if (entry.first == "then" || entry.first == "else") {
+      continue;
+    }
+
+    if (entry.first == "if") {
+      const auto chooser_pointer{
+          current.concat(sourcemeta::core::Pointer{"if"})};
+      const auto chooser{
+          frame.traverse(sourcemeta::core::to_weak_pointer(chooser_pointer))};
+      if (!chooser.has_value()) {
+        return std::nullopt;
+      }
+
+      // An `if` with nothing to choose between is read only for the annotations
+      // it states, and one that states none reads the same whether it holds or
+      // not, so it cannot be told apart and need not be
+      if (!schema.defines("then") && !schema.defines("else")) {
+        const auto nested{item_reach_of(root, frame, walker, resolver,
+                                        chooser.value().get(), true, visiting)};
+        if (nested.has_value() && !nested.value().upper.every &&
+            nested.value().upper.prefix == 0) {
+          continue;
+        }
+      }
+
+      if (branching == nullptr) {
+        return std::nullopt;
+      }
+
+      branching->push_back(
+          prefix.concat(sourcemeta::core::Pointer{entry.first}));
+      continue;
+    }
+
+    // Which of these branches holds decides how far the reach goes, so the
+    // caller is told about them and they say nothing here. Only the schema the
+    // caller asked about can be told apart this way, since only there does the
+    // caller have somewhere to put the keyword
+    if ((entry.first == "anyOf" || entry.first == "oneOf") &&
+        entry.second.is_array() && !entry.second.empty()) {
+      if (branching == nullptr) {
+        return std::nullopt;
+      }
+
+      branching->push_back(
+          prefix.concat(sourcemeta::core::Pointer{entry.first}));
+      continue;
+    }
+
+    return std::nullopt;
+  }
+
+  return bounds;
+}
+
 inline auto move_format_assertion(const sourcemeta::core::JSON &from,
                                   sourcemeta::core::JSON &into) -> bool {
   if (!from.is_object() || !into.is_object() || !into.defines("format")) {

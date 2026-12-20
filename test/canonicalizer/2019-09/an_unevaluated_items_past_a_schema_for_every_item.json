@@ -1,0 +1,26 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "array",
+    "items": { "type": "string" },
+    "unevaluatedItems": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/2" },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0
+      },
+      "1": true,
+      "2": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ [], [ "a" ], [ "a", "b" ] ],
+  "counterExamples": [ [ 1 ], [ "a", 1 ] ]
+}

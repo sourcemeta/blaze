@@ -15,9 +15,8 @@ public:
             const sourcemeta::core::SchemaWalker &walker,
             const sourcemeta::core::SchemaResolver &) const -> bool override {
     ONLY_CONTINUE_IF(
-        vocabularies.contains_any(
-            {SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED,
-             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
+        vocabularies.contains(
+            SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED) &&
         schema.is_object() && schema.defines("unevaluatedItems"));
 
     for (const auto &entry : schema.as_object()) {

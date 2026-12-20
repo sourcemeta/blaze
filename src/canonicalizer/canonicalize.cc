@@ -28,7 +28,7 @@
 #include <type_traits>   // std::is_same_v, std::true_type
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
-#include <utility>       // std::move, std::to_underlying
+#include <utility>       // std::cmp_less_equal, std::move, std::to_underlying
 #include <vector>        // std::vector
 
 namespace sourcemeta::blaze {
@@ -2336,6 +2336,7 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 #include "rules/type_with_applicator_to_allof.h"
 #include "rules/type_with_applicator_to_extends.h"
 #include "rules/unevaluated_items_to_items.h"
+#include "rules/unevaluated_items_to_positional.h"
 #include "rules/unevaluated_properties_to_additional_properties.h"
 #include "rules/unknown_keywords_drop.h"
 #include "rules/unknown_keywords_prefix.h"
@@ -2439,6 +2440,7 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   rules.push_back(make_rule<DeprecatedFalseDrop>());
   rules.push_back(make_rule<RecursiveAnchorFalseDrop>());
   rules.push_back(make_rule<UnevaluatedItemsToItems>());
+  rules.push_back(make_rule<UnevaluatedItemsToPositional>());
   rules.push_back(make_rule<UnevaluatedPropertiesToAdditionalProperties>());
   rules.push_back(make_rule<IfThenElseImplicit>());
   rules.push_back(make_rule<ImplicitObjectKeywords>());
