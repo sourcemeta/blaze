@@ -67,7 +67,7 @@
 #include <string>       // std::string
 #include <string_view>  // std::string_view
 #include <system_error> // std::errc
-#include <utility>      // std::to_underlying
+#include <utility>      // std::cmp_less, std::to_underlying
 #include <vector>       // std::vector
 
 namespace {
@@ -530,7 +530,7 @@ public:
 #endif
   }
 
-  auto stop() -> bool {
+  [[nodiscard]] auto stop() const -> bool {
 #if defined(__linux__)
     return this->leader_ != -1 && ioctl(this->leader_, PERF_EVENT_IOC_DISABLE,
                                         PERF_IOC_FLAG_GROUP) != -1;
@@ -570,16 +570,16 @@ private:
     // The group layout is the number of counters, the enabled and running
     // times, and then a value and identifier pair per counter
     constexpr std::size_t HEADER_SIZE{3};
-    std::array<std::uint64_t, HEADER_SIZE + 2 * PERF_COUNTER_COUNT> buffer{};
+    std::array<std::uint64_t, HEADER_SIZE + (2 * PERF_COUNTER_COUNT)> buffer{};
     const auto bytes{read(this->leader_, buffer.data(), sizeof(buffer))};
-    if (bytes < static_cast<ssize_t>(HEADER_SIZE * sizeof(std::uint64_t))) {
+    if (std::cmp_less(bytes, HEADER_SIZE * sizeof(std::uint64_t))) {
       return std::nullopt;
     }
 
     const auto count{buffer[0]};
     if (count > PERF_COUNTER_COUNT ||
-        static_cast<std::size_t>(bytes) <
-            (HEADER_SIZE + 2 * count) * sizeof(std::uint64_t)) {
+        std::cmp_less(bytes,
+                      (HEADER_SIZE + (2 * count)) * sizeof(std::uint64_t))) {
       return std::nullopt;
     }
 
@@ -587,10 +587,10 @@ private:
                              .time_enabled_ns = buffer[1],
                              .time_running_ns = buffer[2]};
     for (std::size_t entry = 0; entry < count; entry++) {
-      const auto value{buffer[HEADER_SIZE + 2 * entry]};
-      const auto id{buffer[HEADER_SIZE + 2 * entry + 1]};
+      const auto value{buffer[HEADER_SIZE + (2 * entry)]};
+      const auto identifier{buffer[HEADER_SIZE + (2 * entry) + 1]};
       for (std::size_t index = 0; index < PERF_COUNTER_COUNT; index++) {
-        if (this->files_[index] != -1 && this->ids_[index] == id) {
+        if (this->files_[index] != -1 && this->ids_[index] == identifier) {
           result.values[index] = value;
           break;
         }
