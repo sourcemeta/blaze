@@ -727,6 +727,23 @@ inline auto names_into(const SchemaFrame &frame,
       });
 }
 
+// Whether anything names a place on the way down from one subschema to
+// another, the first excluded and the second included. What holds at the
+// second because of where it sits holds only for arrivals that came past the
+// first, and a name for anywhere in between is an arrival that did not
+inline auto names_on_the_way_down(const SchemaFrame &frame,
+                                  const sourcemeta::core::WeakPointer &above,
+                                  const sourcemeta::core::WeakPointer &below)
+    -> bool {
+  for (auto length = below.size(); length > above.size(); length -= 1) {
+    if (frame.has_references_to(below.slice(0, length))) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 inline auto item_reach_of(
     const sourcemeta::core::JSON &root, const SchemaFrame &frame,
     const SchemaWalker &walker, const SchemaResolver &resolver,

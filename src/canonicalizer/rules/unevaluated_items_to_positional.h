@@ -29,6 +29,7 @@ public:
     this->reach_ = bounds.value().lower;
     this->branching_ = sourcemeta::core::Pointer{};
     this->destination_.clear();
+    this->copies_branches_ = false;
 
     const sourcemeta::core::JSON::String keyword{"unevaluatedItems"};
     if (unevaluated_items_is_unreachable(schema, this->reach_)) {
@@ -43,12 +44,9 @@ public:
     if (!branching.empty()) {
       // Each set of branches has to answer for what the others evaluate, and
       // from inside one the others are out of sight, so every set but the first
-      // is moved into the branches of that first one. Doing so leaves one set
+      // is copied into the branches of that first one. Doing so leaves one set
       // fewer behind, and what is left is reached again on the next pass. Only
-      // a set that sits on this very schema can be moved this way
-      // The set that the keyword moves into has its branches moved rather than
-      // copied, so a set declaring a name is the one to choose as that set. At
-      // most one of them can be handled that way
+      // a set that sits on this very schema can be handled this way
       const auto here{sourcemeta::core::to_pointer(location.pointer)};
 
       // The front set is the one whose branches move rather than get copied,
@@ -113,19 +111,27 @@ public:
       }
 
       // Every other set of branches is copied into this one, so none of them
-      // may declare a name that would then be declared twice
+      // may declare a name that would then be declared twice, and none of them
+      // may name a branch of the set that moves: the copies keep the pointer
+      // they were written with, and what it named is a wrapper by then, the
+      // very wrapper the copy sits in
+      const auto moving{
+          sourcemeta::core::to_weak_pointer(here.concat(this->branching_))};
       for (const auto &companion : this->companions_) {
-        ONLY_CONTINUE_IF(!declares_identifier_within(
-            frame, sourcemeta::core::to_weak_pointer(here.concat(companion))));
+        const auto companion_pointer{
+            sourcemeta::core::to_weak_pointer(here.concat(companion))};
+        ONLY_CONTINUE_IF(!declares_identifier_within(frame, companion_pointer));
+        ONLY_CONTINUE_IF(!names_into(frame, companion_pointer, moving));
 
         // A companion `if` is copied together with the two cases it chooses
-        // between, so neither of those may declare a name either
+        // between, so neither of those may declare a name or name a branch
         if (companion.at(companion.size() - 1).to_property() == "if") {
           for (const auto &name : {"then", "else"}) {
-            ONLY_CONTINUE_IF(!declares_identifier_within(
-                frame, sourcemeta::core::to_weak_pointer(
-                           here.concat(companion.initial())
-                               .concat(sourcemeta::core::Pointer{name}))));
+            const auto case_pointer{sourcemeta::core::to_weak_pointer(
+                here.concat(companion.initial())
+                    .concat(sourcemeta::core::Pointer{name}))};
+            ONLY_CONTINUE_IF(!declares_identifier_within(frame, case_pointer));
+            ONLY_CONTINUE_IF(!names_into(frame, case_pointer, moving));
           }
         }
       }
