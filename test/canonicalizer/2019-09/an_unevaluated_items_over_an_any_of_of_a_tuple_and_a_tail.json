@@ -1,0 +1,63 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "array",
+    "anyOf": [
+      {
+        "items": [ { "type": "string" } ],
+        "additionalItems": { "type": "string" }
+      },
+      { "items": [ { "type": "string" }, { "type": "string" } ] }
+    ],
+    "unevaluatedItems": { "type": "integer" }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/9" } ] },
+      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
+      "2": {
+        "items": [ { "$ref": "#/$defs/3" } ],
+        "additionalItems": { "$ref": "#/$defs/3" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
+      },
+      "3": { "type": "string", "minLength": 0 },
+      "4": true,
+      "5": { "allOf": [ { "$ref": "#/$defs/6" }, { "$ref": "#/$defs/7" } ] },
+      "6": {
+        "items": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/3" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/4" }
+      },
+      "7": {
+        "additionalItems": { "$ref": "#/$defs/8" },
+        "items": [ { "$ref": "#/$defs/4" }, { "$ref": "#/$defs/4" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
+      },
+      "8": { "type": "integer", "multipleOf": 1 },
+      "9": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/4" },
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
+      }
+    }
+  },
+  "examples": [ [], [ "a" ], [ "a", "a" ], [ "a", "b", 1 ] ],
+  "counterExamples": [ [ "a", 1 ], [ 1 ] ]
+}

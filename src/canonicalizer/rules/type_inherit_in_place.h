@@ -26,7 +26,8 @@ public:
     // A type read off a sibling or an ancestor holds where this subschema
     // sits, and says nothing about anywhere else it is reached from. Writing
     // it in would narrow the subschema for every reference that arrives with
-    // surroundings of its own
+    // surroundings of its own. A name for this very subschema is the cheap
+    // case, and the walks below ask the same of everywhere in between
     ONLY_CONTINUE_IF(!frame.has_references_to(location.pointer));
     ONLY_CONTINUE_IF(
         !vocabularies.contains_any(
@@ -59,6 +60,10 @@ public:
         })};
 
     if (ancestor.has_value()) {
+      // Reaching this subschema from the ancestor is what makes the type hold,
+      // so a name for anywhere along that way is an arrival that skips it
+      ONLY_CONTINUE_IF(!names_on_the_way_down(frame, ancestor.value().get(),
+                                              location.pointer));
       const auto &ancestor_type{
           sourcemeta::core::get(root, ancestor.value().get()).at("type")};
       if (ancestor_type.is_array()) {
@@ -93,8 +98,12 @@ public:
         break;
       }
 
+      // The branches are read together only where they sit, so a name for
+      // anywhere between them and this subschema arrives without the others
       if (walk_keyword_type == SchemaKeywordType::ApplicatorElementsInPlace &&
-          walk_relative.size() >= 2 && walk_relative.at(1).is_index()) {
+          walk_relative.size() >= 2 && walk_relative.at(1).is_index() &&
+          !names_on_the_way_down(frame, walk_parent_pointer,
+                                 location.pointer)) {
         const auto branch_index{walk_relative.at(1).to_index()};
         const auto &allof_parent{
             sourcemeta::core::get(root, walk_parent_pointer)};
