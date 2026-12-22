@@ -1,0 +1,77 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "array",
+    "if": { "items": [ { "type": "string" } ] },
+    "then": { "minItems": 1 },
+    "else": true,
+    "unevaluatedItems": false,
+    "allOf": [ { "$ref": "#/then" }, { "$ref": "#/then" } ]
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" }
+        ]
+      },
+      "1": { "allOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/4" } ] },
+      "2": {
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/3" },
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "3": true,
+      "4": {
+        "items": [ { "$ref": "#/$defs/3" } ],
+        "additionalItems": { "$ref": "#/$defs/5" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "5": { "not": { "$ref": "#/$defs/3" } },
+      "6": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/3" },
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "7": {
+        "if": { "$ref": "#/$defs/9" },
+        "then": { "$ref": "#/$defs/1" },
+        "else": { "$ref": "#/$defs/8" }
+      },
+      "8": {
+        "items": { "$ref": "#/$defs/5" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "9": {
+        "items": [ { "$ref": "#/$defs/10" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/3" }
+      },
+      "10": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ [ "a" ] ],
+  "counterExamples": [ [], [ "a", "b" ], [ 1 ] ]
+}

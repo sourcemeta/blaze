@@ -118,6 +118,12 @@ public:
     // index past the run that is evaluated, which is what `additionalItems`
     // says
     this->destination_ = this->reach_.prefix == 0 ? "items" : "additionalItems";
+
+    // Renaming onto a keyword already stated here would take its subschema
+    // away, and the dialect only leaves that subschema aside while no tuple
+    // sits beside it, which the padding is about to put there. The rule that
+    // drops such a keyword outright gets there first unless something names it
+    ONLY_CONTINUE_IF(!schema.defines(this->destination_));
     return true;
   }
 
@@ -326,11 +332,6 @@ private:
   [[nodiscard]] static auto
   unevaluated_items_is_unreachable(const sourcemeta::core::JSON &schema,
                                    const ItemReach reach) -> bool {
-    const auto &keyword{schema.at("unevaluatedItems")};
-    if (keyword.is_boolean() && keyword.to_boolean()) {
-      return true;
-    }
-
     if (!type_admits_array(schema) || reach.every) {
       return true;
     }

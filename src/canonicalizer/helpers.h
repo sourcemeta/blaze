@@ -739,8 +739,9 @@ inline auto item_reach_of(
   // applies to no index at all every index was evaluated already. Either way a
   // schema that holds one evaluates the lot
   if (count_own_unevaluated_items && schema.defines("unevaluatedItems") &&
-      vocabularies.contains(
-          SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) {
+      vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED})) {
     return everything_evaluated();
   }
 

@@ -1,0 +1,69 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": [ "array", "object" ],
+    "items": [ { "type": "string" } ],
+    "dependentSchemas": { "a": { "minItems": 0 } },
+    "unevaluatedItems": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "anyOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/7" } ] },
+      "1": { "allOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
+      "2": {
+        "type": "array",
+        "items": [ { "$ref": "#/$defs/4" } ],
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/3" }
+      },
+      "3": true,
+      "4": { "type": "string", "minLength": 0 },
+      "5": {
+        "additionalItems": { "$ref": "#/$defs/6" },
+        "items": [ { "$ref": "#/$defs/3" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "6": { "not": { "$ref": "#/$defs/3" } },
+      "7": { "allOf": [ { "$ref": "#/$defs/8" }, { "$ref": "#/$defs/11" } ] },
+      "8": { "anyOf": [ { "$ref": "#/$defs/9" }, { "$ref": "#/$defs/12" } ] },
+      "9": { "allOf": [ { "$ref": "#/$defs/10" }, { "$ref": "#/$defs/11" } ] },
+      "10": {
+        "properties": { "a": { "$ref": "#/$defs/6" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "11": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "12": { "allOf": [ { "$ref": "#/$defs/13" }, { "$ref": "#/$defs/11" } ] },
+      "13": {
+        "type": "object",
+        "required": [ "a" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "properties": { "a": { "$ref": "#/$defs/3" } },
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      }
+    }
+  },
+  "examples": [ [], [ "a" ], {}, { "a": 1 } ],
+  "counterExamples": [ [ "a", "b" ], [ 1 ], "x" ]
+}
