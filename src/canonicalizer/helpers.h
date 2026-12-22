@@ -601,11 +601,6 @@ dependent_schemas_without_validation(const sourcemeta::core::JSON &schema,
        SchemaVocabularies::Known::JSON_SCHEMA_2020_12_VALIDATION});
 }
 
-// `x-format-assertion` only ever speaks about a `format` written in the same
-// schema object, so whatever receives `format` has to receive this with it.
-// Parting the two turns an assertion back into an annotation, and the schema
-// that comes out accepts what the one going in refuses. The marker moves
-// rather than being copied, so it is still annotated once
 /// The leading run of array indexes that a schema evaluates. The 2019-09
 /// applicator vocabulary feeds `unevaluatedItems` from the `items` and
 /// `additionalItems` annotations alone, and both of those name a prefix, so one
@@ -711,6 +706,24 @@ declares_identifier_within(const SchemaFrame &frame,
         return (location.type == SchemaFrame::LocationType::Resource ||
                 location.type == SchemaFrame::LocationType::Anchor) &&
                location.pointer.starts_with(pointer);
+      });
+}
+
+// Whether anything the given subschema names leads into the given region. A
+// rewrite that moves that region leaves such a pointer meaning somewhere else,
+// and the copies of the subschema are never asked about it, since the keyword
+// that stated it is gone by the time anything could be
+inline auto names_into(const SchemaFrame &frame,
+                       const sourcemeta::core::WeakPointer &from,
+                       const sourcemeta::core::WeakPointer &region) -> bool {
+  return frame.any_reference_from(
+      from,
+      [&frame, &region](const sourcemeta::core::SchemaReferenceType,
+                        const sourcemeta::core::WeakPointer &,
+                        const SchemaFrame::Reference &reference) -> bool {
+        const auto destination{frame.traverse(reference.destination)};
+        return destination.has_value() &&
+               destination.value().get().pointer.starts_with(region);
       });
 }
 
@@ -937,6 +950,11 @@ inline auto item_reach_of(
   return bounds;
 }
 
+// `x-format-assertion` only ever speaks about a `format` written in the same
+// schema object, so whatever receives `format` has to receive this with it.
+// Parting the two turns an assertion back into an annotation, and the schema
+// that comes out accepts what the one going in refuses. The marker moves
+// rather than being copied, so it is still annotated once
 inline auto move_format_assertion(const sourcemeta::core::JSON &from,
                                   sourcemeta::core::JSON &into) -> bool {
   if (!from.is_object() || !into.is_object() || !into.defines("format")) {

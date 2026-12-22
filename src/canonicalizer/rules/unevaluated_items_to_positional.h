@@ -86,9 +86,23 @@ public:
           location.pointer,
           sourcemeta::core::WeakPointer::Token{std::cref(keyword)}));
 
+      // What the keyword holds is copied into every branch, so a name it
+      // declares would name the same place as many times over
+      const auto keyword_pointer{sourcemeta::core::to_weak_pointer(
+          here.concat(sourcemeta::core::Pointer{"unevaluatedItems"}))};
+      ONLY_CONTINUE_IF(!declares_identifier_within(frame, keyword_pointer));
+
       this->branching_ = branching.front();
       this->copies_branches_ = names_counted_branches(this->branching_);
       this->conditional_ = schema_states_conditional(schema, this->branching_);
+
+      // The branches move inside wrappers unless they are copied in place, so
+      // what the keyword names among them would come to mean the wrapper
+      if (!this->conditional_ && !this->copies_branches_) {
+        ONLY_CONTINUE_IF(!names_into(
+            frame, keyword_pointer,
+            sourcemeta::core::to_weak_pointer(here.concat(this->branching_))));
+      }
 
       // Branches that are copied cannot carry a name, since the copy would
       // name the same place a second time
@@ -103,6 +117,17 @@ public:
       for (const auto &companion : this->companions_) {
         ONLY_CONTINUE_IF(!declares_identifier_within(
             frame, sourcemeta::core::to_weak_pointer(here.concat(companion))));
+
+        // A companion `if` is copied together with the two cases it chooses
+        // between, so neither of those may declare a name either
+        if (companion.at(companion.size() - 1).to_property() == "if") {
+          for (const auto &name : {"then", "else"}) {
+            ONLY_CONTINUE_IF(!declares_identifier_within(
+                frame, sourcemeta::core::to_weak_pointer(
+                           here.concat(companion.initial())
+                               .concat(sourcemeta::core::Pointer{name}))));
+          }
+        }
       }
 
       if (!this->conditional_) {
@@ -128,6 +153,15 @@ public:
             frame, sourcemeta::core::to_weak_pointer(chooser_pointer)));
         this->then_reach_ = this->reach_;
         return true;
+      }
+
+      // Both cases move inside a wrapper, so what the keyword names there
+      // would come to mean the wrapper instead of the case
+      for (const auto &name : {"then", "else"}) {
+        ONLY_CONTINUE_IF(!names_into(
+            frame, keyword_pointer,
+            sourcemeta::core::to_weak_pointer(chooser_pointer.initial().concat(
+                sourcemeta::core::Pointer{name}))));
       }
 
       this->then_reach_ =
