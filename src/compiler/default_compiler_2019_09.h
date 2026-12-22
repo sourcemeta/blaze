@@ -270,15 +270,20 @@ inline auto compiler_2019_09_applicator_unevaluateditems(
     const auto &keyword{dependency.back().to_property()};
     const auto &subschema{
         sourcemeta::core::get(context.global.root, dependency)};
-    // NOLINTBEGIN(bugprone-branch-clone)
-    if (keyword == "items" &&
-        (subschema.is_object() || subschema.is_boolean())) {
-      return {};
+    if ((keyword == "items" &&
+         (subschema.is_object() || subschema.is_boolean())) ||
+        keyword == "additionalItems" || keyword == "unevaluatedItems") {
+      if (!requires_evaluation(context)) {
+        return {};
+      }
+
+      // Nothing is left for this keyword to assert, but an adjacent `items` or
+      // `additionalItems` leaves marking the items it evaluated to this
+      // keyword, so an outer `unevaluatedItems` that observes this location
+      // through a disjunction or a condition would otherwise see none of them
+      return {make(InstructionIndex::LoopItemsUnevaluated, context, ValueNone{},
+                   Instructions{})};
     }
-    if (keyword == "additionalItems" || keyword == "unevaluatedItems") {
-      return {};
-    }
-    // NOLINTEND(bugprone-branch-clone)
   }
 
   Instructions children{compile(context.relative(),

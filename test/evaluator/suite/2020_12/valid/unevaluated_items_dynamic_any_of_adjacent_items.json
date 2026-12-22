@@ -1,0 +1,49 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [ { "items": true, "unevaluatedItems": false } ],
+    "unevaluatedItems": false
+  },
+  "instance": [ "a", "b" ],
+  "valid": true,
+  "fast": {
+    "pre": [
+      [ "LogicalOrEvaluate", "/anyOf", "#/anyOf", "" ],
+      [ "LoopItemsUnevaluated", "/anyOf/0/unevaluatedItems", "#/anyOf/0/unevaluatedItems", "" ],
+      [ "LoopItemsUnevaluated", "/unevaluatedItems", "#/unevaluatedItems", "" ]
+    ],
+    "post": [
+      [ true, "LoopItemsUnevaluated", "/anyOf/0/unevaluatedItems", "#/anyOf/0/unevaluatedItems", "" ],
+      [ true, "LogicalOrEvaluate", "/anyOf", "#/anyOf", "" ],
+      [ true, "LoopItemsUnevaluated", "/unevaluatedItems", "#/unevaluatedItems", "" ]
+    ],
+    "descriptions": [
+      "The array items not covered by other array keywords, if any, were expected to validate against this subschema",
+      "The array value was expected to validate against the given subschema",
+      "The array items not covered by other array keywords, if any, were expected to validate against this subschema"
+    ]
+  },
+  "exhaustive": {
+    "pre": [
+      [ "LogicalOrEvaluate", "/anyOf", "#/anyOf", "" ],
+      [ "LogicalWhenArraySizeGreater", "/anyOf/0/items", "#/anyOf/0/items", "" ],
+      [ "Annotation", "/anyOf/0/items", "#/anyOf/0/items", "" ],
+      [ "LoopItemsUnevaluated", "/anyOf/0/unevaluatedItems", "#/anyOf/0/unevaluatedItems", "" ],
+      [ "LoopItemsUnevaluated", "/unevaluatedItems", "#/unevaluatedItems", "" ]
+    ],
+    "post": [
+      [ true, "Annotation", "/anyOf/0/items", "#/anyOf/0/items", "", true ],
+      [ true, "LogicalWhenArraySizeGreater", "/anyOf/0/items", "#/anyOf/0/items", "" ],
+      [ true, "LoopItemsUnevaluated", "/anyOf/0/unevaluatedItems", "#/anyOf/0/unevaluatedItems", "" ],
+      [ true, "LogicalOrEvaluate", "/anyOf", "#/anyOf", "" ],
+      [ true, "LoopItemsUnevaluated", "/unevaluatedItems", "#/unevaluatedItems", "" ]
+    ],
+    "descriptions": [
+      "Every item in the array value was successfully validated",
+      "The array value contains additional items not described by related keywords",
+      "The array items not covered by other array keywords, if any, were expected to validate against this subschema",
+      "The array value was expected to validate against the given subschema",
+      "The array items not covered by other array keywords, if any, were expected to validate against this subschema"
+    ]
+  }
+}
