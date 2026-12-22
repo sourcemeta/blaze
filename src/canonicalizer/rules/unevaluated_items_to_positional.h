@@ -50,8 +50,21 @@ public:
       // copied, so a set declaring a name is the one to choose as that set. At
       // most one of them can be handled that way
       const auto here{sourcemeta::core::to_pointer(location.pointer)};
+
+      // The front set is the one whose branches move rather than get copied,
+      // and a `oneOf` is copied wherever it sits, so anything else goes first
       for (auto &candidate : branching) {
-        if (declares_identifier_within(frame, sourcemeta::core::to_weak_pointer(
+        if (!names_counted_branches(candidate)) {
+          std::swap(branching.front(), candidate);
+          break;
+        }
+      }
+
+      // Moving a branch keeps the one name it had, where copying it would name
+      // the same place twice, so a set that declares one goes to the front
+      for (auto &candidate : branching) {
+        if (!names_counted_branches(candidate) &&
+            declares_identifier_within(frame, sourcemeta::core::to_weak_pointer(
                                                   here.concat(candidate)))) {
           std::swap(branching.front(), candidate);
           break;
@@ -74,7 +87,16 @@ public:
           sourcemeta::core::WeakPointer::Token{std::cref(keyword)}));
 
       this->branching_ = branching.front();
+      this->copies_branches_ = names_counted_branches(this->branching_);
       this->conditional_ = schema_states_conditional(schema, this->branching_);
+
+      // Branches that are copied cannot carry a name, since the copy would
+      // name the same place a second time
+      if (this->copies_branches_) {
+        ONLY_CONTINUE_IF(!declares_identifier_within(
+            frame,
+            sourcemeta::core::to_weak_pointer(here.concat(this->branching_))));
+      }
 
       // Every other set of branches is copied into this one, so none of them
       // may declare a name that would then be declared twice
@@ -172,11 +194,30 @@ public:
           current.concat(sourcemeta::core::JSON::String{this->destination_}));
     }
 
-    // Each branch gained a wrapper around it, so a name for the branch itself
-    // now names the wrapper, and what the branch said sits one level further in
-    if (this->conditional_ || this->branching_.empty()) {
+    // Branches that were copied rather than moved are still where they were,
+    // and a name for one of them still means what it meant
+    if (this->branching_.empty() || this->copies_branches_) {
       return std::nullopt;
     }
+
+    // Each case gained a wrapper around it, so a name for the case itself now
+    // names the wrapper, which asks for the keyword too. What the case said
+    // sits one level further in, and that is what such a name meant
+    if (this->conditional_) {
+      const auto node{current.concat(this->branching_.initial())};
+      for (const auto &name : {"then", "else"}) {
+        const auto wrapped{node.concat(sourcemeta::core::Pointer{name})};
+        if (target.starts_with(wrapped)) {
+          return wrapped.concat(sourcemeta::core::Pointer{"allOf", 0})
+              .concat(target.slice(wrapped.size()));
+        }
+      }
+
+      return std::nullopt;
+    }
+
+    // Each branch gained a wrapper around it, so a name for the branch itself
+    // now names the wrapper, and what the branch said sits one level further in
 
     const auto branches{current.concat(this->branching_)};
     if (!target.starts_with(branches) || target.size() <= branches.size() ||
@@ -201,8 +242,8 @@ private:
     const auto subschema{schema.at("unevaluatedItems")};
     auto branches{sourcemeta::core::JSON::make_array()};
 
-    auto &disjunction{sourcemeta::core::get(schema, this->branching_)};
-    for (const auto &branch : disjunction.as_array()) {
+    for (const auto &branch :
+         sourcemeta::core::get(schema, this->branching_).as_array()) {
       auto wrapper{wrap(branch, this->reach_, subschema)};
       for (const auto &companion : this->companions_) {
         wrapper.at("allOf").push_back(carrier_for(schema, companion));
@@ -211,7 +252,24 @@ private:
       branches.push_back(std::move(wrapper));
     }
 
-    disjunction = std::move(branches);
+    // Exactly one of these branches holds, and asking each of them to answer
+    // for the keyword as well would change how many do. So the branches stay
+    // as they are, keeping that count, and a copy of them answers for the
+    // keyword beside them. Only the branch that holds can answer there, which
+    // makes the copy ask exactly what the keyword asked where it stood
+    if (this->copies_branches_) {
+      auto carrier{sourcemeta::core::JSON::make_object()};
+      carrier.assign("anyOf", std::move(branches));
+      auto conjunction{schema.defines("allOf") && schema.at("allOf").is_array()
+                           ? schema.at("allOf")
+                           : sourcemeta::core::JSON::make_array()};
+      conjunction.push_back(std::move(carrier));
+      schema.assign("allOf", std::move(conjunction));
+      schema.erase("unevaluatedItems");
+      return;
+    }
+
+    sourcemeta::core::get(schema, this->branching_) = std::move(branches);
     schema.erase("unevaluatedItems");
   }
 
@@ -320,6 +378,14 @@ private:
            &node.at("if") == &sourcemeta::core::get(schema, path);
   }
 
+  // Whether a set of branches counts how many of them hold, which copying them
+  // preserves and asking more of them does not
+  [[nodiscard]] static auto
+  names_counted_branches(const sourcemeta::core::Pointer &path) -> bool {
+    return !path.empty() && path.at(path.size() - 1).is_property() &&
+           path.at(path.size() - 1).to_property() == "oneOf";
+  }
+
   static auto pad_to(sourcemeta::core::JSON &items, const std::size_t length)
       -> void {
     while (items.size() < length) {
@@ -373,6 +439,7 @@ private:
   mutable ItemReach then_reach_;
   mutable bool copies_condition_{false};
   mutable bool conditional_{false};
+  mutable bool copies_branches_{false};
   mutable sourcemeta::core::JSON::String destination_;
   mutable sourcemeta::core::Pointer branching_;
   mutable std::vector<sourcemeta::core::Pointer> companions_;

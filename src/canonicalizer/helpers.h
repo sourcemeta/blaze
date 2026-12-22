@@ -859,12 +859,69 @@ inline auto item_reach_of(
       continue;
     }
 
+    // Exactly one of these holds, so the reach is whichever one that is.
+    // Moving the keyword past them asks each to answer for the keyword too,
+    // which is to make them stricter, and that changes how many of them hold.
+    // That count is the one thing this keyword goes by, so the keyword only
+    // moves past branches that agree on how far they reach, where which of
+    // them holds makes no difference to what is left unevaluated
+    if (entry.first == "oneOf" && entry.second.is_array() &&
+        !entry.second.empty()) {
+      std::optional<ItemReach> shared;
+      for (std::size_t index = 0; index < entry.second.size(); index += 1) {
+        const auto branch_pointer{
+            current.concat(sourcemeta::core::Pointer{"oneOf", index})};
+        const auto branch{
+            frame.traverse(sourcemeta::core::to_weak_pointer(branch_pointer))};
+        if (!branch.has_value()) {
+          return std::nullopt;
+        }
+
+        const auto nested{item_reach_of(root, frame, walker, resolver,
+                                        branch.value().get(), true, visiting)};
+        if (!nested.has_value() || !item_reach_is_determinate(nested.value())) {
+          shared.reset();
+          break;
+        }
+
+        if (!shared.has_value() && index > 0) {
+          break;
+        }
+
+        if (!shared.has_value()) {
+          shared = nested.value().lower;
+        } else if (shared.value().every != nested.value().lower.every ||
+                   shared.value().prefix != nested.value().lower.prefix) {
+          shared.reset();
+          break;
+        }
+      }
+
+      if (shared.has_value()) {
+        bounds.lower = wider_item_reach(bounds.lower, shared.value());
+        bounds.upper = wider_item_reach(bounds.upper, shared.value());
+        continue;
+      }
+
+      // They do not agree, so which one holds has to be told apart after all,
+      // and only the caller can do that
+      if (branching == nullptr) {
+        return std::nullopt;
+      }
+
+      branching->push_back(
+          prefix.concat(sourcemeta::core::Pointer{entry.first}));
+      continue;
+    }
+
     // Which of these branches holds decides how far the reach goes, so the
     // caller is told about them and they say nothing here. Only the schema the
     // caller asked about can be told apart this way, since only there does the
-    // caller have somewhere to put the keyword
-    if ((entry.first == "anyOf" || entry.first == "oneOf") &&
-        entry.second.is_array() && !entry.second.empty()) {
+    // caller have somewhere to put the keyword. Holding one of them is enough,
+    // and that stays true of branches each asked to answer for the keyword as
+    // well, so the one that reaches furthest still holds wherever it did
+    if (entry.first == "anyOf" && entry.second.is_array() &&
+        !entry.second.empty()) {
       if (branching == nullptr) {
         return std::nullopt;
       }

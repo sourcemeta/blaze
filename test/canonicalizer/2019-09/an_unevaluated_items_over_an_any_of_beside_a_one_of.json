@@ -14,7 +14,7 @@
         "allOf": [
           { "$ref": "#/$defs/1" },
           { "$ref": "#/$defs/4" },
-          { "$ref": "#/$defs/5" },
+          { "$ref": "#/$defs/6" },
           { "$ref": "#/$defs/7" }
         ]
       },
@@ -30,6 +30,16 @@
       "2": true,
       "3": { "type": "string", "minLength": 0 },
       "4": {
+        "items": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/2" } ],
+        "additionalItems": { "$ref": "#/$defs/5" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/2" },
+        "minContains": 0
+      },
+      "5": { "not": { "$ref": "#/$defs/2" } },
+      "6": {
         "items": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/3" } ],
         "type": "array",
         "uniqueItems": false,
@@ -38,16 +48,6 @@
         "minContains": 0,
         "additionalItems": { "$ref": "#/$defs/2" }
       },
-      "5": {
-        "items": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/2" } ],
-        "additionalItems": { "$ref": "#/$defs/6" },
-        "type": "array",
-        "uniqueItems": false,
-        "minItems": 0,
-        "contains": { "$ref": "#/$defs/2" },
-        "minContains": 0
-      },
-      "6": { "not": { "$ref": "#/$defs/2" } },
       "7": {
         "type": "array",
         "uniqueItems": false,

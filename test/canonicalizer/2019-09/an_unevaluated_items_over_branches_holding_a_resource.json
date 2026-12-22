@@ -17,79 +17,76 @@
       "0": {
         "allOf": [
           { "$ref": "#/$defs/1" },
-          { "$ref": "#/$defs/6" },
-          { "$ref": "#/$defs/17" }
+          { "$ref": "#/$defs/11" },
+          { "$ref": "#/$defs/14" }
         ]
       },
-      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
-      "2": {
+      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/8" } ] },
+      "2": { "allOf": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/6" } ] },
+      "3": {
+        "items": [ { "$ref": "#/$defs/5" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/4" }
+      },
+      "4": true,
+      "5": { "type": "string", "minLength": 0 },
+      "6": {
+        "additionalItems": { "$ref": "#/$defs/7" },
         "items": [ { "$ref": "#/$defs/4" } ],
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0,
-        "additionalItems": { "$ref": "#/$defs/3" }
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
       },
-      "3": true,
-      "4": { "type": "string", "minLength": 0 },
-      "5": {
+      "7": { "not": { "$ref": "#/$defs/4" } },
+      "8": { "allOf": [ { "$ref": "#/$defs/9" }, { "$ref": "#/$defs/10" } ] },
+      "9": {
+        "items": [ { "$ref": "#/$defs/5" }, { "$ref": "#/$defs/5" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/4" }
+      },
+      "10": {
+        "additionalItems": { "$ref": "#/$defs/7" },
         "items": [ { "$ref": "#/$defs/4" }, { "$ref": "#/$defs/4" } ],
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0,
-        "additionalItems": { "$ref": "#/$defs/3" }
+        "contains": { "$ref": "#/$defs/4" },
+        "minContains": 0
       },
-      "6": { "oneOf": [ { "$ref": "#/$defs/7" }, { "$ref": "#/$defs/15" } ] },
-      "7": { "allOf": [ { "$ref": "#/$defs/8" }, { "$ref": "#/$defs/9" } ] },
-      "8": {
+      "11": { "oneOf": [ { "$ref": "#/$defs/12" }, { "$ref": "#/$defs/13" } ] },
+      "12": {
         "maxItems": 1,
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
+        "contains": { "$ref": "#/$defs/4" },
         "minContains": 0,
-        "items": { "$ref": "#/$defs/3" }
+        "items": { "$ref": "#/$defs/4" }
       },
-      "9": { "anyOf": [ { "$ref": "#/$defs/10" }, { "$ref": "#/$defs/13" } ] },
-      "10": { "allOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/11" } ] },
-      "11": {
-        "additionalItems": { "$ref": "#/$defs/12" },
-        "items": [ { "$ref": "#/$defs/3" } ],
-        "type": "array",
-        "uniqueItems": false,
-        "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0
-      },
-      "12": { "not": { "$ref": "#/$defs/3" } },
-      "13": { "allOf": [ { "$ref": "#/$defs/5" }, { "$ref": "#/$defs/14" } ] },
-      "14": {
-        "additionalItems": { "$ref": "#/$defs/12" },
-        "items": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/3" } ],
-        "type": "array",
-        "uniqueItems": false,
-        "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0
-      },
-      "15": { "allOf": [ { "$ref": "#/$defs/16" }, { "$ref": "#/$defs/9" } ] },
-      "16": {
+      "13": {
         "minItems": 2,
         "type": "array",
         "uniqueItems": false,
-        "items": { "$ref": "#/$defs/3" },
-        "contains": { "$ref": "#/$defs/3" },
+        "items": { "$ref": "#/$defs/4" },
+        "contains": { "$ref": "#/$defs/4" },
         "minContains": 0
       },
-      "17": {
+      "14": {
         "type": "array",
         "uniqueItems": false,
-        "items": { "$ref": "#/$defs/3" },
+        "items": { "$ref": "#/$defs/4" },
         "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
+        "contains": { "$ref": "#/$defs/4" },
         "minContains": 0
       }
     }
