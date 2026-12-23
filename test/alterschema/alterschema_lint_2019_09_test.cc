@@ -6133,3 +6133,130 @@ TEST(definitions_not_at_resource_root_hyper_schema) {
       "/$defs");
   EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
 }
+
+TEST(definitions_not_at_resource_root_top_level_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "definitions": {
+      "foo": { "type": "object" }
+    },
+    "$ref": "#/definitions/foo"
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "", "definitions_to_defs",
+                    "`definitions` was superseded by `$defs` in 2019-09 and "
+                    "later versions",
+                    true);
+}
+
+TEST(definitions_not_at_resource_root_nested_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "$ref": "#/properties/foo/definitions/bar"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 2);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo", "definitions_to_defs",
+                    "`definitions` was superseded by `$defs` in 2019-09 and "
+                    "later versions",
+                    true);
+  EXPECT_LINT_TRACE(traces, 1, "/properties/foo",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(1)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(1)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(1)).description.has_value());
+}
+
+TEST(definitions_not_at_resource_root_nested_defs_and_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "$defs": {
+          "bar": { "type": "string" }
+        },
+        "definitions": {
+          "baz": { "minLength": 1 }
+        },
+        "allOf": [
+          { "$ref": "#/properties/foo/$defs/bar" },
+          { "$ref": "#/properties/foo/definitions/baz" }
+        ]
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 2);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/$defs");
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(1)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(definitions_not_at_resource_root_nested_resource_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/root",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "$id": "https://example.com/nested",
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "$ref": "#/definitions/bar"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo", "definitions_to_defs",
+                    "`definitions` was superseded by `$defs` in 2019-09 and "
+                    "later versions",
+                    true);
+}

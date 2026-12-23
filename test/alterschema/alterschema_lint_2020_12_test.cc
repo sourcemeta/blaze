@@ -14247,3 +14247,53 @@ TEST(definitions_not_at_resource_root_referenced_nested_defs_kept) {
 
   EXPECT_EQ(document, expected);
 }
+
+TEST(definitions_not_at_resource_root_top_level_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "definitions": {
+      "foo": { "type": "object" }
+    },
+    "$ref": "#/definitions/foo"
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "", "definitions_to_defs",
+                    "`definitions` was superseded by `$defs` in 2019-09 and "
+                    "later versions",
+                    true);
+}
+
+TEST(definitions_not_at_resource_root_nested_resource_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/root",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "$id": "https://example.com/nested",
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "$ref": "#/definitions/bar"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo", "definitions_to_defs",
+                    "`definitions` was superseded by `$defs` in 2019-09 and "
+                    "later versions",
+                    true);
+}
