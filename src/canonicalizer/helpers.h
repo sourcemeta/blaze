@@ -692,9 +692,7 @@ inline auto stated_item_reach(const sourcemeta::core::JSON &schema)
 /// reference that comes back round therefore contributes nothing of its own,
 /// which is the least fixpoint of a cycle
 // Copying a subschema takes along whatever it declares, and one identifier
-// declared in two places names them both at once, which framing turns down. The
-// driver takes identifiers away at the end of every round, so standing aside
-// while one is still there is a wait rather than a refusal
+// declared in two places names them both at once, which framing turns down
 inline auto
 declares_identifier_within(const SchemaFrame &frame,
                            const sourcemeta::core::WeakPointer &pointer)
@@ -707,6 +705,95 @@ declares_identifier_within(const SchemaFrame &frame,
                 location.type == SchemaFrame::LocationType::Anchor) &&
                location.pointer.starts_with(pointer);
       });
+}
+
+// A base URI is what the references inside a subschema read their own spelling
+// against, so a copy cannot go without one the way it can go without a name
+inline auto
+declares_resource_within(const SchemaFrame &frame,
+                         const sourcemeta::core::WeakPointer &pointer) -> bool {
+  return frame.any_location(
+      [&pointer](const sourcemeta::core::SchemaReferenceType,
+                 const std::string_view,
+                 const SchemaFrame::Location &location) -> bool {
+        return location.type == SchemaFrame::LocationType::Resource &&
+               location.pointer.starts_with(pointer);
+      });
+}
+
+// Where the names inside a subschema sit, each read from the subschema itself.
+// A copy drops them, since the original keeps standing and is what every name
+// it declared goes on meaning
+inline auto names_within(const SchemaFrame &frame,
+                         const sourcemeta::core::WeakPointer &pointer)
+    -> std::vector<sourcemeta::core::Pointer> {
+  std::vector<sourcemeta::core::Pointer> result;
+  frame.for_each_location(
+      [&result, &pointer](const sourcemeta::core::SchemaReferenceType,
+                          const std::string_view,
+                          const SchemaFrame::Location &location) -> void {
+        if (location.type == SchemaFrame::LocationType::Anchor &&
+            location.pointer.starts_with(pointer)) {
+          result.push_back(sourcemeta::core::to_pointer(
+              location.pointer.resolve_from(pointer)));
+        }
+      });
+
+  return result;
+}
+
+/// A reference inside a copy, with the spelling it has to read once what it
+/// named has moved
+struct MovedReference {
+  sourcemeta::core::Pointer origin;
+  sourcemeta::core::JSON::String spelling;
+};
+
+// Where a branch has gone once the set it sits in is wrapped a level down,
+// spelled the way a reference reads it. The answer is a pointer read from the
+// document root, so it only says what it means where the root is what a
+// fragment reads against. A destination carrying a base of its own is one that
+// some resource names, and a pointer from the root is not how a reference
+// inside that resource would reach it, so this answers nothing for those
+inline auto moved_reference(const SchemaFrame &frame,
+                            const sourcemeta::core::WeakPointer &region,
+                            const SchemaFrame::Reference &reference)
+    -> std::optional<sourcemeta::core::JSON::String> {
+  if (!reference.base.empty()) {
+    return std::nullopt;
+  }
+
+  const auto destination{frame.traverse(reference.destination)};
+  if (!destination.has_value()) {
+    return std::nullopt;
+  }
+
+  const auto &pointer{destination.value().get().pointer};
+  if (!pointer.starts_with(region) || pointer.size() <= region.size() ||
+      !pointer.at(region.size()).is_index()) {
+    return std::nullopt;
+  }
+
+  const auto moved{
+      sourcemeta::core::to_pointer(pointer.slice(0, region.size() + 1))
+          .concat(sourcemeta::core::Pointer{"allOf", 0})
+          .concat(
+              sourcemeta::core::to_pointer(pointer.slice(region.size() + 1)))};
+  return sourcemeta::core::to_uri(moved).recompose();
+}
+
+// Takes those names out of a copy. The pointers come from the frame, so each
+// one leads to a subschema that truly declared a name, and never to a member
+// that happens to be spelled the same
+inline auto erase_names(sourcemeta::core::JSON &copy,
+                        const std::vector<sourcemeta::core::Pointer> &names)
+    -> void {
+  for (const auto &name : names) {
+    auto &target{sourcemeta::core::get(copy, name)};
+    if (target.is_object()) {
+      target.erase("$anchor");
+    }
+  }
 }
 
 // Whether anything the given subschema names leads into the given region. A

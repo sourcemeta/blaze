@@ -1,4 +1,8 @@
 class InlineSingleUseRef final : public SchemaTransformRule {
+private:
+  // NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
+  static inline const std::string KEYWORD{"$ref"};
+
 public:
   using reframe_after_transform = std::true_type;
 
@@ -54,8 +58,23 @@ public:
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4}));
 
-    const auto target{frame.traverse(ref->to_string())};
+    // The spelling reads against whatever base is in scope, so what it names is
+    // the destination the frame settled for it rather than the string itself
+    auto keyword_pointer{location.pointer};
+    keyword_pointer.push_back(std::cref(KEYWORD));
+    const auto reference_entry{
+        frame.reference(SchemaReferenceType::Static, keyword_pointer)};
+    ONLY_CONTINUE_IF(reference_entry.has_value());
+    const auto target{frame.traverse(reference_entry->get().destination)};
     ONLY_CONTINUE_IF(target.has_value());
+
+    // A relative reference inside the target reads against the base in force
+    // where the target sits. Copying the target here puts it under this base
+    // instead, which is a different place for every such reference to lead, so
+    // the two have to answer to the same base for the copy to say what the
+    // target said
+    ONLY_CONTINUE_IF(target->get().base == location.base);
+
     const auto &target_pointer{target->get().pointer};
 
     if (target_pointer.size() < 2 || !target_pointer.at(0).is_property()) {

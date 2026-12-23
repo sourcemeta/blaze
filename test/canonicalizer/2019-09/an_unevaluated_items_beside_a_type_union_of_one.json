@@ -1,0 +1,68 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$comment": "Collapsing the only branch of an `allOf` must not write over what the schema beside it already states",
+    "type": [ "array" ],
+    "minItems": 2,
+    "oneOf": [
+      {
+        "anyOf": [
+          true,
+          { "contains": true, "anyOf": [ { "$ref": "#/$defs/shared" } ] }
+        ]
+      }
+    ],
+    "unevaluatedItems": { "$ref": "#/oneOf/0/anyOf/1/contains" },
+    "$defs": { "shared": true }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" }
+        ]
+      },
+      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/4" } ] },
+      "2": {
+        "items": { "$ref": "#/$defs/3" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "3": true,
+      "4": {
+        "allOf": [
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/5" }
+        ]
+      },
+      "5": {
+        "contains": { "$ref": "#/$defs/3" },
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/3" },
+        "minItems": 1,
+        "minContains": 1
+      },
+      "6": {
+        "type": "array",
+        "minItems": 2,
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/3" },
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "7": { "anyOf": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/8" } ] },
+      "8": { "allOf": [ { "$ref": "#/$defs/3" }, { "$ref": "#/$defs/5" } ] }
+    }
+  },
+  "examples": [ [ "a", "b" ], [ "a", "b", "c" ] ],
+  "counterExamples": [ [ "a" ], [ 1 ], [], "a" ]
+}
