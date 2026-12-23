@@ -1738,3 +1738,97 @@ TEST(openapi_3_0_valid_example_string_on_string_schema) {
 
   EXPECT_EQ(document, expected);
 }
+
+TEST(openapi_3_0_definitions_not_at_resource_root_top_level) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "title": "Test",
+    "description": "A test schema",
+    "definitions": {
+      "foo": { "type": "string" }
+    },
+    "type": "string"
+  })JSON");
+
+  LINT_WITHOUT_FIX_WITH_DEFAULT_DIALECT(document, result, traces,
+                                        OPENAPI_3_0_DIALECT);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(
+      traces, 0, "", "unknown_keywords_prefix",
+      "Future versions of JSON Schema will refuse to evaluate unknown "
+      "keywords or custom keywords from optional vocabularies that don't "
+      "have an x- prefix",
+      true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(openapi_3_0_definitions_not_at_resource_root_nested_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "title": "Test",
+    "description": "A test schema",
+    "type": "object",
+    "properties": {
+      "foo": {
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX_WITH_DEFAULT_DIALECT(document, result, traces,
+                                        OPENAPI_3_0_DIALECT);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(
+      traces, 0, "/properties/foo", "unknown_keywords_prefix",
+      "Future versions of JSON Schema will refuse to evaluate unknown "
+      "keywords or custom keywords from optional vocabularies that don't "
+      "have an x- prefix",
+      true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(openapi_3_0_definitions_not_at_resource_root_nested_defs) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "title": "Test",
+    "description": "A test schema",
+    "type": "object",
+    "properties": {
+      "foo": {
+        "$defs": {
+          "bar": { "type": "string" }
+        },
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX_WITH_DEFAULT_DIALECT(document, result, traces,
+                                        OPENAPI_3_0_DIALECT);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(
+      traces, 0, "/properties/foo", "unknown_keywords_prefix",
+      "Future versions of JSON Schema will refuse to evaluate unknown "
+      "keywords or custom keywords from optional vocabularies that don't "
+      "have an x- prefix",
+      true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/$defs");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}

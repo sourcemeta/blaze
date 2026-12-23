@@ -1190,3 +1190,35 @@ TEST(non_applicable_type_specific_keywords_type_union_any) {
 
   EXPECT_EQ(document, expected);
 }
+
+TEST(definitions_not_at_resource_root_not_a_keyword) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-02/schema#",
+    "title": "Test",
+    "description": "A test schema",
+    "properties": {
+      "foo": {
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "type": "string"
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(
+      traces, 0, "/properties/foo", "unknown_keywords_prefix",
+      "Future versions of JSON Schema will refuse to evaluate unknown "
+      "keywords or custom keywords from optional vocabularies that don't "
+      "have an x- prefix",
+      true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}

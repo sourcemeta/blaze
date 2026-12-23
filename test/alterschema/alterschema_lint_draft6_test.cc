@@ -3802,3 +3802,108 @@ TEST(pattern_properties_non_ecma_regex_multiple_bad_keys) {
   EXPECT_EQ(sourcemeta::core::to_string(outcome.locations.at(1)),
             "/patternProperties/(?P<name>[a-z]+)");
 }
+
+TEST(definitions_not_at_resource_root_top_level) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "definitions": {
+      "foo": { "type": "object" }
+    },
+    "allOf": [ { "$ref": "#/definitions/foo" } ]
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_TRUE(result.first);
+  EXPECT_EQ(traces.size(), 0);
+}
+
+TEST(definitions_not_at_resource_root_nested_definitions) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "allOf": [ { "$ref": "#/properties/foo/definitions/bar" } ]
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(definitions_not_at_resource_root_nested_resource) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/schema#",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "$id": "https://example.com/nested",
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "allOf": [ { "$ref": "#/definitions/bar" } ]
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_TRUE(result.first);
+  EXPECT_EQ(traces.size(), 0);
+}
+
+TEST(definitions_not_at_resource_root_hyper_schema) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-06/hyper-schema#",
+    "title": "Test",
+    "description": "A test schema",
+    "examples": [ { "foo": "bar" } ],
+    "properties": {
+      "foo": {
+        "definitions": {
+          "bar": { "type": "string" }
+        },
+        "allOf": [ { "$ref": "#/properties/foo/definitions/bar" } ]
+      }
+    }
+  })JSON");
+
+  LINT_WITHOUT_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/properties/foo",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
