@@ -1577,6 +1577,9 @@ TEST(unknown_keywords_prefix_9) {
         "type": "string"
       }
     },
+    "properties": {
+      "foo": { "$ref": "#/definitions/MyType" }
+    },
     "customKeyword": "should be prefixed"
   })JSON");
 
@@ -1591,6 +1594,9 @@ TEST(unknown_keywords_prefix_9) {
       "MyType": {
         "type": "string"
       }
+    },
+    "properties": {
+      "foo": { "$ref": "#/definitions/MyType" }
     },
     "x-customKeyword": "should be prefixed"
   })JSON");
@@ -3599,4 +3605,62 @@ TEST(definitions_not_at_resource_root_hyper_schema) {
       sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
       "/definitions");
   EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(orphan_definitions_1) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "definitions": {
+      "foo": { "type": "string" },
+      "bar": { "type": "integer" }
+    },
+    "properties": {
+      "baz": { "$ref": "#/definitions/foo" }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-03/schema#",
+    "definitions": {
+      "foo": { "type": "string" }
+    },
+    "properties": {
+      "baz": { "$ref": "#/definitions/foo" }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
+TEST(orphan_definitions_2) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "definitions": {
+      "foo": { "type": "string" },
+      "bar": { "type": "integer" }
+    },
+    "properties": {
+      "baz": { "$ref": "#/definitions/foo" }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "http://json-schema.org/draft-03/hyper-schema#",
+    "definitions": {
+      "foo": { "type": "string" }
+    },
+    "properties": {
+      "baz": { "$ref": "#/definitions/foo" }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
 }

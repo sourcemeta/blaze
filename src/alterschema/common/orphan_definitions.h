@@ -25,10 +25,15 @@ public:
             SchemaVocabularies::Known::JSON_SCHEMA_2020_12_CORE) ||
         vocabularies.contains(
             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_CORE)};
-    const bool has_draft_definitions{
-        vocabularies.contains(SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7) ||
-        vocabularies.contains(SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6) ||
-        vocabularies.contains(SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4)};
+    const bool has_draft_definitions{vocabularies.contains_any(
+        {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7_HYPER,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6_HYPER,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_4_HYPER,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
+         SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER})};
     const bool has_defs{has_modern_core && schema.defines("$defs")};
     const bool has_definitions{(has_modern_core || has_draft_definitions) &&
                                schema.defines("definitions")};
