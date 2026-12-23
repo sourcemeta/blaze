@@ -48,11 +48,14 @@ public:
       ONLY_CONTINUE_IF(!branch.defines("$ref") &&
                        !branch.defines("$dynamicRef") &&
                        !branch.defines("$recursiveRef"));
-      // Merging the branch in writes over the keyword that holds it, taking
-      // away what the branch says with that keyword along with the branch
-      // itself. The rule reaches the inner one where it sits, and answers for
-      // this one once there is nothing left to collide
-      ONLY_CONTINUE_IF(!branch.defines(KEYWORD));
+      // Merging the branch in writes over whatever this schema already says
+      // with the same keyword, taking that away. The two are read together
+      // where they sit, so a keyword both of them state has to stay where it
+      // is, unless they state the very same thing and merging says nothing new
+      for (const auto &entry : branch.as_object()) {
+        const auto *stated{schema.try_at(entry.first)};
+        ONLY_CONTINUE_IF(stated == nullptr || *stated == entry.second);
+      }
     }
     return true;
   }

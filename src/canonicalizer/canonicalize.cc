@@ -388,19 +388,34 @@ constexpr std::array<std::string_view, 4> UNSUPPORTED_KEYWORDS{
     {"unevaluatedProperties", "unevaluatedItems", "$recursiveRef",
      "$recursiveAnchor"}};
 
-/// Whether any subschema states one of those keywords
-auto states_unsupported_keyword(const core::SchemaFrame &frame,
-                                const sourcemeta::core::JSON &schema) -> bool {
+/// Of those, the ones that read the identifiers themselves. A recursive
+/// reference picks its target off the anchored resources in the dynamic scope,
+/// so erasing them answers a different question, or none.
+///
+/// What the others ask is read off the subschemas beside them and never off a
+/// name, so a document stating one may have its identifiers erased and reach
+/// the rules that give the keyword a form the graph does have a spelling for.
+/// Where no rule does, the document stops short of the graph form, which is
+/// what it did before as well
+constexpr std::array<std::string_view, 2> IDENTIFIER_READING_KEYWORDS{
+    {"$recursiveRef", "$recursiveAnchor"}};
+
+/// Whether any subschema states one of the given keywords
+template <std::size_t Size>
+auto states_keyword(const core::SchemaFrame &frame,
+                    const sourcemeta::core::JSON &schema,
+                    const std::array<std::string_view, Size> &keywords)
+    -> bool {
   return frame.any_subschema(
-      [&schema](const core::SchemaFrame::Location &location) -> bool {
+      [&schema,
+       &keywords](const core::SchemaFrame::Location &location) -> bool {
         const auto &subschema{core::get(schema, location.pointer)};
         if (!subschema.is_object()) {
           return false;
         }
 
         return std::ranges::any_of(
-            UNSUPPORTED_KEYWORDS,
-            [&subschema](const std::string_view keyword) -> bool {
+            keywords, [&subschema](const std::string_view keyword) -> bool {
               return subschema.defines(keyword);
             });
       });
@@ -1101,7 +1116,7 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
     }
 
     if (names_itself(frame, schema) ||
-        states_unsupported_keyword(frame, schema)) {
+        states_keyword(frame, schema, IDENTIFIER_READING_KEYWORDS)) {
       return root_base;
     }
 
@@ -1569,7 +1584,7 @@ auto survey_nodes_and_links(
   });
 
   if (unsupported || profile == nullptr || names_itself(frame, schema) ||
-      states_unsupported_keyword(frame, schema)) {
+      states_keyword(frame, schema, UNSUPPORTED_KEYWORDS)) {
     return false;
   }
 
