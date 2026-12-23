@@ -68,6 +68,7 @@ sourcemeta_library(NAMESPACE sourcemeta PROJECT blaze NAME alterschema
     linter/conflicting_readonly_writeonly.h
     linter/const_not_in_enum.h
     linter/content_schema_default.h
+    linter/definitions_not_at_resource_root.h
     linter/definitions_to_defs.h
     linter/dependencies_default.h
     linter/dependent_required_default.h

@@ -891,3 +891,177 @@ TEST(fragmentless_reference_to_the_wrapper_root_is_local) {
   EXPECT_EQ(std::get<3>(traces.at(1)).locations.size(), 1);
   EXPECT_FALSE(std::get<3>(traces.at(1)).description.has_value());
 }
+
+TEST(definitions_not_at_resource_root_embedded_roots) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "openapi": "3.1.1",
+    "info": { "title": "Example", "version": "1.0.0" },
+    "components": {
+      "schemas": {
+        "Pet": {
+          "title": "Pet",
+          "description": "A pet in the store",
+          "examples": [ "Rex" ],
+          "$defs": {
+            "name": { "type": "string" }
+          },
+          "$ref": "#/components/schemas/Pet/$defs/name"
+        },
+        "Order": {
+          "title": "Order",
+          "description": "An order in the store",
+          "examples": [ { "pet": "Rex" } ],
+          "type": "object",
+          "properties": {
+            "pet": {
+              "$defs": {
+                "name": { "type": "string" }
+              },
+              "$ref": "#/components/schemas/Order/properties/pet/$defs/name"
+            }
+          }
+        }
+      }
+    }
+  })JSON");
+
+  const sourcemeta::core::Pointer pet{"components", "schemas", "Pet"};
+  const sourcemeta::core::Pointer order{"components", "schemas", "Order"};
+  const sourcemeta::core::SchemaFrame::Paths paths{
+      sourcemeta::core::to_weak_pointer(pet),
+      sourcemeta::core::to_weak_pointer(order)};
+
+  LINT_EMBEDDED_WITHOUT_FIX(document, paths, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/components/schemas/Order/properties/pet",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/$defs");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(definitions_not_at_resource_root_embedded_identified_root) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "openapi": "3.1.1",
+    "info": { "title": "Example", "version": "1.0.0" },
+    "components": {
+      "schemas": {
+        "Pet": {
+          "$id": "https://example.com/pet",
+          "title": "Pet",
+          "description": "A pet in the store",
+          "examples": [ { "name": "Rex" } ],
+          "properties": {
+            "name": {
+              "$id": "https://example.com/pet-name",
+              "$defs": {
+                "value": { "type": "string" }
+              },
+              "$ref": "#/$defs/value"
+            },
+            "nickname": {
+              "$defs": {
+                "value": { "type": "string" }
+              },
+              "$ref": "#/properties/nickname/$defs/value"
+            }
+          }
+        }
+      }
+    }
+  })JSON");
+
+  const sourcemeta::core::Pointer pet{"components", "schemas", "Pet"};
+  const sourcemeta::core::SchemaFrame::Paths paths{
+      sourcemeta::core::to_weak_pointer(pet)};
+
+  LINT_EMBEDDED_WITHOUT_FIX(document, paths, result, traces);
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(traces, 0, "/components/schemas/Pet/properties/nickname",
+                    "definitions_not_at_resource_root",
+                    "Schema definitions in `$defs` or `definitions` should "
+                    "only be declared at the root of a schema resource",
+                    false);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/$defs");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}
+
+TEST(definitions_not_at_resource_root_embedded_openapi_3_0) {
+  const sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "openapi": "3.0.3",
+    "info": { "title": "Example", "version": "1.0.0" },
+    "components": {
+      "schemas": {
+        "Pet": {
+          "title": "Pet",
+          "description": "A pet in the store",
+          "type": "object",
+          "properties": {
+            "name": {
+              "definitions": {
+                "value": { "type": "string" }
+              },
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  })JSON");
+
+  const sourcemeta::core::Pointer pet{"components", "schemas", "Pet"};
+  const sourcemeta::core::SchemaFrame::Paths paths{
+      sourcemeta::core::to_weak_pointer(pet)};
+
+  std::vector<std::tuple<sourcemeta::core::Pointer, std::string, std::string,
+                         sourcemeta::blaze::SchemaTransformRule::Result, bool>>
+      traces;
+  sourcemeta::blaze::SchemaTransformer bundle;
+  sourcemeta::blaze::add(bundle, sourcemeta::blaze::AlterSchemaMode::Linter);
+  const sourcemeta::core::SchemaFrame frame{
+      sourcemeta::core::SchemaFrame::Mode::References,
+      document,
+      sourcemeta::core::schema_walker,
+      alterschema_test_resolver,
+      "tag:spec.openapis.org,2024-10-18:oas/3.0/dialect",
+      "",
+      sourcemeta::core::SchemaFrame::IdentifierMode::Additional,
+      paths,
+      "https://example.com/openapi.json"};
+  const auto result =
+      bundle.check(document, frame, sourcemeta::core::schema_walker,
+                   alterschema_test_resolver,
+                   [&traces](const auto &entry_pointer, const auto &rule_name,
+                             const auto &rule_message, const auto &rule_outcome,
+                             const auto &rule_fixable) {
+                     traces.emplace_back(entry_pointer, rule_name, rule_message,
+                                         rule_outcome, rule_fixable);
+                   });
+
+  EXPECT_FALSE(result.first);
+  EXPECT_EQ(traces.size(), 1);
+  EXPECT_LINT_TRACE(
+      traces, 0, "/components/schemas/Pet/properties/name",
+      "unknown_keywords_prefix",
+      "Future versions of JSON Schema will refuse to evaluate unknown "
+      "keywords or custom keywords from optional vocabularies that don't "
+      "have an x- prefix",
+      true);
+  EXPECT_EQ(std::get<3>(traces.at(0)).locations.size(), 1);
+  EXPECT_EQ(
+      sourcemeta::core::to_string(std::get<3>(traces.at(0)).locations.at(0)),
+      "/definitions");
+  EXPECT_FALSE(std::get<3>(traces.at(0)).description.has_value());
+}

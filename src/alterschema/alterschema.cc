@@ -350,6 +350,7 @@ inline auto compile_non_standalone_subschema(
 #include "linter/conflicting_readonly_writeonly.h"
 #include "linter/const_not_in_enum.h"
 #include "linter/content_schema_default.h"
+#include "linter/definitions_not_at_resource_root.h"
 #include "linter/definitions_to_defs.h"
 #include "linter/dependencies_default.h"
 #include "linter/dependent_required_default.h"
@@ -488,6 +489,7 @@ auto add(SchemaTransformer &bundle, const AlterSchemaMode mode) -> void {
     bundle.add<DescriptionTrim>();
     bundle.add<CommentTrim>();
     bundle.add<ConflictingReadOnlyWriteOnly>();
+    bundle.add<DefinitionsNotAtResourceRoot>();
     bundle.add<DuplicateExamples>();
     bundle.add<SimplePropertiesIdentifiers>();
     bundle.add<PortableAnchorNames>();
