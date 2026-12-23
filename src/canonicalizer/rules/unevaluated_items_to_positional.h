@@ -102,10 +102,8 @@ public:
             sourcemeta::core::to_weak_pointer(here.concat(this->branching_))));
       }
 
-      // Branches that are copied cannot carry a name, since the copy would
-      // name the same place a second time
-      // Branches that are copied stay where they are as well, so each copy can
-      // go without the names the branch declares: the branch itself keeps them
+      // Branches that are copied stay where they are, so each copy can go
+      // without the names the branch declares: the branch itself keeps them
       if (this->copies_branches_) {
         const auto branches{
             sourcemeta::core::to_weak_pointer(here.concat(this->branching_))};
@@ -117,7 +115,8 @@ public:
       // may declare a name that would then be declared twice, and none of them
       // may name a branch of the set that moves: the copies keep the pointer
       // they were written with, and what it named is a wrapper by then, the
-      // very wrapper the copy sits in
+      // very wrapper the copy sits in. A set that is copied in place instead
+      // never leaves, so a pointer into it goes on naming what it always named
       const auto moving{
           sourcemeta::core::to_weak_pointer(here.concat(this->branching_))};
       this->companion_names_.clear();
@@ -126,32 +125,41 @@ public:
         const auto companion_pointer{
             sourcemeta::core::to_weak_pointer(here.concat(companion))};
         ONLY_CONTINUE_IF(!declares_resource_within(frame, companion_pointer));
-        ONLY_CONTINUE_IF(
-            collect_moved(frame, companion_pointer, moving,
-                          sourcemeta::core::Pointer{
-                              companion.at(companion.size() - 1).to_property()},
-                          this->companion_moved_));
+
+        // Each carrier is answered for on its own, since two of them may sit
+        // under the same keyword and hold entirely different things
+        auto &names{this->companion_names_.emplace_back()};
+        auto &moved{this->companion_moved_.emplace_back()};
+
         // A carrier holds the one keyword the companion sits under, so a name
         // inside it reads from that keyword rather than from the whole path
         const sourcemeta::core::Pointer carried{
             companion.at(companion.size() - 1).to_property()};
+        if (!this->copies_branches_) {
+          ONLY_CONTINUE_IF(
+              collect_moved(frame, companion_pointer, moving, carried, moved));
+        }
+
         for (const auto &name : names_within(frame, companion_pointer)) {
-          this->companion_names_.push_back(carried.concat(name));
+          names.push_back(carried.concat(name));
         }
 
         // A companion `if` is copied together with the two cases it chooses
         // between, so neither of those may declare a name or name a branch
-        if (companion.at(companion.size() - 1).to_property() == "if") {
+        if (carried.size() == 1 && carried.at(0).is_property() &&
+            carried.at(0).to_property() == "if") {
           for (const auto &name : {"then", "else"}) {
             const auto case_relative{sourcemeta::core::Pointer{name}};
             const auto case_pointer{sourcemeta::core::to_weak_pointer(
                 here.concat(companion.initial()).concat(case_relative))};
             ONLY_CONTINUE_IF(!declares_resource_within(frame, case_pointer));
-            ONLY_CONTINUE_IF(collect_moved(frame, case_pointer, moving,
-                                           case_relative,
-                                           this->companion_moved_));
+            if (!this->copies_branches_) {
+              ONLY_CONTINUE_IF(collect_moved(frame, case_pointer, moving,
+                                             case_relative, moved));
+            }
+
             for (const auto &anchor : names_within(frame, case_pointer)) {
-              this->companion_names_.push_back(case_relative.concat(anchor));
+              names.push_back(case_relative.concat(anchor));
             }
           }
         }
@@ -315,11 +323,11 @@ private:
                     names_of_branch(this->branch_names_, index));
       }
 
-      for (const auto &companion : this->companions_) {
-        const auto &carried{companion.at(companion.size() - 1).to_property()};
-        auto carrier{carrier_for(schema, companion)};
-        erase_names(carrier, names_of_carrier(this->companion_names_, carried));
-        respell(carrier, this->companion_moved_, carried);
+      for (std::size_t other = 0; other < this->companions_.size();
+           other += 1) {
+        auto carrier{carrier_for(schema, this->companions_.at(other))};
+        erase_names(carrier, this->companion_names_.at(other));
+        respell(carrier, this->companion_moved_.at(other));
         wrapper.at("allOf").push_back(std::move(carrier));
       }
 
@@ -378,11 +386,10 @@ private:
 
     // Neither case can see the other sets of branches from where it sits, and
     // both have to answer for what those evaluate, so each takes a copy
-    for (const auto &companion : this->companions_) {
-      const auto &carried{companion.at(companion.size() - 1).to_property()};
-      auto carrier{carrier_for(schema, companion)};
-      erase_names(carrier, names_of_carrier(this->companion_names_, carried));
-      respell(carrier, this->companion_moved_, carried);
+    for (std::size_t other = 0; other < this->companions_.size(); other += 1) {
+      auto carrier{carrier_for(schema, this->companions_.at(other))};
+      erase_names(carrier, this->companion_names_.at(other));
+      respell(carrier, this->companion_moved_.at(other));
       consequent_wrapper.at("allOf").push_back(carrier);
       alternative_wrapper.at("allOf").push_back(std::move(carrier));
     }
@@ -408,12 +415,20 @@ private:
     bool answered{true};
     frame.for_each_reference_from(
         from,
-        [&](const sourcemeta::core::SchemaReferenceType,
+        [&](const sourcemeta::core::SchemaReferenceType type,
             const sourcemeta::core::WeakPointer &origin,
             const sourcemeta::core::SchemaFrame::Reference &reference) -> void {
           const auto destination{frame.traverse(reference.destination)};
           if (!destination.has_value() ||
               !destination.value().get().pointer.starts_with(region)) {
+            return;
+          }
+
+          // Only a static reference states where it leads as a spelling of its
+          // own. A dynamic one picks its target off the scope it is reached
+          // through, which is not something a new spelling can say
+          if (type != sourcemeta::core::SchemaReferenceType::Static) {
+            answered = false;
             return;
           }
 
@@ -431,21 +446,12 @@ private:
     return answered;
   }
 
-  // Reads those spellings into a copy, each at the place the reference sits
+  // Reads those spellings into a copy, each at the place the reference sits.
+  // Every one of them was read off the carrier this copy is of, so each leads
+  // somewhere the copy holds
   static auto respell(sourcemeta::core::JSON &copy,
-                      const std::vector<MovedReference> &moved,
-                      const sourcemeta::core::JSON::String &keyword) -> void {
+                      const std::vector<MovedReference> &moved) -> void {
     for (const auto &entry : moved) {
-      if (entry.origin.empty() || !entry.origin.at(0).is_property()) {
-        continue;
-      }
-
-      const auto &head{entry.origin.at(0).to_property()};
-      if (head != keyword &&
-          !(keyword == "if" && (head == "then" || head == "else"))) {
-        continue;
-      }
-
       sourcemeta::core::get(copy, entry.origin.initial())
           .assign("$ref", sourcemeta::core::JSON{entry.spelling});
     }
@@ -462,28 +468,6 @@ private:
       if (!name.empty() && name.at(0).is_index() &&
           name.at(0).to_index() == index) {
         result.push_back(name.slice(1));
-      }
-    }
-
-    return result;
-  }
-
-  // The names a carrier holds. A carrier takes one keyword, and the two cases
-  // an `if` chooses between go with it, so those read from it as well
-  [[nodiscard]] static auto
-  names_of_carrier(const std::vector<sourcemeta::core::Pointer> &names,
-                   const sourcemeta::core::JSON::String &keyword)
-      -> std::vector<sourcemeta::core::Pointer> {
-    std::vector<sourcemeta::core::Pointer> result;
-    for (const auto &name : names) {
-      if (name.empty() || !name.at(0).is_property()) {
-        continue;
-      }
-
-      const auto &head{name.at(0).to_property()};
-      if (head == keyword ||
-          (keyword == "if" && (head == "then" || head == "else"))) {
-        result.push_back(name);
       }
     }
 
@@ -617,7 +601,7 @@ private:
   mutable sourcemeta::core::Pointer branching_;
   mutable std::vector<sourcemeta::core::Pointer> companions_;
   mutable std::vector<sourcemeta::core::Pointer> branch_names_;
-  mutable std::vector<sourcemeta::core::Pointer> companion_names_;
+  mutable std::vector<std::vector<sourcemeta::core::Pointer>> companion_names_;
   mutable std::vector<sourcemeta::core::Pointer> condition_names_;
-  mutable std::vector<MovedReference> companion_moved_;
+  mutable std::vector<std::vector<MovedReference>> companion_moved_;
 };

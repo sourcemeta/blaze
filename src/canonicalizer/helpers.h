@@ -750,9 +750,11 @@ struct MovedReference {
 };
 
 // Where a branch has gone once the set it sits in is wrapped a level down,
-// spelled the way a reference reads it. Says nothing of a reference that is not
-// a plain pointer into that set, since respelling one that reads against a base
-// of its own is more than this answers for
+// spelled the way a reference reads it. The answer is a pointer read from the
+// document root, so it only says what it means where the root is what a
+// fragment reads against. A destination carrying a base of its own is one that
+// some resource names, and a pointer from the root is not how a reference
+// inside that resource would reach it, so this answers nothing for those
 inline auto moved_reference(const SchemaFrame &frame,
                             const sourcemeta::core::WeakPointer &region,
                             const SchemaFrame::Reference &reference)

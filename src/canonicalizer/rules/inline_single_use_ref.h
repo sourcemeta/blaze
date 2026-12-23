@@ -67,6 +67,14 @@ public:
     ONLY_CONTINUE_IF(reference_entry.has_value());
     const auto target{frame.traverse(reference_entry->get().destination)};
     ONLY_CONTINUE_IF(target.has_value());
+
+    // A relative reference inside the target reads against the base in force
+    // where the target sits. Copying the target here puts it under this base
+    // instead, which is a different place for every such reference to lead, so
+    // the two have to answer to the same base for the copy to say what the
+    // target said
+    ONLY_CONTINUE_IF(target->get().base == location.base);
+
     const auto &target_pointer{target->get().pointer};
 
     if (target_pointer.size() < 2 || !target_pointer.at(0).is_property()) {
