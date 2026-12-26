@@ -391,8 +391,9 @@ function reviver(_key, value, context) {
   const source = context.source;
   // Only convert when `JSON.parse` actually truncated the value, avoiding
   // unnecessary `BigInt` conversion for integers that are exactly
-  // representable as doubles
-  if (String(value) === source) return value;
+  // representable as doubles. A safe integer is exact however the source
+  // spells it, as in `-0`, whose sign `BigInt` would lose
+  if (Number.isSafeInteger(value) || String(value) === source) return value;
   const bigint = sourceToBigInt(source);
   return bigint !== null ? bigint : value;
 }
@@ -794,20 +795,35 @@ function isUnique(array) {
   return true;
 }
 
+// Answers a number as a `BigInt` coefficient and a power of ten exponent,
+// reading a double through its shortest round-trip spelling
+function toDecimal(value) {
+  if (typeof value === 'bigint') return [value, 0];
+  const match = String(value).match(/^(-?)([0-9]+)(?:\.([0-9]+))?(?:e([+-][0-9]+))?$/);
+  if (!match) return null;
+  const fraction = match[3] === undefined ? '' : match[3];
+  const exponent = match[4] === undefined ? 0 : parseInt(match[4]);
+  return [BigInt(match[1] + match[2] + fraction), exponent - fraction.length];
+}
+
 function isDivisibleBy(value, divisor) {
   if (divisor === 0 || divisor === 0n) return false;
   if (typeof value === 'bigint' && typeof divisor === 'bigint') {
     return value % divisor === 0n;
   }
-  if (typeof value === 'bigint') {
-    value = Number(value);
-  } else if (typeof divisor === 'bigint') {
-    divisor = Number(divisor);
+  if (Number.isSafeInteger(value) && Number.isSafeInteger(divisor)) {
+    return value % divisor === 0;
   }
-  const remainder = value % divisor;
-  if (remainder === 0) return true;
-  return Math.abs(remainder) < 1e-9 || Math.abs(remainder - divisor) < 1e-9 ||
-         Math.abs(remainder + divisor) < 1e-9;
+  // Any tolerance on a binary remainder either accepts instances close to a
+  // multiple or rejects true multiples, so the question is settled exactly in
+  // decimal, as the C++ evaluator does
+  const dividendDecimal = toDecimal(value);
+  const divisorDecimal = toDecimal(divisor);
+  if (dividendDecimal === null || divisorDecimal === null) return false;
+  const exponent = Math.min(dividendDecimal[1], divisorDecimal[1]);
+  const dividendScaled = dividendDecimal[0] * 10n ** BigInt(dividendDecimal[1] - exponent);
+  const divisorScaled = divisorDecimal[0] * 10n ** BigInt(divisorDecimal[1] - exponent);
+  return dividendScaled % divisorScaled === 0n;
 }
 
 function unicodeLength(string) {
