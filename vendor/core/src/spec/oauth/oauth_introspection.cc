@@ -27,6 +27,17 @@ constexpr auto HASH_EXP{JSON::Object::hash("exp"sv)};
 constexpr auto HASH_IAT{JSON::Object::hash("iat"sv)};
 constexpr auto HASH_NBF{JSON::Object::hash("nbf"sv)};
 
+// RFC 7662 Section 2.2: active is a REQUIRED boolean, so a missing or
+// non-boolean value is treated as inactive rather than trusted
+auto introspection_is_active(const JSON &data) -> bool {
+  if (!data.is_object()) {
+    return false;
+  }
+
+  const auto *member{data.try_at("active"sv, HASH_ACTIVE)};
+  return member != nullptr && member->is_boolean() && member->to_boolean();
+}
+
 } // namespace
 
 auto oauth_build_introspection_request(const std::string_view token,
@@ -39,17 +50,7 @@ auto oauth_build_introspection_request(const std::string_view token,
 }
 
 OAuthIntrospectionResponse::OAuthIntrospectionResponse(const JSON &data)
-    : data_{&data}, active_{[&data] -> bool {
-        if (!data.is_object()) {
-          return false;
-        }
-
-        // RFC 7662 Section 2.2: active is a REQUIRED boolean, so a missing or
-        // non-boolean value is treated as inactive rather than trusted
-        const auto *member{data.try_at("active"sv, HASH_ACTIVE)};
-        return member != nullptr && member->is_boolean() &&
-               member->to_boolean();
-      }()} {
+    : data_{&data}, active_{introspection_is_active(data)} {
 }
 
 auto OAuthIntrospectionResponse::active() const noexcept -> bool {

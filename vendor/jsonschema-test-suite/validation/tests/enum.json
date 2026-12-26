@@ -301,6 +301,16 @@
                     "description": "float zero is valid",
                     "data": 0.0,
                     "valid": true
+                },
+                {
+                    "description": "negative integer zero is valid",
+                    "data": -0,
+                    "valid": true
+                },
+                {
+                    "description": "negative float zero is valid",
+                    "data": -0.0,
+                    "valid": true
                 }
             ]
         },
@@ -468,6 +478,28 @@
                     "description": "character looks the same but uses combining marks",
                     "data": "ä",
                     "comment": "a, U+0308",
+                    "valid": false
+                }
+            ]
+        },
+        {
+            "description": "enum alongside type",
+            "schema": {
+                "type": "integer",
+                "enum": [
+                    1,
+                    2
+                ]
+            },
+            "tests": [
+                {
+                    "description": "a listed integer is valid",
+                    "data": 1,
+                    "valid": true
+                },
+                {
+                    "description": "an unlisted integer is invalid",
+                    "data": 3,
                     "valid": false
                 }
             ]

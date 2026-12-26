@@ -1,3 +1,4 @@
+#include <sourcemeta/core/email.h>
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth.h>
 #include <sourcemeta/core/oidc_discovery.h>
@@ -5,8 +6,9 @@
 #include <sourcemeta/core/uri.h>
 
 #include <optional>    // std::optional, std::nullopt
-#include <string>      // std::string, std::to_string
+#include <string>      // std::string
 #include <string_view> // std::string_view
+#include <utility>     // std::pair
 
 namespace sourcemeta::core {
 
@@ -62,14 +64,48 @@ auto identifier_has_scheme(const std::string_view identifier) -> bool {
   return false;
 }
 
-// OpenID Connect Discovery 1.0 Section 2.1: "If the userinfo and host
-// components are present and all of the scheme, path, query, port, and fragment
-// components are absent, the acct scheme is assumed". A scheme-less input is
-// read as "[ userinfo "@" ] host [ ":" port ]", so this shape carries an "@"
-// and none of the port, path, query, or fragment delimiters
-auto identifier_is_acct_shaped(const std::string_view identifier) -> bool {
-  return identifier.contains('@') &&
-         identifier.find_first_of(":/?#") == std::string_view::npos;
+// OpenID Connect Discovery 1.0 Section 2.1.2: "If the userinfo and host
+// components are present and all of the scheme, path, query, port, and
+// fragment components are absent, the acct scheme is assumed". A scheme-less
+// input is read as "[userinfo "@"] host [":" port] path-abempty [ "?" query ] [
+// "#" fragment ]". RFC 3986 Section 5.2.1 never leaves the path undefined, so
+// absent can only mean empty, and the same reading applies to the port, query,
+// and fragment. The userinfo may carry a colon (RFC 3986 Section 3.2.1), and so
+// may an IPv6 host inside its brackets (RFC 3986 Section 3.2.2), so only one
+// after the last "@" and past any closing bracket begins a port. The userinfo
+// is returned along with the rest of the input after its last "@", which keeps
+// any empty component delimiter so the prefixed string is not otherwise altered
+auto identifier_account(const std::string_view identifier)
+    -> std::optional<std::pair<std::string_view, std::string_view>> {
+  const auto fragment{identifier.find('#')};
+  if (fragment != std::string_view::npos && fragment + 1 != identifier.size()) {
+    return std::nullopt;
+  }
+
+  const auto before_fragment{identifier.substr(0, fragment)};
+  const auto query{before_fragment.find('?')};
+  if (query != std::string_view::npos && query + 1 != before_fragment.size()) {
+    return std::nullopt;
+  }
+
+  const auto authority{before_fragment.substr(0, query)};
+  if (authority.contains('/')) {
+    return std::nullopt;
+  }
+
+  const auto account{rsplit_once(authority, '@')};
+  if (!account.has_value()) {
+    return std::nullopt;
+  }
+
+  const auto host{account.value().second};
+  const auto port{host.find(':', host.rfind(']') + 1)};
+  if (port != std::string_view::npos && port + 1 != host.size()) {
+    return std::nullopt;
+  }
+
+  return std::pair{account.value().first,
+                   identifier.substr(account.value().first.size() + 1)};
 }
 
 // OpenID Connect Discovery 1.0 Section 2: an issuer identifier is an https URL
@@ -103,6 +139,15 @@ auto oidc_discovery_url(const std::string_view issuer)
 
 auto oidc_webfinger_request(const std::string_view identifier)
     -> std::optional<OIDCWebFingerRequest> {
+  // OpenID Connect Discovery 1.0 Section 2.1.1: "User input Identifiers
+  // starting with the XRI global context symbols ('=','@', and '!') are
+  // RESERVED. Processing of these identifiers is out of scope for this
+  // specification"
+  if (identifier.starts_with('=') || identifier.starts_with('@') ||
+      identifier.starts_with('!')) {
+    return std::nullopt;
+  }
+
   OIDCWebFingerRequest request;
 
   // OpenID Connect Discovery 1.0 Section 2.1: an input that already carries a
@@ -111,9 +156,22 @@ auto oidc_webfinger_request(const std::string_view identifier)
   // scheme is assumed"
   if (identifier_has_scheme(identifier)) {
     request.resource = identifier;
-  } else if (identifier_is_acct_shaped(identifier)) {
+  } else if (const auto account{identifier_account(identifier)};
+             account.has_value()) {
+    // OpenID Connect Discovery 1.0 Section 2.1.2: "if there is an at-sign
+    // character ('@') in the userinfo component, it needs to be
+    // percent-encoded", so every "@" before the last one is written as "%40"
     request.resource = "acct:";
-    request.resource.append(identifier);
+    for (const auto character : account.value().first) {
+      if (character == '@') {
+        request.resource.append("%40");
+      } else {
+        request.resource.push_back(character);
+      }
+    }
+
+    request.resource.push_back('@');
+    request.resource.append(account.value().second);
   } else {
     request.resource = "https://";
     request.resource.append(identifier);
@@ -136,6 +194,16 @@ auto oidc_webfinger_request(const std::string_view identifier)
   // RFC 3986 Section 3.1: a scheme is case-insensitive, so an acct resource is
   // recognized regardless of the case the caller used
   if (starts_with_ignore_case(request.resource, "acct:")) {
+    // RFC 7033 Section 4.1: the resource parameter "MUST contain the query
+    // target (URI)", and an acct resource is never handed to the URI parser
+    // below, so one that is not a valid RFC 7565 acct URI is rejected here.
+    // That covers what Section 2.1.2 of OpenID Connect Discovery 1.0 would
+    // otherwise produce from a userinfo carrying a colon or an empty account
+    // name, and keeps anything that is not a DNS name out of the WebFinger host
+    if (!is_acct_uri(request.resource)) {
+      return std::nullopt;
+    }
+
     const auto account{
         rsplit_once(std::string_view{request.resource}.substr(5), '@')};
     if (!account.has_value()) {
@@ -153,9 +221,10 @@ auto oidc_webfinger_request(const std::string_view identifier)
         return std::nullopt;
       }
 
-      // RFC 3986 Section 3.2.2: an IPv6 host is wrapped in brackets so the
-      // WebFinger URL it is interpolated into stays valid
-      if (resource.is_ipv6()) {
+      // RFC 3986 Section 3.2.2: an IP literal host, whether IPv6 or IPvFuture,
+      // is wrapped in brackets so the WebFinger URL it is interpolated into
+      // stays valid and names the same host
+      if (resource.is_ip_literal()) {
         host.push_back('[');
         host.append(resource.host().value());
         host.push_back(']');
@@ -167,7 +236,7 @@ auto oidc_webfinger_request(const std::string_view identifier)
       // non-default port on the resource is preserved rather than dropped
       if (resource.port().has_value()) {
         host.push_back(':');
-        host.append(std::to_string(resource.port().value()));
+        host.append(resource.port().value());
       }
     } catch (const URIParseError &) {
       return std::nullopt;

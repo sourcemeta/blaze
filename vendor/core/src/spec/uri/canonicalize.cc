@@ -167,14 +167,26 @@ auto URI::canonicalize() -> URI & {
     uri_normalize_percent_encoding_inplace(this->host_.value());
   }
 
-  // Remove default ports (80 for http, 443 for https)
+  // RFC 3986 Section 6.2.2 does not touch the port, and Section 6.2.3 leaves
+  // any further port rule to the scheme, which for http and https is RFC 9110.
+  // Its Section 4.3.1 normalizes "the port to remove any leading zeros", and
+  // its Section 4.2.3 omits the port when it "is equal to the default port for
+  // a scheme" (80 for http, 443 for https). Other schemes keep the port as
+  // written, as Section 6.1 of RFC 3986 has comparison "strictly avoiding false
+  // positives". A port is never empty here, as an empty one is read as absent,
+  // and a port of zeros alone keeps a single one
   if (this->port_.has_value() && this->scheme_.has_value()) {
-    const auto port_value = this->port_.value();
-    const auto scheme_value = this->scheme_.value();
-
-    if ((scheme_value == "http" && port_value == 80) ||
-        (scheme_value == "https" && port_value == 443)) {
-      this->port_ = std::nullopt;
+    const auto &scheme_value{this->scheme_.value()};
+    const auto is_http{scheme_value == "http"};
+    if (is_http || scheme_value == "https") {
+      auto &port_value{this->port_.value()};
+      const auto significant{port_value.find_first_not_of('0')};
+      port_value.erase(0, significant == std::string::npos
+                              ? port_value.size() - 1
+                              : significant);
+      if (port_value == (is_http ? "80" : "443")) {
+        this->port_ = std::nullopt;
+      }
     }
   }
 

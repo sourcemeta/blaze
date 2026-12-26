@@ -6,6 +6,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oauth_assertion.h>
 #include <sourcemeta/core/oauth_random.h>
+#include <sourcemeta/core/time.h>
 #include <sourcemeta/core/uri.h>
 
 #include <algorithm>   // std::ranges::find_if
@@ -145,9 +146,8 @@ auto verify_assertion(
   }
 
   // RFC 7523 Section 3 check 7: an identifier is tracked for as long as the
-  // assertion would be accepted, scoped to the audience it was issued for. The
-  // clock skew is added to the remaining lifetime so the entry outlives the
-  // grace window in which the assertion is still accepted past its expiration
+  // assertion would be accepted, scoped to the audience it was issued for,
+  // which includes the grace window past its expiration the clock skew allows
   if (options.replay_store != nullptr) {
     const auto identifier{token.token_id()};
     // The verifier requires an expiration, so an assertion that reaches here
@@ -155,27 +155,17 @@ auto verify_assertion(
     const auto expiration{token.expires_at()};
     assert(expiration.has_value());
     if (identifier.has_value()) {
-      // The skew is reduced by the same bound the claim check applies, so a
-      // negative or extreme value cannot shorten the window below the
-      // acceptance window. The window as a whole is still attacker-influenced,
-      // since the remaining lifetime comes from the token's own expiration, so
-      // the store saturates rather than trusting it to fit
-      const auto skew{jwt_bounded_clock_skew(options.clock_skew)};
-      // The remaining lifetime is rounded up to the next whole second so the
-      // stored entry never expires before the sub-second interval during which
-      // the assertion itself is still accepted, which a truncating cast would
-      // collapse to zero in the final fractional second
-      const auto remaining{
-          std::chrono::ceil<std::chrono::seconds>(expiration.value() - now) +
-          skew};
-      // Every accepted assertion outlives the tolerance by which it was
-      // accepted, so the two together come to at least one second
-      assert(remaining > std::chrono::seconds{0});
+      // The skew is reduced by the same bound the claim check applies, so the
+      // entry expires at the instant the claim check stops accepting the
+      // assertion. That instant is taken from the expiration directly, as two
+      // instants the clock holds can lie further apart than its ticks can count
+      const auto expiry{clock_shift_forward(
+          expiration.value(), jwt_bounded_clock_skew(options.clock_skew))};
       // The audience is keyed verbatim, since assertion audiences are compared
       // by Simple String Comparison and must not be URL-normalized (RFC 7523
       // Section 3, RFC 3986 Section 6.2.1)
       if (!options.replay_store->check_and_insert(identifier.value(), *match,
-                                                  now, remaining, false)) {
+                                                  now, expiry, false)) {
         return OAuthAssertionError::Replay;
       }
     }

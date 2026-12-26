@@ -7,7 +7,6 @@
 #include "oauth_json.h"
 
 #include <array>       // std::array
-#include <cassert>     // assert
 #include <chrono>      // std::chrono
 #include <cstddef>     // std::size_t
 #include <cstdint>     // std::int64_t, std::uint8_t
@@ -45,14 +44,10 @@ auto normalize_user_code(const std::string_view value) -> SecureString {
       continue;
     }
 
-    // The alphabet is uppercase, so a lowercase ASCII letter is folded up. The
-    // test above leaves nothing above the letters to fold
-    assert(character <= 'z');
-    if (character >= 'a') {
-      result.push_back(static_cast<char>(character - ('a' - 'A')));
-    } else {
-      result.push_back(character);
-    }
+    // A code is compared by what the normalization leaves of each side, so
+    // folding either way reaches the same answer, and folding down leaves the
+    // digits of a code alone
+    result.push_back(to_lowercase(character));
   }
 
   return result;

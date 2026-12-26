@@ -431,7 +431,7 @@ auto URI::rebase(const URI &base, URI &&new_base) -> URI & {
   this->scheme_ = std::move(new_base.scheme_);
   this->userinfo_ = std::move(new_base.userinfo_);
   this->host_ = std::move(new_base.host_);
-  this->port_ = new_base.port_;
+  this->port_ = std::move(new_base.port_);
   this->ip_literal_ = new_base.ip_literal_;
   // The new components come from the new base, so the result is an IRI if the
   // new base is one

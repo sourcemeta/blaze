@@ -374,6 +374,22 @@ auto OAuthDPoPReplayStore::check_and_insert(
     const std::string_view identifier, const std::string_view target,
     const std::chrono::system_clock::time_point now,
     const std::chrono::seconds window, const bool normalize_target) -> bool {
+  return this->check_and_insert(identifier, target, now,
+                                clock_shift_forward(now, window),
+                                normalize_target);
+}
+
+auto OAuthDPoPReplayStore::check_and_insert(
+    const std::string_view identifier, const std::string_view target,
+    const std::chrono::system_clock::time_point now,
+    const std::chrono::system_clock::time_point expiry,
+    const bool normalize_target) -> bool {
+  // An entry that has already elapsed would be pruned before it could guard
+  // against anything, so it cannot be admitted (RFC 9449 Section 11.1)
+  if (expiry <= now) {
+    return false;
+  }
+
   // RFC 9449 Section 11.1: the identifier is tracked in the context of the
   // target, so the digest covers both and one store safely spans targets. A
   // DPoP target is normalized the same way the verifier compares the htu claim
@@ -411,8 +427,7 @@ auto OAuthDPoPReplayStore::check_and_insert(
     return false;
   }
 
-  this->entries_.push_back(
-      Entry{.digest = digest, .expiry = clock_shift_forward(now, window)});
+  this->entries_.push_back(Entry{.digest = digest, .expiry = expiry});
   return true;
 }
 

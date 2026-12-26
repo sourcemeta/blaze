@@ -11,6 +11,7 @@
 #include <string>      // std::string
 #include <string_view> // std::string_view
 #include <utility>     // std::move, std::pair
+#include <vector>      // std::vector
 
 namespace sourcemeta::core {
 
@@ -658,6 +659,63 @@ inline auto find_shorthand(char escape) -> const ShorthandExpansion * {
   return nullptr;
 }
 
+// Without the dotAll flag, an ECMA-262 dot matches any code point but the line
+// terminators, a set that no newline convention of the engine spells exactly
+constexpr std::string_view DOT_WITHOUT_DOT_ALL{R"([^\n\r\x{2028}\x{2029}])"};
+
+// A group that opens with a run of flags, as in `(?s:` or `(?-s:`, or a run
+// that applies to the rest of its enclosing group, as in `(?s)`. Answers where
+// the run ends, at the colon or at the closing parenthesis
+inline auto modifier_run_end(const std::string &pattern,
+                             const std::size_t position)
+    -> std::optional<std::size_t> {
+  if (position + 2 >= pattern.size() || pattern[position + 1] != '?') {
+    return std::nullopt;
+  }
+
+  for (auto index{position + 2}; index < pattern.size(); ++index) {
+    const char character{pattern[index]};
+    if (character == ':' || character == ')') {
+      return index;
+    }
+
+    if ((character < 'a' || character > 'z') &&
+        (character < 'A' || character > 'Z') && character != '-' &&
+        character != '^') {
+      return std::nullopt;
+    }
+  }
+
+  return std::nullopt;
+}
+
+// The flags that change how the rest of a group reads: whether a dot matches
+// line terminators, and whether a hash opens a comment that runs to the end of
+// the line
+struct GroupFlags {
+  bool dot_all;
+  bool extended;
+};
+
+inline auto apply_modifiers(const std::string &pattern, const std::size_t start,
+                            const std::size_t end, GroupFlags flags)
+    -> GroupFlags {
+  bool removing{false};
+  for (auto index{start + 2}; index < end; ++index) {
+    if (pattern[index] == '^') {
+      flags = {.dot_all = false, .extended = false};
+    } else if (pattern[index] == '-') {
+      removing = true;
+    } else if (pattern[index] == 's') {
+      flags.dot_all = !removing;
+    } else if (pattern[index] == 'x') {
+      flags.extended = !removing;
+    }
+  }
+
+  return flags;
+}
+
 } // namespace
 
 // Character classes nest through set operations and the expansion below is
@@ -748,6 +806,8 @@ inline auto translate_permissive(const std::string &pattern)
   std::string result;
   result.reserve(pattern.size() * 2);
   bool in_class = false;
+  GroupFlags flags{.dot_all = false, .extended = false};
+  std::vector<GroupFlags> enclosing_flags;
 
   for (std::size_t position = 0; position < pattern.size(); ++position) {
     const char current = pattern[position];
@@ -815,6 +875,69 @@ inline auto translate_permissive(const std::string &pattern)
       in_class = false;
     }
 
+    // A class name such as the one for digits ends on a bracket that leaves the
+    // enclosing class open
+    if (in_class && current == '[' && position + 1 < pattern.size() &&
+        pattern[position + 1] == ':') {
+      const auto name_end{pattern.find(":]", position + 2)};
+      if (name_end != std::string::npos) {
+        result.append(pattern, position, name_end + 2 - position);
+        position = name_end + 1;
+        continue;
+      }
+    }
+
+    // In extended mode a comment runs to the end of the line, so nothing in it
+    // is a dot, a group, or a run of flags
+    if (!in_class && flags.extended && current == '#') {
+      const auto line_end{pattern.find('\n', position + 1)};
+      const auto stop{line_end == std::string::npos ? pattern.size()
+                                                    : line_end + 1};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
+      continue;
+    }
+
+    if (!in_class && current == '.') {
+      if (flags.dot_all) {
+        result += current;
+      } else {
+        result += DOT_WITHOUT_DOT_ALL;
+      }
+
+      continue;
+    }
+
+    // A comment runs to the first closing parenthesis whatever it holds, so
+    // nothing in it is a dot, a group, or a run of flags
+    if (!in_class && current == '(' && position + 2 < pattern.size() &&
+        pattern[position + 1] == '?' && pattern[position + 2] == '#') {
+      const auto comment_end{pattern.find(')', position + 3)};
+      const auto stop{comment_end == std::string::npos ? pattern.size()
+                                                       : comment_end + 1};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
+      continue;
+    }
+
+    if (!in_class && current == '(') {
+      const auto run_end{modifier_run_end(pattern, position)};
+      if (run_end.has_value() && pattern[run_end.value()] == ')') {
+        flags = apply_modifiers(pattern, position, run_end.value(), flags);
+        result.append(pattern, position, run_end.value() - position + 1);
+        position = run_end.value();
+        continue;
+      }
+
+      enclosing_flags.push_back(flags);
+      if (run_end.has_value()) {
+        flags = apply_modifiers(pattern, position, run_end.value(), flags);
+      }
+    } else if (!in_class && current == ')' && !enclosing_flags.empty()) {
+      flags = enclosing_flags.back();
+      enclosing_flags.pop_back();
+    }
+
     if (current != '\\' || position + 1 >= pattern.size()) {
       result += current;
       continue;
@@ -875,8 +998,20 @@ inline auto translate_permissive(const std::string &pattern)
       }
 
       ++position;
+    } else if (next == 'Q') {
+      // Everything up to the end of a quotation is literal, so none of it is a
+      // dot, a group, or a class
+      const auto quotation_end{pattern.find("\\E", position + 2)};
+      const auto stop{quotation_end == std::string::npos ? pattern.size()
+                                                         : quotation_end + 2};
+      result.append(pattern, position, stop - position);
+      position = stop - 1;
     } else {
+      // Taken whole so that an escaped dot or parenthesis is not read as
+      // standing for itself
       result += current;
+      result += next;
+      ++position;
     }
   }
 

@@ -98,9 +98,17 @@ A script that produces something it never asserts on is rejected before it runs.
   - A COPY, TREE, COMPRESS, EXTRACT or STAT destination must be read.
   - A CHECKSUM variable must be expanded before that name is bound again.
   - Only commands that read a file for its content count, so an in-place filter
-    such as REPLACE or SORT does not.
+    such as REPLACE or SORT does not, and neither does a STAT, which reads a
+    timestamp rather than what the file holds.
   - A name inside a pattern is not a use of that name.
-  - A path built from a value known only at run time is left to be judged then.
+  - A path built from a value known only at run time is held to all of this
+    under the name the script spells it with. The path around the reference
+    normalises as any other, but the reference itself has to be spelled alike
+    wherever the file is named.
+  - A binding is expanded as it is taken, so one spelled through another still
+    resolves, and a name a CHECKSUM takes over stops standing for what it held.
+  - A dollar standing for itself names the same file written bare or escaped,
+    and never the file a reference of that name would.
 )HELP"};
 
 } // namespace sourcemeta::core

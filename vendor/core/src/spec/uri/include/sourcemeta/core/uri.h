@@ -11,7 +11,7 @@
 #include <array>       // std::array
 #include <concepts>    // std::convertible_to, std::same_as
 #include <cstddef>     // std::size_t, std::ptrdiff_t
-#include <cstdint>     // std::uint8_t, std::uint32_t, std::int8_t
+#include <cstdint>     // std::uint8_t, std::int8_t
 #include <filesystem>  // std::filesystem
 #include <istream>     // std::istream
 #include <iterator>    // std::forward_iterator_tag
@@ -206,6 +206,18 @@ public:
   /// ```
   [[nodiscard]] auto is_ipv6() const -> bool;
 
+  /// Check if the host is an IP literal, which RFC 3986 Section 3.2.2 writes in
+  /// brackets as either an IPv6 address or an IPvFuture address. For example:
+  ///
+  /// ```cpp
+  /// #include <sourcemeta/core/uri.h>
+  /// #include <cassert>
+  ///
+  /// sourcemeta::core::URI uri{"http://[v1.fe]"};
+  /// assert(uri.is_ip_literal());
+  /// ```
+  [[nodiscard]] auto is_ip_literal() const -> bool;
+
   /// Check if the host is a loopback IP literal, any address in `127.0.0.0/8`
   /// (RFC 1122 Section 3.2.1.3), `::1` (RFC 4291 Section 2.5.3), or an
   /// IPv4-mapped or IPv4-compatible IPv6 address embedding a `127.0.0.0/8`
@@ -275,9 +287,10 @@ public:
   /// ```
   [[nodiscard]] auto host() const -> std::optional<std::string_view>;
 
-  /// Get the port part of the URI, if any. Parsing rejects a port that does not
-  /// fit in 32 bits even though RFC 3986 leaves the production unbounded. For
-  /// example:
+  /// Get the port part of the URI, if any, as the decimal digits it is written
+  /// with. RFC 3986 Section 3.2.3 sets no bound on the number of digits, so the
+  /// port is not converted to a fixed-width integer, and leading zeros are
+  /// kept. An empty port is treated as absent. For example:
   ///
   /// ```cpp
   /// #include <sourcemeta/core/uri.h>
@@ -285,9 +298,9 @@ public:
   ///
   /// const sourcemeta::core::URI uri{"http://localhost:8000"};
   /// assert(uri.port().has_value());
-  /// assert(uri.port().value() == 8000);
+  /// assert(uri.port().value() == "8000");
   /// ```
-  [[nodiscard]] auto port() const -> std::optional<std::uint32_t>;
+  [[nodiscard]] auto port() const -> std::optional<std::string_view>;
 
   /// Get the recomposed authority component of the URI, if any, in the RFC 3986
   /// form `[ userinfo "@" ] host [ ":" port ]`, with IPv6 hosts wrapped in
@@ -645,6 +658,10 @@ public:
   /// uri.canonicalize();
   /// assert(uri.recompose() == "http://example.com/TEST");
   /// ```
+  ///
+  /// For the http and https schemes, the port loses its leading zeros and is
+  /// removed when it is the default one, following RFC 9110 Sections 4.3.1 and
+  /// 4.2.3. Other schemes keep the port as written.
   ///
   /// A fragment that is present and empty is removed too, so a trailing number
   /// sign does not survive. RFC 3986 section 6.2.3 holds two URIs that differ
@@ -1509,7 +1526,11 @@ private:
   std::optional<std::string> path_{};
   std::optional<std::string> userinfo_{};
   std::optional<std::string> host_{};
-  std::optional<std::uint32_t> port_{};
+  // RFC 3986 Section 3.2.3 writes the port as "*DIGIT" with no bound, and
+  // leaves its range to the scheme (TCP and UDP ports are 16 bits), so it is
+  // held as the digits it is written with. A fixed-width integer would refuse
+  // ports the grammar admits and drop leading zeros on recomposition
+  std::optional<std::string> port_{};
   std::optional<std::string> scheme_{};
   std::optional<std::string> fragment_{};
   std::optional<std::string> query_{};

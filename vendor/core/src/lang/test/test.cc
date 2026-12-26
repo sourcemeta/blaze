@@ -5,6 +5,7 @@
 #include <sourcemeta/core/text.h>
 
 #include <atomic>          // std::atomic, std::memory_order_relaxed
+#include <cassert>         // assert
 #include <cstddef>         // std::size_t
 #include <cstdlib>         // EXIT_SUCCESS, EXIT_FAILURE
 #include <exception>       // std::exception
@@ -116,14 +117,11 @@ auto test_stringify_difference(std::string_view actual,
   std::ostringstream stream;
   stringify(result, stream, Diff::Format::Unified,
             {.original_label = "actual", .modified_label = "expected"});
-  auto output{stream.str()};
+  const auto output{stream.view()};
   // The last line of a rendered difference is terminated, whereas the message
   // this becomes part of is not
-  if (!output.empty() && output.back() == '\n') {
-    output.pop_back();
-  }
-
-  return output;
+  assert(output.ends_with('\n'));
+  return std::string{output.substr(0, output.size() - 1)};
 }
 
 auto test_run(int argc, char **argv) -> int {
@@ -149,8 +147,8 @@ auto test_run(int argc, char **argv) -> int {
   }
 
   std::string_view needle;
-  if (options.contains("filter") && !options.at("filter").empty()) {
-    needle = options.at("filter").front();
+  if (const auto &filters{options.at("filter")}; !filters.empty()) {
+    needle = filters.front();
   }
 
   std::vector<const RegisteredTest *> selected;

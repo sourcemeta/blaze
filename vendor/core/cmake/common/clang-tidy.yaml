@@ -19,6 +19,9 @@ Checks:
   # A helper that earns a name earns a function, and one small enough to go
   # without a name reads better where it is used
   - "custom-avoid-named-lambda"
+  # A lambda called where it is defined is a block of statements wearing a
+  # call, and says the same thing as a free function or as an argument to one
+  - "custom-avoid-self-invoked-lambda"
   # A loop whose body does nothing has either put the work in its header or
   # has none to do, and both read better written as what they are
   - "custom-avoid-empty-loop"
@@ -220,6 +223,31 @@ CustomChecks:
     Diagnostic:
       - BindName: "lambda"
         Message: "prefer a free function, or an unnamed lambda where it is used, over one bound to a name"
+        Level: "Warning"
+  # Three arms for the ways one call is written down: the call once the closure
+  # type is settled, the member named outright, and the call as a template
+  # holds it before anything instantiates it, where it is yet to resolve to
+  # either of the first two. Each reaches the lambda past the nodes the call
+  # puts in front of it, one of which only appears when a capture is taken by
+  # value. The second names the member it looks for, as a closure taking no
+  # captures reaches a call wanting a plain pointer through a call on the
+  # closure as well. Matching on the call rather than on the lambda is what
+  # leaves a lambda handed to a call alone, which is the one place this project
+  # writes one
+  - Name: "avoid-self-invoked-lambda"
+    Query: |
+      match expr(anyOf(
+        cxxOperatorCallExpr(
+          hasOverloadedOperatorName("()"),
+          hasArgument(0, expr(ignoringImplicit(lambdaExpr())))),
+        cxxMemberCallExpr(
+          callee(cxxMethodDecl(hasOverloadedOperatorName("()"))),
+          on(expr(ignoringImplicit(lambdaExpr())))),
+        callExpr(callee(expr(ignoringImplicit(lambdaExpr()))))
+      )).bind("call")
+    Diagnostic:
+      - BindName: "call"
+        Message: "prefer a free function over a lambda that is called where it is defined"
         Level: "Warning"
   # Covers both spellings of an empty body, the braces holding nothing and the
   # bare semicolon, across all four kinds of loop. The rule the tool ships with
