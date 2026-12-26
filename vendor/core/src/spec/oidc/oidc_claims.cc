@@ -1,8 +1,8 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/oidc_claims.h>
+#include <sourcemeta/core/text.h>
 
 #include <array>       // std::array
-#include <cstddef>     // std::size_t
 #include <functional>  // std::function
 #include <optional>    // std::optional, std::nullopt
 #include <span>        // std::span
@@ -179,28 +179,21 @@ auto oidc_scope_to_claims(const std::string_view scopes,
   bool has_address{false};
   bool has_phone{false};
 
-  std::size_t position{0};
-  while (position != std::string_view::npos) {
-    const auto space{scopes.find(' ', position)};
-    const auto value{space == std::string_view::npos
-                         ? scopes.substr(position)
-                         : scopes.substr(position, space - position)};
-    if (value == "openid") {
-      has_openid = true;
-    } else if (value == "profile") {
-      has_profile = true;
-    } else if (value == "email") {
-      has_email = true;
-    } else if (value == "address") {
-      has_address = true;
-    } else if (value == "phone") {
-      has_phone = true;
-    }
-
-    // The last token of the list runs to its end, which the search answers for
-    // with the position no token starts at, so that is what ends the scan
-    position = space == std::string_view::npos ? space : space + 1;
-  }
+  split(scopes, ' ',
+        [&has_openid, &has_profile, &has_email, &has_address,
+         &has_phone](const std::string_view value) -> void {
+          if (value == "openid") {
+            has_openid = true;
+          } else if (value == "profile") {
+            has_profile = true;
+          } else if (value == "email") {
+            has_email = true;
+          } else if (value == "address") {
+            has_address = true;
+          } else if (value == "phone") {
+            has_phone = true;
+          }
+        });
 
   // OpenID Connect Core 1.0 Section 5.4: each claim-requesting scope yields
   // its claim set, and openid yields sub, which is always returned

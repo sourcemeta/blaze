@@ -31,12 +31,14 @@ namespace sourcemeta::core {
 using RegexTypePrefix = std::string;
 
 /// @ingroup regex
+/// Matches any string with a code point other than a line terminator.
 struct RegexTypeNonEmpty {
   auto operator==(const RegexTypeNonEmpty &) const noexcept -> bool = default;
 };
 
 /// @ingroup regex
-/// Matches any string whose length falls within an inclusive range.
+/// Matches any string without line terminators whose length in code points
+/// falls within an inclusive range.
 using RegexTypeRange = std::pair<std::size_t, std::size_t>;
 
 /// @ingroup regex
@@ -102,7 +104,9 @@ enum class RegexMatchResult : std::uint8_t {
 /// invalid, no value is returned. In this function:
 ///
 /// - Permissive regexes are NOT automatically anchored
-/// - Permissive regexes assume `DOTALL`
+/// - Permissive regexes do not assume `DOTALL`, so unless a pattern turns it on
+///   through a modifier, `.` matches neither a line feed, a carriage return, a
+///   line separator, nor a paragraph separator
 /// - RFC 9485 regexes match the whole input, except in the search dialect,
 ///   which matches any substring
 /// - Regexes assume Unicode

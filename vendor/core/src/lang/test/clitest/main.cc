@@ -5,6 +5,7 @@
 #include "clitest.h"
 #include "help.h"
 
+#include <cassert>    // assert
 #include <cstdlib>    // EXIT_FAILURE, EXIT_SUCCESS
 #include <exception>  // std::exception
 #include <filesystem> // std::filesystem::temp_directory_path
@@ -63,10 +64,9 @@ static auto describe(const std::string_view script,
 
   const std::string_view observation{error.observation()};
   if (!observation.empty()) {
-    stream << "\n"
-           << (observation.ends_with('\n')
-                   ? observation.substr(0, observation.size() - 1)
-                   : observation);
+    // clitest_observe terminates every captured line, including a partial one.
+    assert(observation.ends_with('\n'));
+    stream << "\n" << observation.substr(0, observation.size() - 1);
   }
 
   return stream.str();

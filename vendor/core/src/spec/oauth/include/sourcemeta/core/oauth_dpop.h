@@ -294,6 +294,18 @@ public:
                    const std::chrono::seconds window,
                    const bool normalize_target = true) -> bool;
 
+  /// Record a proof identifier at a target until the given instant, rather
+  /// than for a window from the given time, which suits an entry tied to the
+  /// expiration of a token. An instant that is not after the given time is
+  /// refused, as such an entry could not guard against anything. Otherwise the
+  /// same as the variant above.
+  [[nodiscard]] auto
+  check_and_insert(const std::string_view identifier,
+                   const std::string_view target,
+                   const std::chrono::system_clock::time_point now,
+                   const std::chrono::system_clock::time_point expiry,
+                   const bool normalize_target = true) -> bool;
+
   /// The number of entries whose window has not elapsed by the given time,
   /// counted without modifying the store, since expired entries are pruned when
   /// the next one is recorded.

@@ -241,11 +241,9 @@ auto count_multiples(const Minimum &minimum, const Maximum &maximum,
 // The upper-case spelling this constant would otherwise take collides with the
 // UINT_MAX macro from the C standard library
 template <unsigned int T>
+  requires(T > 0 && T < 64)
 // NOLINTNEXTLINE(readability-identifier-naming)
-constexpr auto uint_max = [] -> std::uint64_t {
-  static_assert(T > 0 && T < 64, "uint_max<T> requires 0 < T < 64");
-  return (std::uint64_t{1} << T) - 1;
-}();
+constexpr auto uint_max = (std::uint64_t{1} << T) - 1;
 
 /// @ingroup numeric
 /// Check whether a value falls within the closed range [lower, higher]

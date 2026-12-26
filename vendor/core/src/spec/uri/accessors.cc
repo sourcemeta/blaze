@@ -2,7 +2,6 @@
 #include <sourcemeta/core/text.h>
 #include <sourcemeta/core/uri.h>
 
-#include <cstdint>     // std::uint32_t
 #include <optional>    // std::optional, std::nullopt
 #include <string_view> // std::string_view
 
@@ -61,6 +60,10 @@ auto URI::is_ipv4() const -> bool {
 auto URI::is_ipv6() const -> bool {
   return this->host_.has_value() &&
          sourcemeta::core::is_ipv6(this->host_.value());
+}
+
+auto URI::is_ip_literal() const -> bool {
+  return this->host_.has_value() && this->ip_literal_;
 }
 
 auto URI::is_loopback() const -> bool {
@@ -125,7 +128,7 @@ auto URI::host() const -> std::optional<std::string_view> {
   return this->host_;
 }
 
-auto URI::port() const -> std::optional<std::uint32_t> {
+auto URI::port() const -> std::optional<std::string_view> {
   return this->port_;
 }
 

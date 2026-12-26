@@ -200,6 +200,34 @@ auto mailto_iri(const std::string_view value) -> std::optional<std::string>;
 SOURCEMETA_CORE_EMAIL_EXPORT
 auto acct_iri(const std::string_view value) -> std::optional<std::string>;
 
+/// @ingroup email
+/// Check whether the given string is a valid RFC 7565 `acct` URI. The scheme
+/// is matched case-insensitively and the host keeps the case it is given, as
+/// RFC 3986 Section 3.2.2 makes it case-insensitive.
+///
+/// The `userpart` grammar is read as RFC 7565 Erratum 7998 proposes, which lets
+/// it begin with a percent-encoded octet, as the published rule only admits a
+/// single unreserved character or a sub-delimiter followed by more. As with
+/// `acct_iri`, every decoded octet of the account name is limited to the
+/// printable ASCII repertoire of the PRECIS IdentifierClass (RFC 7564 Section
+/// 9.11) and the host to an ASCII DNS name, so internationalized forms are not
+/// valid.
+///
+/// For example:
+///
+/// ```cpp
+/// #include <sourcemeta/core/email.h>
+///
+/// #include <cassert>
+///
+/// assert(sourcemeta::core::is_acct_uri(
+///     "acct:juliet%40capulet.example@shoppingsite.example"));
+/// assert(!sourcemeta::core::is_acct_uri(
+///     "acct:juliet@capulet.example@shoppingsite.example"));
+/// ```
+SOURCEMETA_CORE_EMAIL_EXPORT
+auto is_acct_uri(const std::string_view value) -> bool;
+
 } // namespace sourcemeta::core
 
 #endif

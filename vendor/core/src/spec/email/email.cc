@@ -8,6 +8,7 @@
 #include <algorithm> // std::min
 #include <cassert>   // assert
 #include <cstddef>   // std::size_t
+#include <cstdint>   // std::uint8_t
 
 namespace sourcemeta::core {
 
@@ -294,6 +295,49 @@ auto acct_iri(const std::string_view value) -> std::optional<std::string> {
   }
 
   return result;
+}
+
+auto is_acct_uri(const std::string_view value) -> bool {
+  // RFC 3986 §3.1: the scheme is case-insensitive
+  if (!starts_with_ignore_case(value, "acct:")) {
+    return false;
+  }
+
+  // RFC 7565 §7: "acctURI = "acct" ":" userpart "@" host", and neither the
+  // userpart nor the host admits a raw "@", so the last one is the separator
+  const auto parts{rsplit_once(value.substr(5), '@')};
+  if (!parts.has_value() || parts->first.empty()) {
+    return false;
+  }
+
+  const auto userpart{parts->first};
+  std::size_t position{0};
+  while (position < userpart.size()) {
+    if (is_acct_userpart_verbatim(userpart[position])) {
+      position += 1;
+      continue;
+    }
+
+    if (!is_percent_triplet(userpart, position)) {
+      return false;
+    }
+
+    // RFC 7565 §6 requires the userpart to conform to the PRECIS
+    // IdentifierClass, whose ASCII repertoire is %x21-7E (RFC 7564 §9.11), and
+    // §5 advises disallowing encodings of otherwise forbidden characters
+    const auto byte{static_cast<std::uint8_t>(
+        (hex_digit_value(userpart[position + 1]) << 4) |
+        hex_digit_value(userpart[position + 2]))};
+    if (byte < 0x21 || byte > 0x7E) {
+      return false;
+    }
+
+    position += 3;
+  }
+
+  // RFC 7565 §4: the host portion is the DNS domain name of the service
+  // provider
+  return is_hostname(parts->second);
 }
 
 } // namespace sourcemeta::core

@@ -4,7 +4,6 @@
 
 #include "escaping.h"
 
-#include <cstdint>     // std::uint32_t
 #include <optional>    // std::optional, std::nullopt
 #include <string>      // std::string
 #include <string_view> // std::string_view
@@ -87,7 +86,7 @@ auto escape_component_to_string(std::string &output, std::string_view input,
 auto recompose_authority(std::string &output,
                          const std::optional<std::string_view> user_info,
                          const std::optional<std::string_view> host,
-                         const std::optional<std::uint32_t> port,
+                         const std::optional<std::string_view> port,
                          const bool ip_literal, const bool iri) -> void {
   if (user_info.has_value()) {
     escape_component_to_string(output, user_info.value(),
@@ -108,7 +107,7 @@ auto recompose_authority(std::string &output,
 
   if (port.has_value()) {
     output += ':';
-    digits_append(output, port.value());
+    output += port.value();
   }
 }
 

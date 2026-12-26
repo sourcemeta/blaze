@@ -6,18 +6,15 @@
 #include "escaping.h"
 #include "grammar.h"
 
-#include <cassert>      // assert
-#include <cctype>       // std::isalpha, std::isdigit
-#include <charconv>     // std::from_chars
-#include <cstddef>      // std::size_t
-#include <cstdint>      // std::uint64_t, std::uint8_t, std::uint32_t
-#include <limits>       // std::numeric_limits
-#include <optional>     // std::optional, std::nullopt
-#include <string>       // std::string
-#include <string_view>  // std::string_view
-#include <system_error> // std::errc
-#include <type_traits>  // std::conditional_t
-#include <utility>      // std::pair, std::move
+#include <cassert>     // assert
+#include <cctype>      // std::isalpha, std::isdigit
+#include <cstddef>     // std::size_t
+#include <cstdint>     // std::uint64_t, std::uint8_t
+#include <optional>    // std::optional, std::nullopt
+#include <string>      // std::string
+#include <string_view> // std::string_view
+#include <type_traits> // std::conditional_t
+#include <utility>     // std::pair, std::move
 
 namespace {
 
@@ -140,13 +137,15 @@ auto parse_scheme(const std::string_view input,
   return parse_refused<CheckOnly, std::string>();
 }
 
+// RFC 3986 Section 3.2.3: "port = *DIGIT", which sets no bound on the number
+// of digits, so the port is kept as the digits it is written with
 template <bool CheckOnly>
 auto parse_port(const std::string_view input,
                 std::string_view::size_type &position)
-    -> std::conditional_t<CheckOnly, bool, std::optional<unsigned long>> {
+    -> std::conditional_t<CheckOnly, bool, std::optional<std::string>> {
   if (position >= input.size() ||
       !std::isdigit(static_cast<unsigned char>(input[position]))) {
-    return parse_refused<CheckOnly, unsigned long>();
+    return parse_refused<CheckOnly, std::string>();
   }
 
   const auto start = position;
@@ -158,22 +157,13 @@ auto parse_port(const std::string_view input,
   if constexpr (CheckOnly) {
     return true;
   } else {
-    const auto port_view = input.substr(start, position - start);
-    unsigned long port_value{};
-    const auto result = std::from_chars(
-        port_view.data(), port_view.data() + port_view.size(), port_value);
-    if (result.ec != std::errc{}) [[unlikely]] {
-      throw sourcemeta::core::URIParseError{
-          static_cast<std::uint64_t>(start + 1)};
-    }
-
-    return port_value;
+    return std::string{input.substr(start, position - start)};
   }
 }
 
 // RFC 3986 Section 3.2.2: IP-literal = "[" ( IPv6address / IPvFuture ) "]",
 // with IPvFuture = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" )
-auto is_ip_literal(const std::string_view content) -> bool {
+auto is_ip_literal_content(const std::string_view content) -> bool {
   if (content.empty()) {
     return false;
   }
@@ -489,7 +479,7 @@ auto parse_authority(const std::string_view input,
                      std::string_view::size_type &position,
                      [[maybe_unused]] std::optional<std::string> &userinfo,
                      [[maybe_unused]] std::optional<std::string> &host,
-                     [[maybe_unused]] std::optional<std::uint32_t> &port,
+                     [[maybe_unused]] std::optional<std::string> &port,
                      [[maybe_unused]] bool &ip_literal) -> void {
   if constexpr (CheckOnly) {
     parse_userinfo<true, IRI>(input, position);
@@ -513,16 +503,9 @@ auto parse_authority(const std::string_view input,
     if constexpr (CheckOnly) {
       parse_port<true>(input, position);
     } else {
-      const auto port_start = position;
-      const auto port_value = parse_port<false>(input, position);
+      auto port_value = parse_port<false>(input, position);
       if (port_value.has_value()) {
-        if (port_value.value() > std::numeric_limits<std::uint32_t>::max())
-            [[unlikely]] {
-          throw sourcemeta::core::URIParseError{
-              static_cast<std::uint64_t>(port_start + 1)};
-        }
-
-        port = static_cast<std::uint32_t>(port_value.value());
+        port = std::move(port_value.value());
         // RFC 3986 Section 3.2 reads a port only inside an authority, and the
         // host of an authority is always recorded even when it is empty, so a
         // port never stands without one. Callers rely on this to ask about the
@@ -543,7 +526,7 @@ auto do_parse(const std::string_view input,
               [[maybe_unused]] std::optional<std::string> &scheme,
               [[maybe_unused]] std::optional<std::string> &userinfo,
               [[maybe_unused]] std::optional<std::string> &host,
-              [[maybe_unused]] std::optional<std::uint32_t> &port,
+              [[maybe_unused]] std::optional<std::string> &port,
               [[maybe_unused]] std::optional<std::string> &path,
               [[maybe_unused]] std::optional<std::string> &query,
               [[maybe_unused]] std::optional<std::string> &fragment,
@@ -738,7 +721,7 @@ auto URI::ip_literal_brackets(const std::string_view input) noexcept
   }
 
   // Brackets around anything else cannot appear in a URI reference
-  if (!is_ip_literal(input.substr(host + 1, closing - host - 1))) {
+  if (!is_ip_literal_content(input.substr(host + 1, closing - host - 1))) {
     return none;
   }
 
@@ -761,7 +744,7 @@ auto URI::is_uri(const std::string_view input) noexcept -> bool {
     std::optional<std::string> path;
     std::optional<std::string> query;
     std::optional<std::string> fragment;
-    std::optional<std::uint32_t> port;
+    std::optional<std::string> port;
     bool ip_literal{false};
     return do_parse<true, false>(input, scheme, userinfo, host, port, path,
                                  query, fragment, ip_literal);
@@ -778,7 +761,7 @@ auto URI::is_uri_reference(const std::string_view input) noexcept -> bool {
     std::optional<std::string> path;
     std::optional<std::string> query;
     std::optional<std::string> fragment;
-    std::optional<std::uint32_t> port;
+    std::optional<std::string> port;
     bool ip_literal{false};
     do_parse<true, false>(input, scheme, userinfo, host, port, path, query,
                           fragment, ip_literal);
@@ -867,7 +850,7 @@ auto URI::is_iri(const std::string_view input) noexcept -> bool {
     std::optional<std::string> path;
     std::optional<std::string> query;
     std::optional<std::string> fragment;
-    std::optional<std::uint32_t> port;
+    std::optional<std::string> port;
     bool ip_literal{false};
     return do_parse<true, true>(input, scheme, userinfo, host, port, path,
                                 query, fragment, ip_literal);
@@ -884,7 +867,7 @@ auto URI::is_iri_reference(const std::string_view input) noexcept -> bool {
     std::optional<std::string> path;
     std::optional<std::string> query;
     std::optional<std::string> fragment;
-    std::optional<std::uint32_t> port;
+    std::optional<std::string> port;
     bool ip_literal{false};
     do_parse<true, true>(input, scheme, userinfo, host, port, path, query,
                          fragment, ip_literal);

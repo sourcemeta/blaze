@@ -25,6 +25,8 @@ target_link_libraries(sourcemeta_core_oidc
   PRIVATE sourcemeta::core::uri)
 target_link_libraries(sourcemeta_core_oidc
   PRIVATE sourcemeta::core::text)
+target_link_libraries(sourcemeta_core_oidc
+  PRIVATE sourcemeta::core::email)
 
 if(SOURCEMETA_CORE_INSTALL)
   sourcemeta_library_install(NAMESPACE sourcemeta PROJECT core NAME oidc)
