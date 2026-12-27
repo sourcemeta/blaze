@@ -137,3 +137,5 @@ target_link_libraries(sourcemeta_blaze_canonicalizer PUBLIC
   sourcemeta::core::jsonschema)
 target_link_libraries(sourcemeta_blaze_canonicalizer PRIVATE
   sourcemeta::core::uri)
+target_link_libraries(sourcemeta_blaze_canonicalizer PRIVATE
+  sourcemeta::core::regex)

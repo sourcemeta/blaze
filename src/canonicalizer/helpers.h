@@ -707,6 +707,139 @@ inline auto stated_item_reach(const sourcemeta::core::JSON &schema)
   return ItemReach{.prefix = items->size(), .every = false};
 }
 
+/// The members of an object that a schema evaluates. The 2019-09 applicator
+/// vocabulary feeds `unevaluatedProperties` from the `properties`,
+/// `patternProperties` and `additionalProperties` annotations, the first two of
+/// which name members one at a time while the third speaks for every member
+/// they leave over, so a set of names, a set of patterns and one flag say
+/// everything the keyword is able to read
+struct PropertyCoverage {
+  std::set<sourcemeta::core::JSON::String> names;
+  std::set<sourcemeta::core::JSON::String> patterns;
+  bool every{false};
+};
+
+/// Gather what another schema that also applies evaluates into this coverage.
+/// Unlike a reach, which is one number on a total order, a coverage is a set,
+/// and the dialect reads the annotations of both schemas together, so the two
+/// combine by union rather than by maximum. A schema that evaluated every
+/// member leaves nothing for the names of the other to add
+inline auto widen_property_coverage(PropertyCoverage &into,
+                                    const PropertyCoverage &from) -> void {
+  if (into.every) {
+    return;
+  }
+
+  if (from.every) {
+    into.names.clear();
+    into.patterns.clear();
+    into.every = true;
+    return;
+  }
+
+  into.names.insert(from.names.cbegin(), from.names.cend());
+  into.patterns.insert(from.patterns.cbegin(), from.patterns.cend());
+}
+
+/// Whether two coverages speak for the same members. A pattern takes part as
+/// the string it is spelled with rather than as the names it matches, so two
+/// that match the same names while reading differently are reported as
+/// different. Deciding otherwise would mean comparing regular expressions for
+/// equivalence, and reading them apart only ever leads to declining a rewrite
+/// that would have been sound
+inline auto property_coverage_equal(const PropertyCoverage &left,
+                                    const PropertyCoverage &right) -> bool {
+  return left.every == right.every && left.names == right.names &&
+         left.patterns == right.patterns;
+}
+
+/// Keep only what both coverages speak for. A pattern counts as the string it
+/// is spelled with here too, so a member that both reach by different spellings
+/// drops out, which claims less than the truth and never more
+inline auto narrow_property_coverage(PropertyCoverage &into,
+                                     const PropertyCoverage &from) -> void {
+  if (from.every) {
+    return;
+  }
+
+  if (into.every) {
+    into = from;
+    return;
+  }
+
+  std::erase_if(into.names, [&from](const auto &name) {
+    return !from.names.contains(name);
+  });
+  std::erase_if(into.patterns, [&from](const auto &pattern) {
+    return !from.patterns.contains(pattern);
+  });
+}
+
+inline auto property_coverage_is_empty(const PropertyCoverage &coverage)
+    -> bool {
+  return !coverage.every && coverage.names.empty() && coverage.patterns.empty();
+}
+
+/// Whether any of a set of patterns matches a name. An expression that cannot
+/// be read answers nothing
+inline auto
+patterns_match_name(const std::set<sourcemeta::core::JSON::String> &patterns,
+                    const sourcemeta::core::JSON::String &name)
+    -> std::optional<bool> {
+  for (const auto &pattern : patterns) {
+    const auto matches{sourcemeta::core::matches_if_valid(pattern, name)};
+    if (!matches.has_value() ||
+        matches.value() == sourcemeta::core::RegexMatchResult::Exhausted) {
+      return std::nullopt;
+    }
+
+    if (matches.value() == sourcemeta::core::RegexMatchResult::Match) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/// What the `properties`, `patternProperties` and `additionalProperties` of one
+/// schema object evaluate on their own, leaving whatever its in-place
+/// applicators contribute aside
+inline auto stated_property_coverage(const sourcemeta::core::JSON &schema)
+    -> PropertyCoverage {
+  // This takes every member the other two do not match, so wherever it sits the
+  // three of them together speak for the whole object. That holds however it
+  // reads: one that turns a member away leaves the schema failing, and a schema
+  // that failed states no annotation for anything to go by
+  if (schema.defines("additionalProperties")) {
+    return PropertyCoverage{.names = {}, .patterns = {}, .every = true};
+  }
+
+  PropertyCoverage coverage;
+
+  const auto *properties{schema.try_at("properties")};
+  if (properties != nullptr && properties->is_object()) {
+    for (const auto &entry : properties->as_object()) {
+      // A member turned away outright is never there to be evaluated, and
+      // never there to be left unevaluated either, so it belongs on neither
+      // side of what the keyword counts
+      if (entry.second.is_boolean() && !entry.second.to_boolean()) {
+        continue;
+      }
+
+      coverage.names.insert(entry.first);
+    }
+  }
+
+  const auto *pattern_properties{schema.try_at("patternProperties")};
+  if (pattern_properties != nullptr && pattern_properties->is_object()) {
+    for (const auto &entry : pattern_properties->as_object()) {
+      coverage.patterns.insert(entry.first);
+    }
+  }
+
+  return coverage;
+}
+
 // Copying a subschema takes along whatever it declares, and one identifier
 // declared in two places names them both at once, which framing turns down
 inline auto
@@ -1128,6 +1261,222 @@ inline auto item_reach_of(
   return bounds;
 }
 
+/// What a schema evaluates of an object, counting both the keywords it states
+/// and whatever its in-place applicators contribute. An empty result means the
+/// schema holds something this pass cannot account for, and the caller
+/// declines. The clauses below answer for the same keywords, and in the same
+/// way, as the ones `item_reach_of` answers for above, the one difference being
+/// that a coverage grows by union where a reach grows by maximum
+///
+/// The set of pointers being visited is taken by value so that it names the
+/// path walked to get here rather than everything seen along the way. A
+/// reference that comes back round therefore contributes nothing of its own,
+/// which is the least fixpoint of a cycle
+inline auto property_coverage_of(
+    const sourcemeta::core::JSON &root, const SchemaFrame &frame,
+    const SchemaWalker &walker, const SchemaResolver &resolver,
+    const SchemaFrame::Location &location,
+    const bool count_own_unevaluated_properties,
+    std::set<sourcemeta::core::Pointer> visiting,
+    std::vector<sourcemeta::core::Pointer> *const branching = nullptr,
+    const sourcemeta::core::Pointer &prefix = sourcemeta::core::Pointer{})
+    -> std::optional<PropertyCoverage> {
+  const auto current{sourcemeta::core::to_pointer(location.pointer)};
+  if (!visiting.insert(current).second) {
+    return PropertyCoverage{};
+  }
+
+  const auto &schema{sourcemeta::core::get(root, location.pointer)};
+  if (!schema.is_object()) {
+    return PropertyCoverage{};
+  }
+
+  const auto &vocabularies{frame.vocabularies(location, resolver)};
+
+  // Older dialects grow an implicit `additionalProperties` as this very pass
+  // canonicalises them, which would widen a coverage that has already been
+  // read, so only the dialects that state the keyword answer here
+  if (!vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR})) {
+    return std::nullopt;
+  }
+
+  // An `unevaluatedProperties` that applies annotates every member it reaches,
+  // and when it applies to no member at all every member was evaluated
+  // already. Either way a schema that holds one evaluates the lot
+  if (count_own_unevaluated_properties &&
+      schema.defines("unevaluatedProperties") &&
+      vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED})) {
+    return PropertyCoverage{.names = {}, .patterns = {}, .every = true};
+  }
+
+  auto coverage{stated_property_coverage(schema)};
+
+  for (const auto &entry : schema.as_object()) {
+    const auto keyword_type{walker(entry.first, vocabularies).type};
+    const auto is_reference{keyword_type ==
+                            sourcemeta::core::SchemaKeywordType::Reference};
+    if (!is_in_place_applicator(keyword_type) && !is_reference) {
+      continue;
+    }
+
+    // A reference stands for whatever it names
+    if (entry.first == "$ref") {
+      // The frame keys a reference by the pointer to the keyword that states
+      // it, not by the schema that holds it
+      sourcemeta::core::WeakPointer reference_location;
+      reference_location.push_back(std::cref(entry.first));
+      const auto target{frame.dereference(location, reference_location)};
+      if (target.first != sourcemeta::core::SchemaReferenceType::Static ||
+          !target.second.has_value()) {
+        return std::nullopt;
+      }
+
+      const auto &target_location{target.second.value().get()};
+      const auto nested{property_coverage_of(
+          root, frame, walker, resolver, target_location, true, visiting,
+          branching, sourcemeta::core::to_pointer(target_location.pointer))};
+      if (!nested.has_value()) {
+        return std::nullopt;
+      }
+
+      widen_property_coverage(coverage, nested.value());
+      continue;
+    }
+
+    // Every branch of an `allOf` has to hold, so everything any of them
+    // evaluates is evaluated
+    if (entry.first == "allOf" && entry.second.is_array()) {
+      for (std::size_t index = 0; index < entry.second.size(); index += 1) {
+        const auto branch_pointer{
+            current.concat(sourcemeta::core::Pointer{"allOf", index})};
+        const auto branch{
+            frame.traverse(sourcemeta::core::to_weak_pointer(branch_pointer))};
+        if (!branch.has_value()) {
+          return std::nullopt;
+        }
+
+        const auto nested{property_coverage_of(
+            root, frame, walker, resolver, branch.value().get(), true, visiting,
+            branching,
+            prefix.concat(sourcemeta::core::Pointer{"allOf", index}))};
+        if (!nested.has_value()) {
+          return std::nullopt;
+        }
+
+        widen_property_coverage(coverage, nested.value());
+      }
+
+      continue;
+    }
+
+    // Whatever a `not` holds had to fail for the schema to hold, and a schema
+    // that failed states no annotation at all
+    if (entry.first == "not") {
+      continue;
+    }
+
+    // Whether `if` holds decides which of the other two applies, and a failed
+    // `if` states no annotation of its own, so the two cases cover different
+    // members. Both are reported through the `if` that chooses between them,
+    // and neither says anything here. Without an `if` neither of them has any
+    // effect at all
+    if (entry.first == "then" || entry.first == "else") {
+      continue;
+    }
+
+    if (entry.first == "if") {
+      const auto chooser_pointer{
+          current.concat(sourcemeta::core::Pointer{"if"})};
+      const auto chooser{
+          frame.traverse(sourcemeta::core::to_weak_pointer(chooser_pointer))};
+      if (!chooser.has_value()) {
+        return std::nullopt;
+      }
+
+      // An `if` with nothing to choose between is read only for the annotations
+      // it states, and one that states none reads the same whether it holds or
+      // not, so it cannot be told apart and need not be
+      if (!schema.defines("then") && !schema.defines("else")) {
+        const auto nested{property_coverage_of(root, frame, walker, resolver,
+                                               chooser.value().get(), true,
+                                               visiting)};
+        if (nested.has_value() && property_coverage_is_empty(nested.value())) {
+          continue;
+        }
+      }
+
+      if (branching == nullptr) {
+        return std::nullopt;
+      }
+
+      const auto set{prefix.concat(sourcemeta::core::Pointer{entry.first})};
+      if (!std::ranges::contains(*branching, set)) {
+        branching->push_back(set);
+      }
+
+      continue;
+    }
+
+    // Branches that all cover the same members cover that much whichever of
+    // them holds, so there is nothing here to tell apart. Exactly one `oneOf`
+    // branch holds and that one covers it, while at least one `anyOf` branch
+    // holds and a union of sets that are all the same is that same set.
+    // Otherwise which of them holds decides what the coverage takes in, and
+    // only the caller has somewhere to put the keyword, so the caller is told
+    if ((entry.first == "oneOf" || entry.first == "anyOf") &&
+        entry.second.is_array() && !entry.second.empty()) {
+      std::optional<PropertyCoverage> shared;
+      for (std::size_t index = 0; index < entry.second.size(); index += 1) {
+        const auto branch_pointer{
+            current.concat(sourcemeta::core::Pointer{entry.first, index})};
+        const auto branch{
+            frame.traverse(sourcemeta::core::to_weak_pointer(branch_pointer))};
+        if (!branch.has_value()) {
+          return std::nullopt;
+        }
+
+        const auto nested{property_coverage_of(root, frame, walker, resolver,
+                                               branch.value().get(), true,
+                                               visiting)};
+        if (!nested.has_value() ||
+            (shared.has_value() &&
+             !property_coverage_equal(shared.value(), nested.value()))) {
+          shared.reset();
+          break;
+        }
+
+        if (!shared.has_value()) {
+          shared = nested;
+        }
+      }
+
+      if (shared.has_value()) {
+        widen_property_coverage(coverage, shared.value());
+        continue;
+      }
+
+      if (branching == nullptr) {
+        return std::nullopt;
+      }
+
+      const auto set{prefix.concat(sourcemeta::core::Pointer{entry.first})};
+      if (!std::ranges::contains(*branching, set)) {
+        branching->push_back(set);
+      }
+
+      continue;
+    }
+
+    return std::nullopt;
+  }
+
+  return coverage;
+}
+
 /// One schema a witness is made of. A witness may take several, since what
 /// decides a run can sit inside something that is itself only sometimes applied
 struct WitnessTerm {
@@ -1292,6 +1641,138 @@ inline auto collect_reach_witnesses(
     // they all reach, so that much is reached whichever do
     if (common.has_value()) {
       unconditional = wider_item_reach(unconditional, common.value());
+    }
+  }
+
+  return true;
+}
+
+/// A witness to a run of members counting as evaluated: the schemas that all
+/// have to hold, and the members they answer for when they do
+struct CoverageWitness {
+  std::vector<WitnessTerm> terms;
+  PropertyCoverage coverage;
+};
+
+/// Take a schema object's branching apart into the schemas that decide it, so
+/// that each member can be spoken for on its own. Asking the question member by
+/// member is what keeps the answer growing with the sum of the sets of branches
+/// rather than their product: whether a member is covered is a question about
+/// one name, and membership of a union of sets is a disjunction, which a schema
+/// can spell out directly. Branches holding branches of their own are read the
+/// same way, a term at a time, since what a branch covers then rests on its own
+/// branches holding as well
+inline auto collect_property_witnesses(
+    const sourcemeta::core::JSON &root, const SchemaFrame &frame,
+    const SchemaWalker &walker, const SchemaResolver &resolver,
+    const std::vector<sourcemeta::core::Pointer> &branching,
+    const std::vector<WitnessTerm> &context, const std::string_view destination,
+    const std::set<sourcemeta::core::Pointer> &collecting,
+    std::vector<CoverageWitness> &witnesses, PropertyCoverage &unconditional)
+    -> bool {
+  for (const auto &set : branching) {
+    if (set.empty() || !set.at(set.size() - 1).is_property()) {
+      return false;
+    }
+
+    // A set that turns up while it is already being read is one a reference
+    // came back round to. Reading it again settles nothing, and treating it as
+    // covering no member would understate what the branches cover and so narrow
+    // what the keyword stands for, which leaves the schema as it is
+    //
+    // The path is what each set is read against, so a set stands only against
+    // the ones it hangs off. Two sets beside each other are no cycle, however
+    // many references meet at either of them
+    auto path{collecting};
+    if (!path.insert(set).second) {
+      return false;
+    }
+
+    // A condition answers for itself: what it and its consequent cover counts
+    // exactly when it holds, and what its alternative covers counts exactly
+    // when it does not
+    const auto conditional{set.at(set.size() - 1).to_property() == "if"};
+    std::vector<std::pair<sourcemeta::core::Pointer, bool>> sides;
+    if (conditional) {
+      sides.emplace_back(set, false);
+      sides.emplace_back(set, true);
+    } else {
+      const auto &branches{sourcemeta::core::get(root, set)};
+      if (!branches.is_array()) {
+        return false;
+      }
+
+      for (std::size_t index = 0; index < branches.size(); index += 1) {
+        sides.emplace_back(set.concat(index), false);
+      }
+    }
+
+    std::optional<PropertyCoverage> common;
+    for (const auto &side : sides) {
+      WitnessTerm term;
+      if (!witness_term(root, frame, side.first, side.second, destination,
+                        term)) {
+        return false;
+      }
+
+      auto terms{context};
+      terms.push_back(term);
+
+      // A successful condition states what it says itself, and its consequent
+      // says the rest, so the two are read together under the one witness
+      std::vector<sourcemeta::core::Pointer> parts;
+      if (!conditional) {
+        parts.push_back(side.first);
+      } else if (side.second) {
+        parts.push_back(
+            set.initial().concat(sourcemeta::core::Pointer{"else"}));
+      } else {
+        parts.push_back(side.first);
+        parts.push_back(
+            set.initial().concat(sourcemeta::core::Pointer{"then"}));
+      }
+
+      PropertyCoverage coverage;
+      for (const auto &part : parts) {
+        const auto located{
+            frame.traverse(sourcemeta::core::to_weak_pointer(part))};
+        if (!located.has_value()) {
+          continue;
+        }
+
+        std::vector<sourcemeta::core::Pointer> inner;
+        const auto nested{property_coverage_of(root, frame, walker, resolver,
+                                               located.value().get(), true, {},
+                                               &inner, part)};
+        if (!nested.has_value()) {
+          return false;
+        }
+
+        widen_property_coverage(coverage, nested.value());
+        if (!inner.empty() && !collect_property_witnesses(
+                                  root, frame, walker, resolver, inner, terms,
+                                  destination, path, witnesses, coverage)) {
+          return false;
+        }
+      }
+
+      if (common.has_value()) {
+        narrow_property_coverage(common.value(), coverage);
+      } else {
+        common = coverage;
+      }
+
+      // A side that covers nothing answers for no member, so nothing ever asks
+      // whether it holds
+      if (!property_coverage_is_empty(coverage)) {
+        witnesses.push_back({.terms = std::move(terms), .coverage = coverage});
+      }
+    }
+
+    // One side of a set always applies, and every one of them covers what they
+    // all cover, so that much is covered whichever do
+    if (common.has_value()) {
+      widen_property_coverage(unconditional, common.value());
     }
   }
 

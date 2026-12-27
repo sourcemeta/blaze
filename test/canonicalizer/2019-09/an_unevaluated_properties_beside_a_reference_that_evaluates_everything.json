@@ -1,0 +1,26 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "allOf": [ { "$ref": "#/$defs/base" } ],
+    "unevaluatedProperties": false,
+    "$defs": { "base": { "type": "object", "additionalProperties": true } }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "additionalProperties": { "$ref": "#/$defs/1" },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "properties": {}
+      },
+      "1": true
+    }
+  },
+  "examples": [ {}, { "a": 1 }, { "a": 1, "b": 2 } ],
+  "counterExamples": [ 1, "x", [] ]
+}

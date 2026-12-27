@@ -20,6 +20,169 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
         schema.is_object() && schema.defines("unevaluatedProperties"));
 
+    // What points back at a schema holding this one would be rewritten into a
+    // copy of that holder, which states the keyword again a level further down
+    ONLY_CONTINUE_IF(
+        !references_an_ancestor(frame, walker, vocabularies, location.pointer));
+
+    this->properties_.clear();
+    this->patterns_.clear();
+    this->witnesses_.clear();
+    this->universe_.clear();
+    this->drops_ = false;
+
+    // `additionalProperties` speaks for the members that the `properties` and
+    // `patternProperties` of the same schema object leave over, while
+    // `unevaluatedProperties` speaks for the members that nothing in the
+    // dynamic scope evaluated. The rename is sound exactly when everything
+    // that evaluates a member can be restated in this one schema object, and
+    // naming a member in `properties` with nothing to say about it is what
+    // restates it: the entry states the annotation precisely when the member
+    // is there, which is precisely when the original stated it
+    std::vector<sourcemeta::core::Pointer> branching;
+    const auto coverage{property_coverage_of(
+        root, frame, walker, resolver, location, false, {}, &branching,
+        sourcemeta::core::to_pointer(location.pointer))};
+    ONLY_CONTINUE_IF(coverage.has_value());
+
+    static const sourcemeta::core::JSON::String KEYWORD{
+        "unevaluatedProperties"};
+
+    // The keyword asks nothing of an instance whose every member is evaluated
+    // already, and nothing of one that is never an object, so what it holds is
+    // all it has left to lose
+    if (coverage.value().every ||
+        !type_admits(schema, walker, vocabularies, "object")) {
+      // Taking the keyword away takes its subschema with it, so anything that
+      // reaches inside would be left naming a place that is gone
+      ONLY_CONTINUE_IF(!frame.has_references_through(
+          location.pointer,
+          sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
+      this->drops_ = true;
+      return true;
+    }
+
+    this->coverage_ = coverage.value();
+
+    if (!branching.empty()) {
+      // The keyword goes away from here and comes back once for every member
+      // it could have spoken about, so nothing may be naming what it holds,
+      // and what it holds may not declare a name of its own
+      ONLY_CONTINUE_IF(!frame.has_references_through(
+          location.pointer,
+          sourcemeta::core::WeakPointer::Token{std::cref(KEYWORD)}));
+      ONLY_CONTINUE_IF(!declares_identifier_within(
+          frame, sourcemeta::core::to_weak_pointer(
+                     sourcemeta::core::to_pointer(location.pointer)
+                         .concat(sourcemeta::core::Pointer{KEYWORD}))));
+
+      ONLY_CONTINUE_IF(collect_property_witnesses(
+          root, frame, walker, resolver, branching, {}, location.base, {},
+          this->witnesses_, this->coverage_));
+
+      // A pattern answers for every member it matches at once, which no run of
+      // names can spell, but naming a member keeps it clear of what reads the
+      // members nothing names, so the only members a pattern is still left to
+      // answer for are those. Those are exactly the members the obligation
+      // hands to the subschema, so a pattern is asked about there instead: it
+      // is padded in while the branch holds and left out while it does not.
+      // Patterns answered for by different branches would each have to be read
+      // against the members of the other, which is a question about the
+      // expressions rather than about any member
+      this->pattern_witnesses_.clear();
+      this->pattern_universe_.clear();
+      this->pattern_answers_.clear();
+      for (const auto &witness : this->witnesses_) {
+        if (witness.coverage.every) {
+          continue;
+        }
+
+        for (const auto &pattern : witness.coverage.patterns) {
+          // What this schema object states itself it states whichever branch
+          // holds, so a branch restating it leaves nothing to answer for
+          if (this->coverage_.patterns.contains(pattern)) {
+            continue;
+          }
+
+          std::vector<std::size_t> carriers;
+          for (std::size_t index = 0; index < this->witnesses_.size();
+               index += 1) {
+            const auto &alternative{this->witnesses_.at(index).coverage};
+            if (!alternative.every && alternative.patterns.contains(pattern)) {
+              carriers.push_back(index);
+            }
+          }
+
+          ONLY_CONTINUE_IF(this->pattern_witnesses_.empty() ||
+                           this->pattern_witnesses_ == carriers);
+          this->pattern_witnesses_ = std::move(carriers);
+          this->pattern_universe_.insert(pattern);
+        }
+      }
+
+      this->universe_.clear();
+      for (const auto &witness : this->witnesses_) {
+        if (witness.coverage.every) {
+          continue;
+        }
+
+        for (const auto &name : witness.coverage.names) {
+          if (this->coverage_.names.contains(name)) {
+            continue;
+          }
+
+          // A member this schema object matches by a pattern of its own is
+          // evaluated whichever branch holds, so the keyword never speaks
+          // about it and no branch answers for it
+          const auto stated{
+              patterns_match_name(this->coverage_.patterns, name)};
+          ONLY_CONTINUE_IF(stated.has_value());
+          if (!stated.value()) {
+            this->universe_.insert(name);
+          }
+        }
+      }
+
+      // A branch covering a member through a pattern covers it as much as one
+      // naming it does, so the two answers are given together. Whether they
+      // are is read off the expression here, and an expression that cannot be
+      // read either way answers nothing
+      for (const auto &pattern : this->pattern_universe_) {
+        for (const auto &name : this->universe_) {
+          const auto matches{sourcemeta::core::matches_if_valid(pattern, name)};
+          ONLY_CONTINUE_IF(matches.has_value() &&
+                           matches.value() !=
+                               sourcemeta::core::RegexMatchResult::Exhausted);
+          if (matches.value() == sourcemeta::core::RegexMatchResult::Match) {
+            this->pattern_answers_.insert(name);
+          }
+        }
+      }
+
+      // Branches that all cover every member leave the keyword nothing to say
+      // whichever of them holds, so it goes the way one with nothing to lose
+      // goes. What reaches inside it was turned down above
+      if (this->coverage_.every) {
+        this->witnesses_.clear();
+        this->drops_ = true;
+        return true;
+      }
+
+      // Branches that cover the same members tell none of them apart, so there
+      // is nothing to ask member by member and what the branches cover has
+      // already widened the coverage. What is left is the plain restatement,
+      // which is where the padding gets written
+      if (!this->witnesses_.empty()) {
+        return true;
+      }
+    }
+
+    const auto *properties{schema.try_at("properties")};
+    ONLY_CONTINUE_IF(properties == nullptr || properties->is_object());
+    const auto *pattern_properties{schema.try_at("patternProperties")};
+    ONLY_CONTINUE_IF(pattern_properties == nullptr ||
+                     pattern_properties->is_object());
+
     // We are going to write into `additionalProperties`, so a sibling of that
     // name has to keep us away. A sibling `unevaluatedItems` does not: it
     // consumes the annotations that decide which *items* are evaluated, and
@@ -30,111 +193,53 @@ public:
     // always meant
     ONLY_CONTINUE_IF(!schema.defines("additionalProperties"));
 
-    // The only in-place applicator we know how to statically account for is an
-    // `allOf` whose every branch consists of nothing but one `$ref`. Because
-    // `allOf` applies each branch and demands that all of them succeed, the
-    // property set it evaluates is exactly the union of what its targets
-    // spell out, with no intersection to compute. A branch of any other shape
-    // could contribute annotations we cannot enumerate, and rather than
-    // classify which of those shapes happen to be harmless we decline the
-    // parent outright and convert nothing.
-    //
-    // The keyword is optional. A schema carrying no `allOf` at all evaluates
-    // whatever its own `properties` and `patternProperties` spell out and
-    // nothing more, which is the degenerate case of the same reasoning: an
-    // empty union to merge, leaving the rename on its own
-    const auto *all_of{schema.try_at("allOf")};
-    if (all_of != nullptr) {
-      ONLY_CONTINUE_IF(all_of->is_array());
-      for (const auto &branch : all_of->as_array()) {
-        if (!branch.is_object() || branch.size() != 1) {
-          return false;
-        }
-        const auto *reference{branch.try_at("$ref")};
-        if (reference == nullptr || !reference->is_string()) {
-          return false;
-        }
+    // What this schema object already states needs no restating, since the
+    // `additionalProperties` going in sits beside it and reads it. The rest
+    // has to be written in, a name at a time and a pattern at a time. A
+    // pattern is carried over as the string it is spelled with, which states
+    // the annotation for exactly the members the one it came from stated it
+    // for, whatever the expression turns out to match
+    for (const auto &name : this->coverage_.names) {
+      if (properties == nullptr || !properties->defines(name)) {
+        this->properties_.emplace_back(name);
       }
     }
 
-    // Any other in-place applicator could contribute property annotations that
-    // we cannot enumerate at compile time, and `properties` along with
-    // `patternProperties` are the only other keywords that decide what counts
-    // as evaluated at this level. Everything else is irrelevant to the rewrite
-    for (const auto &entry : schema.as_object()) {
-      if (entry.first == "unevaluatedProperties" || entry.first == "allOf" ||
-          entry.first == "properties" || entry.first == "patternProperties") {
-        continue;
-      }
-      const auto keyword_type{walker(entry.first, vocabularies).type};
-      if (is_in_place_applicator(keyword_type) ||
-          keyword_type == sourcemeta::core::SchemaKeywordType::Reference) {
-        return false;
+    for (const auto &pattern : this->coverage_.patterns) {
+      if (pattern_properties == nullptr ||
+          !pattern_properties->defines(pattern)) {
+        this->patterns_.emplace_back(pattern);
       }
     }
 
-    const auto *properties{schema.try_at("properties")};
-    ONLY_CONTINUE_IF(!properties || properties->is_object());
-
-    this->properties_.clear();
-    if (all_of == nullptr || all_of->empty()) {
-      return true;
-    }
-
-    // Resolve each branch through the frame rather than through the raw
-    // reference string, so that we honour whatever base the reference
-    // was written against. A branch whose reference the frame never hands
-    // us leaves its slot empty, which declines the parent below
-    std::vector<const sourcemeta::core::JSON::String *> destinations(
-        all_of->size(), nullptr);
-    frame.for_each_reference_from(
-        location.pointer,
-        [&destinations, &location](
-            const sourcemeta::core::SchemaReferenceType type,
-            const sourcemeta::core::WeakPointer &source,
-            const sourcemeta::core::SchemaFrame::Reference &entry_ref) -> void {
-          if (type != sourcemeta::core::SchemaReferenceType::Static) {
-            return;
-          }
-          const auto relative{source.resolve_from(location.pointer)};
-          if (relative.size() == 3 && relative.at(0).is_property() &&
-              relative.at(0).to_property() == "allOf" &&
-              relative.at(1).is_index() &&
-              relative.at(1).to_index() < destinations.size() &&
-              relative.at(2).is_property() &&
-              relative.at(2).to_property() == "$ref") {
-            auto *&slot{destinations.at(relative.at(1).to_index())};
-            if (slot == nullptr) {
-              slot = &entry_ref.destination;
-            }
-          }
-        });
-
-    // Gather into a local rather than straight into the member, so that a
-    // target failing halfway through cannot leave the rule holding the names
-    // of the targets that came before it
-    std::vector<sourcemeta::core::JSON::String> collected;
-    for (const auto *destination : destinations) {
-      if (destination == nullptr) {
-        return false;
-      }
-
-      if (!collect_target_properties(root, frame, walker, resolver,
-                                     *destination, properties, collected)) {
-        return false;
-      }
-    }
-
-    this->properties_ = std::move(collected);
     return true;
   }
 
   auto transform(sourcemeta::core::JSON &schema) const -> void override {
+    if (this->drops_) {
+      schema.erase("unevaluatedProperties");
+      return;
+    }
+
+    if (!this->witnesses_.empty()) {
+      this->ask_member_by_member(schema);
+      return;
+    }
+
     if (!this->properties_.empty()) {
       schema.assign_if_missing("properties",
                                sourcemeta::core::JSON::make_object());
       for (const auto &property : this->properties_) {
         schema.at("properties").assign(property, sourcemeta::core::JSON{true});
+      }
+    }
+
+    if (!this->patterns_.empty()) {
+      schema.assign_if_missing("patternProperties",
+                               sourcemeta::core::JSON::make_object());
+      for (const auto &pattern : this->patterns_) {
+        schema.at("patternProperties")
+            .assign(pattern, sourcemeta::core::JSON{true});
       }
     }
 
@@ -146,100 +251,214 @@ public:
                                  const sourcemeta::core::Pointer &target,
                                  const sourcemeta::core::Pointer &current) const
       -> std::optional<sourcemeta::core::Pointer> override {
+    // Nothing moves when the question is asked member by member: the branches
+    // stay where they stand and every copy is made beside them
+    if (this->drops_ || !this->witnesses_.empty()) {
+      return std::nullopt;
+    }
+
     return target.rebase(current.concat("unevaluatedProperties"),
                          current.concat("additionalProperties"));
   }
 
 private:
-  // Whether the schema a branch points to evaluates a property set we can name
-  // upfront, appending the names it contributes when it does. Every target is
-  // judged on its own and against the same conditions, so that one target
-  // being opaque declines the whole parent rather than converting the branches
-  // that did pass
-  [[nodiscard]] static auto collect_target_properties(
-      const sourcemeta::core::JSON &root,
-      const sourcemeta::core::SchemaFrame &frame,
-      const sourcemeta::core::SchemaWalker &walker,
-      const sourcemeta::core::SchemaResolver &resolver,
-      const sourcemeta::core::JSON::String &destination,
-      const sourcemeta::core::JSON *const properties,
-      std::vector<sourcemeta::core::JSON::String> &collected) -> bool {
-    const auto target{frame.traverse(destination)};
-    ONLY_CONTINUE_IF(target.has_value());
-    const auto &target_location{target.value().get()};
-    const auto &target_schema{
-        sourcemeta::core::get(root, target_location.pointer)};
-    ONLY_CONTINUE_IF(target_schema.is_object());
+  // Whether each member is evaluated is a question about one name at a time,
+  // and a name is covered when any of the schemas that could cover it holds.
+  // That is a disjunction, so each member takes one `anyOf` of its own and the
+  // branches stay where they are, which is what keeps this from growing with
+  // the product of the sets of branches rather than their sum
+  auto ask_member_by_member(sourcemeta::core::JSON &schema) const -> void {
+    const auto subschema{schema.at("unevaluatedProperties")};
 
-    // The referenced schema must evaluate a property set that we can name
-    // upfront, which means no further indirection of its own and no keyword
-    // that evaluates properties it does not spell out one by one. Whatever the
-    // target says about items is none of our business, for the same reason a
-    // sibling `unevaluatedItems` on the parent is not
-    ONLY_CONTINUE_IF(!target_schema.defines("unevaluatedProperties") &&
-                     !target_schema.defines("additionalProperties"));
-    const auto *target_pattern_properties{
-        target_schema.try_at("patternProperties")};
-    ONLY_CONTINUE_IF(!target_pattern_properties ||
-                     (target_pattern_properties->is_object() &&
-                      target_pattern_properties->empty()));
+    // Members that the same schemas answer for are asked about together: the
+    // disjunction they share holds for all of them at once or for none, so one
+    // run of them reads exactly as the members read one at a time
+    std::map<std::vector<std::size_t>,
+             std::vector<sourcemeta::core::JSON::String>>
+        groups;
+    for (const auto &name : this->universe_) {
+      std::vector<std::size_t> answering;
+      const auto by_pattern{this->pattern_answers_.contains(name)};
+      for (std::size_t index = 0; index < this->witnesses_.size(); index += 1) {
+        const auto &coverage{this->witnesses_.at(index).coverage};
+        if (coverage.every || coverage.names.contains(name) ||
+            (by_pattern &&
+             std::ranges::contains(this->pattern_witnesses_, index))) {
+          answering.push_back(index);
+        }
+      }
 
-    // Older dialects grow an implicit `additionalProperties` during
-    // canonicalisation, which would silently widen the property set we are
-    // about to freeze, so we only reason about the modern ones
-    const auto &target_vocabularies{
-        frame.vocabularies(target_location, resolver)};
-    ONLY_CONTINUE_IF(target_vocabularies.contains_any(
-        {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
-         SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR}));
+      groups[answering].push_back(name);
+    }
 
-    for (const auto &entry : target_schema.as_object()) {
-      const auto keyword_type{walker(entry.first, target_vocabularies).type};
-      if (is_in_place_applicator(keyword_type) ||
-          keyword_type == sourcemeta::core::SchemaKeywordType::Reference) {
-        return false;
+    // A member that satisfies the subschema asks nothing further, which is
+    // why it leads every disjunction: the keyword annotated such a member
+    // wherever it applied, so naming it here states what the keyword stated
+    auto assertions{sourcemeta::core::JSON::make_array()};
+    for (const auto &group : groups) {
+      auto disjunction{sourcemeta::core::JSON::make_array()};
+      auto satisfied{sourcemeta::core::JSON::make_object()};
+      auto named{sourcemeta::core::JSON::make_object()};
+      for (const auto &name : group.second) {
+        named.assign(name, subschema);
+      }
+
+      satisfied.assign("properties", std::move(named));
+      disjunction.push_back(std::move(satisfied));
+
+      for (const auto index : group.first) {
+        disjunction.push_back(copy_of(this->witnesses_.at(index)));
+      }
+
+      auto assertion{sourcemeta::core::JSON::make_object()};
+      assertion.assign("anyOf", std::move(disjunction));
+      assertions.push_back(std::move(assertion));
+    }
+
+    auto member{this->obligation_of(subschema, assertions, false)};
+
+    // Whether the members no name reaches answer to the subschema is what a
+    // pattern decides, so the branches carrying it stand in front of the two
+    // readings and choose between them
+    if (!this->pattern_universe_.empty()) {
+      auto guarded{sourcemeta::core::JSON::make_array()};
+      guarded.push_back(this->disjunction_of(this->pattern_witnesses_));
+      guarded.push_back(this->obligation_of(subschema, assertions, true));
+      auto covered{sourcemeta::core::JSON::make_object()};
+      covered.assign("allOf", std::move(guarded));
+      auto choice{sourcemeta::core::JSON::make_array()};
+      choice.push_back(std::move(covered));
+      choice.push_back(std::move(member));
+      member = sourcemeta::core::JSON::make_object();
+      member.assign("anyOf", std::move(choice));
+    }
+
+    // A branch that covers every member leaves nothing for the keyword to say
+    // wherever it holds, and no run of members can spell that, so it answers
+    // for the whole question at once instead
+    auto unconditional{sourcemeta::core::JSON::make_array()};
+    for (const auto &witness : this->witnesses_) {
+      if (witness.coverage.every) {
+        unconditional.push_back(copy_of(witness));
       }
     }
 
-    const auto *target_properties{target_schema.try_at("properties")};
-    ONLY_CONTINUE_IF(!target_properties || target_properties->is_object());
-
-    // Only trust a target whose `required` its `properties` already spells
-    // out. This is a point-in-time check, not a guarantee: nothing stops
-    // `required_properties_in_properties` from filling in the missing entry
-    // on an earlier pass, in which case the target really does evaluate that
-    // name by the time we look and merging it is faithful to what we see. The
-    // check simply keeps us from being the rule that first depends on a name
-    // whose evaluation status is still in flux
-    const auto *target_required{target_schema.try_at("required")};
-    if (target_required != nullptr && target_required->is_array()) {
-      for (const auto &entry : target_required->as_array()) {
-        if (entry.is_string() &&
-            !(target_properties != nullptr &&
-              target_properties->defines(entry.to_string()))) {
-          return false;
-        }
-      }
+    if (!unconditional.empty()) {
+      unconditional.push_back(std::move(member));
+      member = sourcemeta::core::JSON::make_object();
+      member.assign("anyOf", std::move(unconditional));
     }
 
-    if (target_properties != nullptr) {
-      for (const auto &entry : target_properties->as_object()) {
-        if (properties != nullptr && properties->defines(entry.first)) {
-          continue;
-        }
-
-        // Targets may well spell out the same name, and the union counts it
-        // once
-        if (std::ranges::none_of(collected, [&entry](const auto &name) -> bool {
-              return name == entry.first;
-            })) {
-          collected.emplace_back(entry.first);
-        }
-      }
-    }
-
-    return true;
+    auto conjunction{schema.defines("allOf") && schema.at("allOf").is_array()
+                         ? schema.at("allOf")
+                         : sourcemeta::core::JSON::make_array()};
+    conjunction.push_back(std::move(member));
+    schema.assign("allOf", std::move(conjunction));
+    schema.erase("unevaluatedProperties");
   }
 
+  // What the keyword asks of this schema object alone. What sits outside the
+  // branches covers its members whichever of them holds, and
+  // `additionalProperties` reads only what stands beside it, so both that and
+  // every member spoken for below are stated again here. Padding a pattern in
+  // states the annotation for the members it reaches, and leaving it out hands
+  // them to the subschema
+  [[nodiscard]] auto obligation_of(const sourcemeta::core::JSON &subschema,
+                                   const sourcemeta::core::JSON &assertions,
+                                   const bool covered) const
+      -> sourcemeta::core::JSON {
+    auto obligation{sourcemeta::core::JSON::make_object()};
+    auto padding{sourcemeta::core::JSON::make_object()};
+    for (const auto &name : this->coverage_.names) {
+      padding.assign(name, sourcemeta::core::JSON{true});
+    }
+
+    for (const auto &name : this->universe_) {
+      padding.assign(name, sourcemeta::core::JSON{true});
+    }
+
+    if (!padding.empty()) {
+      obligation.assign("properties", std::move(padding));
+    }
+
+    auto patterns{sourcemeta::core::JSON::make_object()};
+    for (const auto &pattern : this->coverage_.patterns) {
+      patterns.assign(pattern, sourcemeta::core::JSON{true});
+    }
+
+    if (covered) {
+      for (const auto &pattern : this->pattern_universe_) {
+        patterns.assign(pattern, sourcemeta::core::JSON{true});
+      }
+    }
+
+    if (!patterns.empty()) {
+      obligation.assign("patternProperties", std::move(patterns));
+    }
+
+    obligation.assign("additionalProperties", subschema);
+
+    if (!assertions.empty()) {
+      auto nested{sourcemeta::core::JSON::make_object()};
+      nested.assign("allOf", assertions);
+      auto conjunction{sourcemeta::core::JSON::make_array()};
+      conjunction.push_back(std::move(nested));
+      obligation.assign("allOf", std::move(conjunction));
+    }
+
+    return obligation;
+  }
+
+  // Any one of the given branches holding is what the question reads
+  [[nodiscard]] auto
+  disjunction_of(const std::vector<std::size_t> &indices) const
+      -> sourcemeta::core::JSON {
+    if (indices.size() == 1) {
+      return copy_of(this->witnesses_.at(indices.front()));
+    }
+
+    auto disjunction{sourcemeta::core::JSON::make_array()};
+    for (const auto index : indices) {
+      disjunction.push_back(copy_of(this->witnesses_.at(index)));
+    }
+
+    auto wrapper{sourcemeta::core::JSON::make_object()};
+    wrapper.assign("anyOf", std::move(disjunction));
+    return wrapper;
+  }
+
+  // The schemas that decide a witness, spelled as one disjunct. A term read the
+  // other way round is one decided by a condition failing
+  [[nodiscard]] static auto copy_of(const CoverageWitness &witness)
+      -> sourcemeta::core::JSON {
+    auto conjunction{sourcemeta::core::JSON::make_array()};
+    for (const auto &term : witness.terms) {
+      if (!term.negated) {
+        conjunction.push_back(term.schema);
+        continue;
+      }
+
+      auto negation{sourcemeta::core::JSON::make_object()};
+      negation.assign("not", term.schema);
+      conjunction.push_back(std::move(negation));
+    }
+
+    if (conjunction.size() == 1) {
+      return conjunction.at(0);
+    }
+
+    auto wrapper{sourcemeta::core::JSON::make_object()};
+    wrapper.assign("allOf", std::move(conjunction));
+    return wrapper;
+  }
+
+  mutable bool drops_{false};
+  mutable PropertyCoverage coverage_;
+  mutable std::set<sourcemeta::core::JSON::String> universe_;
+  mutable std::vector<CoverageWitness> witnesses_;
   mutable std::vector<sourcemeta::core::JSON::String> properties_;
+  mutable std::vector<sourcemeta::core::JSON::String> patterns_;
+  mutable std::vector<std::size_t> pattern_witnesses_;
+  mutable std::set<sourcemeta::core::JSON::String> pattern_universe_;
+  mutable std::set<sourcemeta::core::JSON::String> pattern_answers_;
 };

@@ -1,0 +1,174 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "unevaluatedProperties": false,
+    "anyOf": [
+      {
+        "anyOf": [
+          {
+            "anyOf": [
+              { "properties": { "a": true }, "required": [ "a" ] },
+              { "properties": { "b": true }, "required": [ "b" ] }
+            ]
+          },
+          { "properties": { "c": true }, "required": [ "c" ] }
+        ]
+      },
+      { "properties": { "d": true }, "required": [ "d" ] }
+    ]
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/16" },
+          { "$ref": "#/$defs/19" },
+          { "$ref": "#/$defs/21" },
+          { "$ref": "#/$defs/22" }
+        ]
+      },
+      "1": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/5" },
+          { "$ref": "#/$defs/6" }
+        ]
+      },
+      "2": {
+        "properties": { "a": { "$ref": "#/$defs/3" } },
+        "required": [ "a" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "3": true,
+      "4": {
+        "properties": { "b": { "$ref": "#/$defs/3" } },
+        "required": [ "b" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "5": {
+        "properties": { "c": { "$ref": "#/$defs/3" } },
+        "required": [ "c" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "6": {
+        "properties": { "d": { "$ref": "#/$defs/3" } },
+        "required": [ "d" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 1,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "7": { "anyOf": [ { "$ref": "#/$defs/8" }, { "$ref": "#/$defs/10" } ] },
+      "8": {
+        "properties": { "a": { "$ref": "#/$defs/9" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "9": { "not": { "$ref": "#/$defs/3" } },
+      "10": {
+        "allOf": [
+          { "$ref": "#/$defs/11" },
+          { "$ref": "#/$defs/12" },
+          { "$ref": "#/$defs/2" }
+        ]
+      },
+      "11": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/5" }
+        ]
+      },
+      "12": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/4" } ] },
+      "13": { "anyOf": [ { "$ref": "#/$defs/14" }, { "$ref": "#/$defs/15" } ] },
+      "14": {
+        "properties": { "b": { "$ref": "#/$defs/9" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "15": {
+        "allOf": [
+          { "$ref": "#/$defs/11" },
+          { "$ref": "#/$defs/12" },
+          { "$ref": "#/$defs/4" }
+        ]
+      },
+      "16": { "anyOf": [ { "$ref": "#/$defs/17" }, { "$ref": "#/$defs/18" } ] },
+      "17": {
+        "properties": { "c": { "$ref": "#/$defs/9" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "18": { "allOf": [ { "$ref": "#/$defs/11" }, { "$ref": "#/$defs/5" } ] },
+      "19": { "anyOf": [ { "$ref": "#/$defs/20" }, { "$ref": "#/$defs/6" } ] },
+      "20": {
+        "properties": { "d": { "$ref": "#/$defs/9" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      },
+      "21": {
+        "properties": {
+          "a": { "$ref": "#/$defs/3" },
+          "b": { "$ref": "#/$defs/3" },
+          "c": { "$ref": "#/$defs/3" },
+          "d": { "$ref": "#/$defs/3" }
+        },
+        "additionalProperties": { "$ref": "#/$defs/9" },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0
+      },
+      "22": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/3" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/3" }
+      }
+    }
+  },
+  "examples": [
+    { "a": 1 },
+    { "b": 1 },
+    { "c": 1 },
+    { "d": 1 },
+    { "a": 1, "d": 2 },
+    { "b": 1, "c": 2 },
+    { "a": 1, "b": 2, "c": 3, "d": 4 }
+  ],
+  "counterExamples": [ {}, { "z": 1 }, { "a": 1, "z": 2 } ]
+}

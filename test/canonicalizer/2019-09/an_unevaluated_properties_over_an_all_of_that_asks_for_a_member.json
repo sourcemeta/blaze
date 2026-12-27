@@ -1,0 +1,35 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "type": "object", "required": [ "a" ] } ],
+    "unevaluatedProperties": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/3" } ] },
+      "1": {
+        "type": "object",
+        "required": [ "a" ],
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 1,
+        "properties": { "a": { "$ref": "#/$defs/2" } },
+        "additionalProperties": { "$ref": "#/$defs/2" }
+      },
+      "2": true,
+      "3": {
+        "additionalProperties": { "$ref": "#/$defs/4" },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 0,
+        "properties": {}
+      },
+      "4": { "not": { "$ref": "#/$defs/2" } }
+    }
+  },
+  "examples": [],
+  "counterExamples": [ {}, { "a": 1 }, { "a": 1, "b": 2 }, 1, "x", [] ]
+}
