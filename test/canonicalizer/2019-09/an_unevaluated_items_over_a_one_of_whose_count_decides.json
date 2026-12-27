@@ -12,7 +12,7 @@
       "0": {
         "allOf": [
           { "$ref": "#/$defs/1" },
-          { "$ref": "#/$defs/8" },
+          { "$ref": "#/$defs/6" },
           { "$ref": "#/$defs/2" }
         ]
       },
@@ -26,8 +26,17 @@
         "minContains": 0
       },
       "3": true,
-      "4": { "allOf": [ { "$ref": "#/$defs/5" }, { "$ref": "#/$defs/6" } ] },
-      "5": {
+      "4": {
+        "items": { "$ref": "#/$defs/5" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "5": { "not": { "$ref": "#/$defs/3" } },
+      "6": { "oneOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/7" } ] },
+      "7": {
         "maxItems": 2,
         "type": "array",
         "uniqueItems": false,
@@ -35,17 +44,7 @@
         "minItems": 0,
         "contains": { "$ref": "#/$defs/3" },
         "minContains": 0
-      },
-      "6": {
-        "items": { "$ref": "#/$defs/7" },
-        "type": "array",
-        "uniqueItems": false,
-        "minItems": 0,
-        "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0
-      },
-      "7": { "not": { "$ref": "#/$defs/3" } },
-      "8": { "oneOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] }
+      }
     }
   },
   "examples": [ [ "a", "b", "c" ], [ "a", "b", "c", "d" ] ],

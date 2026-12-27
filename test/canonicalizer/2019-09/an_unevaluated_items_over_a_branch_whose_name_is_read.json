@@ -20,8 +20,8 @@
         "allOf": [
           { "$ref": "#/$defs/1" },
           { "$ref": "#/$defs/9" },
-          { "$ref": "#/$defs/16" },
-          { "$ref": "#/$defs/17" }
+          { "$ref": "#/$defs/15" },
+          { "$ref": "#/$defs/16" }
         ]
       },
       "1": {
@@ -57,20 +57,23 @@
       },
       "7": { "type": "string", "minLength": 0 },
       "8": { "type": "number" },
-      "9": { "anyOf": [ { "$ref": "#/$defs/10" }, { "$ref": "#/$defs/13" } ] },
-      "10": { "allOf": [ { "$ref": "#/$defs/6" }, { "$ref": "#/$defs/11" } ] },
+      "9": { "allOf": [ { "$ref": "#/$defs/10" }, { "$ref": "#/$defs/14" } ] },
+      "10": { "anyOf": [ { "$ref": "#/$defs/11" }, { "$ref": "#/$defs/13" } ] },
       "11": {
-        "items": [ { "$ref": "#/$defs/5" } ],
-        "additionalItems": { "$ref": "#/$defs/12" },
+        "items": [
+          { "$ref": "#/$defs/5" },
+          { "$ref": "#/$defs/12" },
+          { "$ref": "#/$defs/12" }
+        ],
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
         "contains": { "$ref": "#/$defs/5" },
-        "minContains": 0
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/5" }
       },
       "12": { "not": { "$ref": "#/$defs/5" } },
-      "13": { "allOf": [ { "$ref": "#/$defs/14" }, { "$ref": "#/$defs/15" } ] },
-      "14": {
+      "13": {
         "items": [
           { "$ref": "#/$defs/7" },
           { "$ref": "#/$defs/7" },
@@ -83,7 +86,7 @@
         "minContains": 0,
         "additionalItems": { "$ref": "#/$defs/5" }
       },
-      "15": {
+      "14": {
         "items": [
           { "$ref": "#/$defs/5" },
           { "$ref": "#/$defs/5" },
@@ -96,7 +99,7 @@
         "contains": { "$ref": "#/$defs/5" },
         "minContains": 0
       },
-      "16": {
+      "15": {
         "type": "array",
         "uniqueItems": false,
         "items": { "$ref": "#/$defs/5" },
@@ -104,7 +107,7 @@
         "contains": { "$ref": "#/$defs/5" },
         "minContains": 0
       },
-      "17": { "oneOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/14" } ] }
+      "16": { "oneOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/13" } ] }
     }
   },
   "examples": [ [ "a" ] ],
