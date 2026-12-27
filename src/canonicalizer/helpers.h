@@ -1083,7 +1083,7 @@ inline auto collect_reach_witnesses(
     const SchemaWalker &walker, const SchemaResolver &resolver,
     const std::vector<sourcemeta::core::Pointer> &branching,
     const std::vector<WitnessTerm> &context, const std::string_view destination,
-    std::set<sourcemeta::core::Pointer> collecting,
+    const std::set<sourcemeta::core::Pointer> &collecting,
     std::vector<ReachWitness> &witnesses, ItemReach &unconditional) -> bool {
   for (const auto &set : branching) {
     if (set.empty() || !set.at(set.size() - 1).is_property()) {
@@ -1094,7 +1094,12 @@ inline auto collect_reach_witnesses(
     // came back round to. Reading it again settles nothing, and treating it as
     // reaching no index would understate the run and so narrow what the keyword
     // stands for, which leaves the schema as it is
-    if (!collecting.insert(set).second) {
+    //
+    // The path is what each set is read against, so a set stands only against
+    // the ones it hangs off. Two sets beside each other are no cycle, however
+    // many references meet at either of them
+    auto path{collecting};
+    if (!path.insert(set).second) {
       return false;
     }
 
@@ -1161,7 +1166,7 @@ inline auto collect_reach_witnesses(
         reach = wider_item_reach(reach, nested.value().lower);
         if (!inner.empty() && !collect_reach_witnesses(
                                   root, frame, walker, resolver, inner, terms,
-                                  destination, collecting, witnesses, reach)) {
+                                  destination, path, witnesses, reach)) {
           return false;
         }
       }
