@@ -713,6 +713,18 @@ declares_resource_within(const SchemaFrame &frame,
       });
 }
 
+// Whether anything inside a subschema reads a reference of its own, which is
+// what makes the base in force there matter to a copy of it
+inline auto references_within(const SchemaFrame &frame,
+                              const sourcemeta::core::WeakPointer &pointer)
+    -> bool {
+  return frame.any_reference_from(
+      pointer,
+      [](const sourcemeta::core::SchemaReferenceType,
+         const sourcemeta::core::WeakPointer &,
+         const SchemaFrame::Reference &) -> bool { return true; });
+}
+
 // Where the names inside a subschema sit, each read from the subschema itself.
 // A copy drops them, since the original keeps standing and is what every name
 // it declared goes on meaning
@@ -1031,9 +1043,24 @@ struct ReachWitness {
 inline auto witness_term(const sourcemeta::core::JSON &root,
                          const SchemaFrame &frame,
                          const sourcemeta::core::Pointer &pointer,
-                         const bool negated, WitnessTerm &term) -> bool {
+                         const bool negated, const std::string_view destination,
+                         WitnessTerm &term) -> bool {
   const auto region{sourcemeta::core::to_weak_pointer(pointer)};
   if (declares_resource_within(frame, region)) {
+    return false;
+  }
+
+  // A copy stands beside the keyword, where a relative reference reads itself
+  // against the base in force there. A branch reading its own against another
+  // base would name something else once copied, so one carrying a reference at
+  // all stays where it is. A branch carrying none reads nothing to go wrong
+  const auto located{frame.traverse(region)};
+  if (!located.has_value()) {
+    return false;
+  }
+
+  if (located.value().get().base != destination &&
+      references_within(frame, region)) {
     return false;
   }
 
@@ -1055,10 +1082,19 @@ inline auto collect_reach_witnesses(
     const sourcemeta::core::JSON &root, const SchemaFrame &frame,
     const SchemaWalker &walker, const SchemaResolver &resolver,
     const std::vector<sourcemeta::core::Pointer> &branching,
-    const std::vector<WitnessTerm> &context,
+    const std::vector<WitnessTerm> &context, const std::string_view destination,
+    std::set<sourcemeta::core::Pointer> collecting,
     std::vector<ReachWitness> &witnesses, ItemReach &unconditional) -> bool {
   for (const auto &set : branching) {
     if (set.empty() || !set.at(set.size() - 1).is_property()) {
+      return false;
+    }
+
+    // A set that turns up while it is already being read is one a reference
+    // came back round to. Reading it again settles nothing, and treating it as
+    // reaching no index would understate the run and so narrow what the keyword
+    // stands for, which leaves the schema as it is
+    if (!collecting.insert(set).second) {
       return false;
     }
 
@@ -1084,7 +1120,8 @@ inline auto collect_reach_witnesses(
     std::optional<ItemReach> common;
     for (const auto &side : sides) {
       WitnessTerm term;
-      if (!witness_term(root, frame, side.first, side.second, term)) {
+      if (!witness_term(root, frame, side.first, side.second, destination,
+                        term)) {
         return false;
       }
 
@@ -1122,9 +1159,9 @@ inline auto collect_reach_witnesses(
         }
 
         reach = wider_item_reach(reach, nested.value().lower);
-        if (!inner.empty() &&
-            !collect_reach_witnesses(root, frame, walker, resolver, inner,
-                                     terms, witnesses, reach)) {
+        if (!inner.empty() && !collect_reach_witnesses(
+                                  root, frame, walker, resolver, inner, terms,
+                                  destination, collecting, witnesses, reach)) {
           return false;
         }
       }

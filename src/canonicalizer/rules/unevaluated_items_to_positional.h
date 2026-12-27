@@ -55,8 +55,8 @@ public:
                          .concat(sourcemeta::core::Pointer{keyword}))));
 
       ONLY_CONTINUE_IF(collect_reach_witnesses(root, frame, walker, resolver,
-                                               branching, {}, this->witnesses_,
-                                               this->reach_));
+                                               branching, {}, location.base, {},
+                                               this->witnesses_, this->reach_));
 
       // A run reaching every index has no last position to speak about, so it
       // answers for the whole question rather than index by index, and the rest
