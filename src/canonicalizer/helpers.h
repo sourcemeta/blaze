@@ -683,14 +683,6 @@ inline auto stated_item_reach(const sourcemeta::core::JSON &schema)
   return ItemReach{.prefix = items->size(), .every = false};
 }
 
-/// What a schema evaluates of an array, counting both the keywords it states
-/// and whatever its in-place applicators contribute. An empty result means the
-/// schema holds something this pass cannot account for, and the caller declines
-///
-/// The set of pointers being visited is taken by value so that it names the
-/// path walked to get here rather than everything seen along the way. A
-/// reference that comes back round therefore contributes nothing of its own,
-/// which is the least fixpoint of a cycle
 // Copying a subschema takes along whatever it declares, and one identifier
 // declared in two places names them both at once, which framing turns down
 inline auto
@@ -742,46 +734,6 @@ inline auto names_within(const SchemaFrame &frame,
   return result;
 }
 
-/// A reference inside a copy, with the spelling it has to read once what it
-/// named has moved
-struct MovedReference {
-  sourcemeta::core::Pointer origin;
-  sourcemeta::core::JSON::String spelling;
-};
-
-// Where a branch has gone once the set it sits in is wrapped a level down,
-// spelled the way a reference reads it. The answer is a pointer read from the
-// document root, so it only says what it means where the root is what a
-// fragment reads against. A destination carrying a base of its own is one that
-// some resource names, and a pointer from the root is not how a reference
-// inside that resource would reach it, so this answers nothing for those
-inline auto moved_reference(const SchemaFrame &frame,
-                            const sourcemeta::core::WeakPointer &region,
-                            const SchemaFrame::Reference &reference)
-    -> std::optional<sourcemeta::core::JSON::String> {
-  if (!reference.base.empty()) {
-    return std::nullopt;
-  }
-
-  const auto destination{frame.traverse(reference.destination)};
-  if (!destination.has_value()) {
-    return std::nullopt;
-  }
-
-  const auto &pointer{destination.value().get().pointer};
-  if (!pointer.starts_with(region) || pointer.size() <= region.size() ||
-      !pointer.at(region.size()).is_index()) {
-    return std::nullopt;
-  }
-
-  const auto moved{
-      sourcemeta::core::to_pointer(pointer.slice(0, region.size() + 1))
-          .concat(sourcemeta::core::Pointer{"allOf", 0})
-          .concat(
-              sourcemeta::core::to_pointer(pointer.slice(region.size() + 1)))};
-  return sourcemeta::core::to_uri(moved).recompose();
-}
-
 // Takes those names out of a copy. The pointers come from the frame, so each
 // one leads to a subschema that truly declared a name, and never to a member
 // that happens to be spelled the same
@@ -796,22 +748,30 @@ inline auto erase_names(sourcemeta::core::JSON &copy,
   }
 }
 
-// Whether anything the given subschema names leads into the given region. A
-// rewrite that moves that region leaves such a pointer meaning somewhere else,
-// and the copies of the subschema are never asked about it, since the keyword
-// that stated it is gone by the time anything could be
-inline auto names_into(const SchemaFrame &frame,
-                       const sourcemeta::core::WeakPointer &from,
-                       const sourcemeta::core::WeakPointer &region) -> bool {
-  return frame.any_reference_from(
-      from,
-      [&frame, &region](const sourcemeta::core::SchemaReferenceType,
-                        const sourcemeta::core::WeakPointer &,
-                        const SchemaFrame::Reference &reference) -> bool {
-        const auto destination{frame.traverse(reference.destination)};
-        return destination.has_value() &&
-               destination.value().get().pointer.starts_with(region);
-      });
+// Whether a schema admits instances of the given type at all. A keyword that
+// only ever speaks about one type says nothing where the type is ruled out
+inline auto type_admits(const sourcemeta::core::JSON &schema,
+                        const std::string_view name) -> bool {
+  const auto *type{schema.try_at("type")};
+  if (type == nullptr) {
+    return true;
+  }
+
+  if (type->is_string()) {
+    return type->to_string() == name;
+  }
+
+  if (!type->is_array()) {
+    return true;
+  }
+
+  for (const auto &entry : type->as_array()) {
+    if (entry.is_string() && entry.to_string() == name) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 // Whether anything names a place on the way down from one subschema to
@@ -831,6 +791,14 @@ inline auto names_on_the_way_down(const SchemaFrame &frame,
   return false;
 }
 
+/// What a schema evaluates of an array, counting both the keywords it states
+/// and whatever its in-place applicators contribute. An empty result means the
+/// schema holds something this pass cannot account for, and the caller declines
+///
+/// The set of pointers being visited is taken by value so that it names the
+/// path walked to get here rather than everything seen along the way. A
+/// reference that comes back round therefore contributes nothing of its own,
+/// which is the least fixpoint of a cycle
 inline auto item_reach_of(
     const sourcemeta::core::JSON &root, const SchemaFrame &frame,
     const SchemaWalker &walker, const SchemaResolver &resolver,
@@ -893,9 +861,10 @@ inline auto item_reach_of(
         return std::nullopt;
       }
 
-      const auto nested{item_reach_of(root, frame, walker, resolver,
-                                      target.second.value().get(), true,
-                                      visiting)};
+      const auto &target_location{target.second.value().get()};
+      const auto nested{item_reach_of(
+          root, frame, walker, resolver, target_location, true, visiting,
+          branching, sourcemeta::core::to_pointer(target_location.pointer))};
       if (!nested.has_value()) {
         return std::nullopt;
       }
@@ -971,23 +940,30 @@ inline auto item_reach_of(
         return std::nullopt;
       }
 
-      branching->push_back(
-          prefix.concat(sourcemeta::core::Pointer{entry.first}));
+      const auto set{prefix.concat(sourcemeta::core::Pointer{entry.first})};
+      if (!std::ranges::contains(*branching, set)) {
+        branching->push_back(set);
+      }
+
       continue;
     }
 
-    // Exactly one of these holds, so the reach is whichever one that is.
-    // Moving the keyword past them asks each to answer for the keyword too,
-    // which is to make them stricter, and that changes how many of them hold.
-    // That count is the one thing this keyword goes by, so the keyword only
-    // moves past branches that agree on how far they reach, where which of
-    // them holds makes no difference to what is left unevaluated
-    if (entry.first == "oneOf" && entry.second.is_array() &&
-        !entry.second.empty()) {
+    // Branches that all reach the same distance reach that far whichever of
+    // them holds, so there is nothing here to tell apart. Exactly one `oneOf`
+    // branch holds and that one reaches it, while at least one `anyOf` branch
+    // holds and the furthest of several equal distances is that same distance.
+    // Otherwise which of them holds decides how far the reach goes, and only
+    // the schema the caller asked about has somewhere to put the keyword, so
+    // the caller is told. Moving the keyword past a `oneOf` asks each branch
+    // to answer for it too, which is to make them stricter, and that changes
+    // how many of them hold, while holding one `anyOf` branch is enough and
+    // stays enough of branches each asked to answer for the keyword as well
+    if ((entry.first == "oneOf" || entry.first == "anyOf") &&
+        entry.second.is_array() && !entry.second.empty()) {
       std::optional<ItemReach> shared;
       for (std::size_t index = 0; index < entry.second.size(); index += 1) {
         const auto branch_pointer{
-            current.concat(sourcemeta::core::Pointer{"oneOf", index})};
+            current.concat(sourcemeta::core::Pointer{entry.first, index})};
         const auto branch{
             frame.traverse(sourcemeta::core::to_weak_pointer(branch_pointer))};
         if (!branch.has_value()) {
@@ -996,21 +972,16 @@ inline auto item_reach_of(
 
         const auto nested{item_reach_of(root, frame, walker, resolver,
                                         branch.value().get(), true, visiting)};
-        if (!nested.has_value() || !item_reach_is_determinate(nested.value())) {
+        if (!nested.has_value() || !item_reach_is_determinate(nested.value()) ||
+            (shared.has_value() &&
+             (shared.value().every != nested.value().lower.every ||
+              shared.value().prefix != nested.value().lower.prefix))) {
           shared.reset();
-          break;
-        }
-
-        if (!shared.has_value() && index > 0) {
           break;
         }
 
         if (!shared.has_value()) {
           shared = nested.value().lower;
-        } else if (shared.value().every != nested.value().lower.every ||
-                   shared.value().prefix != nested.value().lower.prefix) {
-          shared.reset();
-          break;
         }
       }
 
@@ -1020,31 +991,15 @@ inline auto item_reach_of(
         continue;
       }
 
-      // They do not agree, so which one holds has to be told apart after all,
-      // and only the caller can do that
       if (branching == nullptr) {
         return std::nullopt;
       }
 
-      branching->push_back(
-          prefix.concat(sourcemeta::core::Pointer{entry.first}));
-      continue;
-    }
-
-    // Which of these branches holds decides how far the reach goes, so the
-    // caller is told about them and they say nothing here. Only the schema the
-    // caller asked about can be told apart this way, since only there does the
-    // caller have somewhere to put the keyword. Holding one of them is enough,
-    // and that stays true of branches each asked to answer for the keyword as
-    // well, so the one that reaches furthest still holds wherever it did
-    if (entry.first == "anyOf" && entry.second.is_array() &&
-        !entry.second.empty()) {
-      if (branching == nullptr) {
-        return std::nullopt;
+      const auto set{prefix.concat(sourcemeta::core::Pointer{entry.first})};
+      if (!std::ranges::contains(*branching, set)) {
+        branching->push_back(set);
       }
 
-      branching->push_back(
-          prefix.concat(sourcemeta::core::Pointer{entry.first}));
       continue;
     }
 
@@ -1052,6 +1007,146 @@ inline auto item_reach_of(
   }
 
   return bounds;
+}
+
+/// One schema a witness is made of. A witness may take several, since what
+/// decides a run can sit inside something that is itself only sometimes applied
+struct WitnessTerm {
+  sourcemeta::core::JSON schema{sourcemeta::core::JSON::make_object()};
+  bool negated{false};
+};
+
+/// A witness to a leading run of indexes being evaluated: the schemas that all
+/// have to hold, and how far the run goes when they do
+struct ReachWitness {
+  std::vector<WitnessTerm> terms;
+  ItemReach reach;
+};
+
+/// Read a schema as one term of a witness. A term is copied wherever an index
+/// it answers for is spoken about, so one carrying a base of its own would
+/// spell that base as many times over, while a name it declares can be dropped
+/// from each copy: the original keeps standing and is what that name goes on
+/// meaning
+inline auto witness_term(const sourcemeta::core::JSON &root,
+                         const SchemaFrame &frame,
+                         const sourcemeta::core::Pointer &pointer,
+                         const bool negated, WitnessTerm &term) -> bool {
+  const auto region{sourcemeta::core::to_weak_pointer(pointer)};
+  if (declares_resource_within(frame, region)) {
+    return false;
+  }
+
+  term.schema = sourcemeta::core::get(root, pointer);
+  term.negated = negated;
+  erase_names(term.schema, names_within(frame, region));
+  return true;
+}
+
+/// Take a schema object's branching apart into the schemas that decide it, so
+/// that each index can be spoken for on its own. Asking the question index by
+/// index is what keeps the answer growing with the sum of the sets of branches
+/// rather than their product: whether an index is evaluated is a question about
+/// one position, and reaching that far is a disjunction over the branches that
+/// do, which a schema can spell out directly. Branches holding branches of
+/// their own are read the same way, a term at a time, since what a branch
+/// reaches then rests on its own branches holding as well
+inline auto collect_reach_witnesses(
+    const sourcemeta::core::JSON &root, const SchemaFrame &frame,
+    const SchemaWalker &walker, const SchemaResolver &resolver,
+    const std::vector<sourcemeta::core::Pointer> &branching,
+    const std::vector<WitnessTerm> &context,
+    std::vector<ReachWitness> &witnesses, ItemReach &unconditional) -> bool {
+  for (const auto &set : branching) {
+    if (set.empty() || !set.at(set.size() - 1).is_property()) {
+      return false;
+    }
+
+    // A condition answers for itself: what it and its consequent reach counts
+    // exactly when it holds, and what its alternative reaches counts exactly
+    // when it does not
+    const auto conditional{set.at(set.size() - 1).to_property() == "if"};
+    std::vector<std::pair<sourcemeta::core::Pointer, bool>> sides;
+    if (conditional) {
+      sides.emplace_back(set, false);
+      sides.emplace_back(set, true);
+    } else {
+      const auto &branches{sourcemeta::core::get(root, set)};
+      if (!branches.is_array()) {
+        return false;
+      }
+
+      for (std::size_t index = 0; index < branches.size(); index += 1) {
+        sides.emplace_back(set.concat(index), false);
+      }
+    }
+
+    std::optional<ItemReach> common;
+    for (const auto &side : sides) {
+      WitnessTerm term;
+      if (!witness_term(root, frame, side.first, side.second, term)) {
+        return false;
+      }
+
+      auto terms{context};
+      terms.push_back(term);
+
+      // A successful condition states what it says itself, and its consequent
+      // says the rest, so the two are read together under the one witness
+      std::vector<sourcemeta::core::Pointer> parts;
+      if (!conditional) {
+        parts.push_back(side.first);
+      } else if (side.second) {
+        parts.push_back(
+            set.initial().concat(sourcemeta::core::Pointer{"else"}));
+      } else {
+        parts.push_back(side.first);
+        parts.push_back(
+            set.initial().concat(sourcemeta::core::Pointer{"then"}));
+      }
+
+      ItemReach reach;
+      for (const auto &part : parts) {
+        const auto located{
+            frame.traverse(sourcemeta::core::to_weak_pointer(part))};
+        if (!located.has_value()) {
+          continue;
+        }
+
+        std::vector<sourcemeta::core::Pointer> inner;
+        const auto nested{item_reach_of(root, frame, walker, resolver,
+                                        located.value().get(), true, {}, &inner,
+                                        part)};
+        if (!nested.has_value() || !item_reach_is_determinate(nested.value())) {
+          return false;
+        }
+
+        reach = wider_item_reach(reach, nested.value().lower);
+        if (!inner.empty() &&
+            !collect_reach_witnesses(root, frame, walker, resolver, inner,
+                                     terms, witnesses, reach)) {
+          return false;
+        }
+      }
+
+      common = common.has_value() ? narrower_item_reach(common.value(), reach)
+                                  : reach;
+
+      // A side that reaches no index answers for no position, so nothing ever
+      // asks whether it holds
+      if (reach.every || reach.prefix > 0) {
+        witnesses.push_back({.terms = std::move(terms), .reach = reach});
+      }
+    }
+
+    // One side of a set always applies, and every one of them reaches as far as
+    // they all reach, so that much is reached whichever do
+    if (common.has_value()) {
+      unconditional = wider_item_reach(unconditional, common.value());
+    }
+  }
+
+  return true;
 }
 
 // `x-format-assertion` only ever speaks about a `format` written in the same

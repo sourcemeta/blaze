@@ -2,14 +2,23 @@
   "schema": {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "type": "array",
-    "anyOf": [ { "items": { "type": "string" } }, { "items": [ { "type": "string" } ] } ],
+    "anyOf": [
+      { "items": { "type": "string" } },
+      { "items": [ { "type": "string" } ] }
+    ],
     "unevaluatedItems": false
   },
   "expected": {
     "$schema": "https://json-schema.org/draft/2019-09/schema",
     "allOf": [ { "$ref": "#/$defs/0" } ],
     "$defs": {
-      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/9" } ] },
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/9" }
+        ]
+      },
       "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
       "2": {
         "items": { "$ref": "#/$defs/4" },
@@ -21,8 +30,7 @@
       },
       "3": true,
       "4": { "type": "string", "minLength": 0 },
-      "5": { "allOf": [ { "$ref": "#/$defs/6" }, { "$ref": "#/$defs/7" } ] },
-      "6": {
+      "5": {
         "items": [ { "$ref": "#/$defs/4" } ],
         "type": "array",
         "uniqueItems": false,
@@ -31,9 +39,10 @@
         "minContains": 0,
         "additionalItems": { "$ref": "#/$defs/3" }
       },
+      "6": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/7" } ] },
       "7": {
-        "additionalItems": { "$ref": "#/$defs/8" },
         "items": [ { "$ref": "#/$defs/3" } ],
+        "additionalItems": { "$ref": "#/$defs/8" },
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
