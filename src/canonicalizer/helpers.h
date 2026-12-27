@@ -265,10 +265,13 @@ inline auto unsatisfiable_schema(const SchemaVocabularies &vocabularies)
   // Draft 6 does have boolean schemas, but the graph form needs a document
   // it can wrap, and a bare boolean carries neither `$schema` nor a node to
   // point at. Negating the schema that every instance satisfies says the
-  // same thing in a shape the form can hold
+  // same thing in a shape the form can hold. 2019-09 takes the same form, and
+  // `false_to_negation` says so too by rewriting the boolean wherever one is
+  // written by hand
   if (vocabularies.contains_any(
           {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
-           SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7})) {
+           SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
+           SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR})) {
     auto result{sourcemeta::core::JSON::make_object()};
     result.assign("not", sourcemeta::core::JSON{true});
     return result;
