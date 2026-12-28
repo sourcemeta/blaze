@@ -728,6 +728,25 @@ inline auto references_within(const SchemaFrame &frame,
          const SchemaFrame::Reference &) -> bool { return true; });
 }
 
+// Whether anything inside a subschema points back at a schema that holds it.
+// Rewriting such a subschema stands a copy of the holder inside it, and that
+// copy states the keyword once more, so each pass leaves the question further
+// down than it found it and the rewrite never settles
+inline auto references_an_ancestor(const SchemaFrame &frame,
+                                   const sourcemeta::core::WeakPointer &pointer)
+    -> bool {
+  return frame.any_reference_from(
+      pointer,
+      [&frame, &pointer](const sourcemeta::core::SchemaReferenceType,
+                         const sourcemeta::core::WeakPointer &,
+                         const SchemaFrame::Reference &reference) -> bool {
+        const auto destination{frame.traverse(reference.destination)};
+        return destination.has_value() &&
+               destination.value().get().pointer.size() < pointer.size() &&
+               pointer.starts_with(destination.value().get().pointer);
+      });
+}
+
 // Where the names inside a subschema sit, each read from the subschema itself.
 // A copy drops them, since the original keeps standing and is what every name
 // it declared goes on meaning
