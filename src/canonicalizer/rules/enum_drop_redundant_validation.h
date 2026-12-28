@@ -7,14 +7,13 @@ public:
       : SchemaTransformRule{"enum_drop_redundant_validation"} {
   }
 
-  [[nodiscard]] auto
-  condition(const sourcemeta::core::JSON &schema,
-            const sourcemeta::core::JSON &,
-            const sourcemeta::core::SchemaVocabularies &vocabularies,
-            const sourcemeta::core::SchemaFrame &frame,
-            const sourcemeta::core::SchemaFrame::Location &location,
-            const sourcemeta::core::SchemaWalker &walker,
-            const sourcemeta::core::SchemaResolver &) const -> bool override {
+  [[nodiscard]] auto condition(
+      const sourcemeta::core::JSON &schema, const sourcemeta::core::JSON &root,
+      const sourcemeta::core::SchemaVocabularies &vocabularies,
+      const sourcemeta::core::SchemaFrame &frame,
+      const sourcemeta::core::SchemaFrame::Location &location,
+      const sourcemeta::core::SchemaWalker &walker,
+      const sourcemeta::core::SchemaResolver &resolver) const -> bool override {
     ONLY_CONTINUE_IF(
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
@@ -28,6 +27,16 @@ public:
 
     const auto *enum_value{schema.try_at("enum")};
     ONLY_CONTINUE_IF(enum_value && enum_value->is_array());
+
+    static const sourcemeta::core::JSON::String UNEVALUATED_PROPERTIES{
+        "unevaluatedProperties"};
+    static const sourcemeta::core::JSON::String UNEVALUATED_ITEMS{
+        "unevaluatedItems"};
+    const auto reaches_unevaluated{
+        unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                             walker, resolver, UNEVALUATED_PROPERTIES) ||
+        unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                             walker, resolver, UNEVALUATED_ITEMS)};
 
     // `enum_with_type` takes away a `type` the options already imply, so one
     // that is still here says something they do not, and belongs in a branch
@@ -114,6 +123,15 @@ public:
       const auto takes_schema{metadata.type !=
                               sourcemeta::core::SchemaKeywordType::Assertion};
 
+      // A keyword that speaks about members or indexes still marks what it
+      // matched as evaluated when it accepts everything, and an
+      // `unevaluatedItems` or `unevaluatedProperties` above reads exactly that.
+      // Dropping it would widen what the schema accepts, so it moves into a
+      // branch of its own instead, which states the same annotation from a
+      // place the `enum` no longer stands beside
+      const auto states_annotation{takes_schema && reaches_unevaluated &&
+                                   !is_in_place_applicator(metadata.type)};
+
       // A condition that accepts everything still decides that what sits
       // beside it applies, so the three move into a branch together. Taking
       // the condition alone would leave the other two behind, where they say
@@ -122,16 +140,16 @@ public:
           this->has_if_group_ && entry.first == "if" &&
           (schema.defines("then") || schema.defines("else"))};
 
-      if (takes_schema && !holds_group && entry.second.is_boolean() &&
-          entry.second.to_boolean()) {
+      if (takes_schema && !holds_group && !states_annotation &&
+          entry.second.is_boolean() && entry.second.to_boolean()) {
         if (!this->is_referenced(frame, location, schema, entry.first)) {
           this->keywords_.emplace_back(entry.first);
         }
         continue;
       }
 
-      if (takes_schema && !holds_group && entry.second.is_object() &&
-          entry.second.empty()) {
+      if (takes_schema && !holds_group && !states_annotation &&
+          entry.second.is_object() && entry.second.empty()) {
         this->keywords_.emplace_back(entry.first);
         continue;
       }

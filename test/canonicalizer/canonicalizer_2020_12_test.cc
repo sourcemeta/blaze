@@ -2549,6 +2549,144 @@ TEST(implicit_contains_keywords_not_beside_unevaluated_items) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
+TEST(
+    implicit_additional_properties_not_beside_an_unevaluated_properties_of_another_dialect) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "unevaluatedProperties": false,
+    "allOf": [
+      {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": "https://example.com/legacy",
+        "type": "object"
+      }
+    ]
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "unevaluatedProperties": false,
+    "allOf": [
+      {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": "https://example.com/legacy",
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0,
+        "properties": {}
+      }
+    ]
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
+TEST(required_properties_not_folded_beside_a_surviving_unevaluated_properties) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "anyOf": [
+      { "patternProperties": { "^p0": true } },
+      { "patternProperties": { "^p1": true } }
+    ],
+    "required": [ "a" ],
+    "unevaluatedProperties": { "type": "string" }
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "unevaluatedProperties": { "type": "string", "minLength": 0 },
+    "allOf": [
+      {
+        "anyOf": [
+          { "enum": [ null ] },
+          { "enum": [ false, true ] },
+          {
+            "type": "object",
+            "patternProperties": { "^p0": true },
+            "propertyNames": true,
+            "minProperties": 0,
+            "properties": {}
+          },
+          {
+            "type": "array",
+            "uniqueItems": false,
+            "minItems": 0,
+            "contains": true,
+            "minContains": 0,
+            "items": true
+          },
+          { "type": "string", "minLength": 0 },
+          { "type": "number" },
+          {
+            "type": "object",
+            "patternProperties": { "^p1": true },
+            "propertyNames": true,
+            "minProperties": 0,
+            "properties": {}
+          }
+        ]
+      },
+      {
+        "anyOf": [
+          { "enum": [ null ] },
+          { "enum": [ false, true ] },
+          {
+            "type": "object",
+            "required": [ "a" ],
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 1,
+            "properties": {}
+          },
+          {
+            "type": "array",
+            "uniqueItems": false,
+            "minItems": 0,
+            "contains": true,
+            "minContains": 0,
+            "items": true
+          },
+          { "type": "string", "minLength": 0 },
+          { "type": "number" }
+        ]
+      }
+    ]
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
+TEST(implicit_items_not_beside_an_unevaluated_items_of_another_dialect) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "unevaluatedItems": false,
+    "allOf": [
+      {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": "https://example.com/legacy",
+        "type": "array"
+      }
+    ]
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "unevaluatedItems": false,
+    "allOf": [
+      {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "$id": "https://example.com/legacy",
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0
+      }
+    ]
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
 TEST(implicit_object_keywords) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5056,6 +5194,51 @@ TEST(enum_split_in_anyof_branch_referenced) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
+TEST(enum_keeps_a_contains_an_unevaluated_items_reads) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "enum": [ [ 1, 2 ] ], "contains": true, "minContains": 0 } ],
+    "unevaluatedItems": false
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "contains": true,
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 1,
+        "minContains": 1
+      },
+      { "type": "array", "uniqueItems": false, "minItems": 0 },
+      { "enum": [ [ 1, 2 ] ] }
+    ],
+    "unevaluatedItems": false
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
+TEST(enum_keeps_an_items_an_unevaluated_items_reads) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "enum": [ [ 1, 2 ] ], "items": true } ],
+    "unevaluatedItems": false
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      { "items": true, "type": "array", "uniqueItems": false, "minItems": 0 },
+      { "enum": [ [ 1, 2 ] ] }
+    ],
+    "unevaluatedItems": false
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
 TEST(unevaluated_properties_single_ref_to_additional_properties_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5260,8 +5443,7 @@ TEST(
         "minProperties": 2,
         "propertyNames": true,
         "properties": {
-          "shared": true,
-          "extra": true
+          "shared": true
         },
         "patternProperties": {}
       }
@@ -5769,6 +5951,69 @@ TEST(unevaluated_properties_reaching_an_enclosing_schema_stays) {
         "type": "number"
       }
     ]
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
+TEST(unevaluated_items_reached_by_a_dynamic_reference_stays) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/outer",
+    "$ref": "https://example.com/inner",
+    "$defs": {
+      "inner": {
+        "$id": "https://example.com/inner",
+        "$dynamicAnchor": "T",
+        "prefixItems": [ true ],
+        "unevaluatedItems": false,
+        "allOf": [ { "$dynamicRef": "#T" } ]
+      },
+      "override": { "$dynamicAnchor": "T", "type": "array", "uniqueItems": true }
+    }
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/outer",
+    "$defs": {
+      "inner": {
+        "$id": "https://example.com/inner",
+        "$dynamicAnchor": "T",
+        "unevaluatedItems": false,
+        "allOf": [
+          { "$dynamicRef": "#T" },
+          {
+            "anyOf": [
+              { "enum": [ null ] },
+              { "enum": [ false, true ] },
+              {
+                "type": "object",
+                "patternProperties": {},
+                "propertyNames": true,
+                "minProperties": 0,
+                "properties": {}
+              },
+              {
+                "type": "array",
+                "prefixItems": [ true ],
+                "uniqueItems": false,
+                "minItems": 0
+              },
+              { "type": "string", "minLength": 0 },
+              { "type": "number" }
+            ]
+          }
+        ]
+      },
+      "override": {
+        "$dynamicAnchor": "T",
+        "type": "array",
+        "uniqueItems": true,
+        "minItems": 0
+      }
+    },
+    "allOf": [ { "$ref": "https://example.com/inner" } ]
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());

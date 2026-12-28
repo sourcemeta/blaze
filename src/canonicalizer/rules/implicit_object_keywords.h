@@ -159,10 +159,10 @@ private:
     this->add_additional_properties_ =
         !schema.defines("additionalProperties") &&
         (is_legacy ||
-         (vocabularies.contains(
-              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR) &&
-          !unevaluated_in_scope(schema, vocabularies, root, frame, location,
-                                walker, resolver, UNEVALUATED_PROPERTIES)));
+         vocabularies.contains(
+             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) &&
+        !unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                              walker, resolver, UNEVALUATED_PROPERTIES);
     this->additional_properties_as_object_ = vocabularies.contains_any(
         {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3,
          SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_3_HYPER});
@@ -206,13 +206,17 @@ private:
 
     static const sourcemeta::core::JSON::String UNEVALUATED_ITEMS{
         "unevaluatedItems"};
+    // An older dialect states `items` as the schema every index past its tuple
+    // answers to, and the evaluator reads what that marks as evaluated for
+    // whatever states the keyword above it, however the two dialects differ, so
+    // the question has to be asked here as much as anywhere
     this->add_items_ =
         !schema.defines("items") &&
         (!is_modern ||
-         (vocabularies.contains(
-              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR) &&
-          !unevaluated_in_scope(schema, vocabularies, root, frame, location,
-                                walker, resolver, UNEVALUATED_ITEMS)));
+         vocabularies.contains(
+             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) &&
+        !unevaluated_in_scope(schema, vocabularies, root, frame, location,
+                              walker, resolver, UNEVALUATED_ITEMS);
     this->items_as_object_ = without_boolean_schemas;
 
     this->add_min_items_ = !schema.defines("minItems");

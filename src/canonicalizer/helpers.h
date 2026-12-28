@@ -485,12 +485,33 @@ auto walk_up_in_place_applicators_across_references(
     }
 
     frame.for_each_reference(
-        [&](const SchemaReferenceType,
+        [&](const SchemaReferenceType type,
             const sourcemeta::core::WeakPointer &origin,
             const SchemaFrame::Reference &reference) -> void {
           const auto destination{frame.traverse(reference.destination)};
-          if (!destination.has_value() ||
-              !scopes.contains(destination.value().get().pointer)) {
+          auto reaches{destination.has_value() &&
+                       scopes.contains(destination.value().get().pointer)};
+
+          // A dynamic reference settles on the outermost anchor of its name in
+          // the scope it is evaluated from, which is not the one framing wrote
+          // down, so every scope declaring that name stands to be where it
+          // lands and the keyword above it has to be read as reaching here
+          if (!reaches && type == SchemaReferenceType::Dynamic &&
+              reference.fragment.has_value()) {
+            for (const auto &scope : scopes) {
+              const auto &candidate{sourcemeta::core::get(root, scope)};
+              if (candidate.is_object() &&
+                  candidate.defines("$dynamicAnchor") &&
+                  candidate.at("$dynamicAnchor").is_string() &&
+                  candidate.at("$dynamicAnchor").to_string() ==
+                      reference.fragment.value()) {
+                reaches = true;
+                break;
+              }
+            }
+          }
+
+          if (!reaches) {
             return;
           }
 
@@ -829,9 +850,18 @@ inline auto erase_names(sourcemeta::core::JSON &copy,
 // Whether a schema admits instances of the given type at all. A keyword that
 // only ever speaks about one type says nothing where the type is ruled out
 inline auto type_admits(const sourcemeta::core::JSON &schema,
+                        const SchemaWalker &walker,
+                        const SchemaVocabularies &vocabularies,
                         const std::string_view name) -> bool {
   const auto *type{schema.try_at("type")};
   if (type == nullptr) {
+    return true;
+  }
+
+  // A dialect that does not state `type` leaves it an unknown keyword, and an
+  // unknown keyword asks nothing of an instance, so every type still stands
+  if (walker("type", vocabularies).type ==
+      sourcemeta::core::SchemaKeywordType::Unknown) {
     return true;
   }
 
