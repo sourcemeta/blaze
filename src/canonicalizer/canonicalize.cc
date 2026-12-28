@@ -2,6 +2,7 @@
 #include <sourcemeta/core/json.h>
 #include <sourcemeta/core/jsonpointer.h>
 #include <sourcemeta/core/jsonschema.h>
+#include <sourcemeta/core/regex.h>
 #include <sourcemeta/core/uri.h>
 
 #include "schema_helpers.h"
@@ -9,7 +10,7 @@
 #include <algorithm> // std::sort, std::unique, std::ranges::contains,
 // std::ranges::none_of, std::ranges::sort,
 // std::ranges::find, std::ranges::find_if,
-// std::ranges::any_of
+// std::ranges::any_of, std::ranges::includes
 #include <array>         // std::array
 #include <bit>           // std::popcount
 #include <cassert>       // assert

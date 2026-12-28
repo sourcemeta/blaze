@@ -1,0 +1,65 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "object",
+    "allOf": [ { "properties": { "a": true } } ],
+    "if": { "required": [ "x" ] },
+    "then": { "minProperties": 1 },
+    "unevaluatedProperties": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/6" }
+        ]
+      },
+      "1": {
+        "properties": { "a": { "$ref": "#/$defs/2" } },
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/2" }
+      },
+      "2": true,
+      "3": {
+        "if": { "$ref": "#/$defs/4" },
+        "then": { "$ref": "#/$defs/5" },
+        "else": { "$ref": "#/$defs/2" }
+      },
+      "4": {
+        "required": [ "x" ],
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 1,
+        "properties": { "x": { "$ref": "#/$defs/2" } },
+        "additionalProperties": { "$ref": "#/$defs/2" }
+      },
+      "5": {
+        "minProperties": 1,
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/2" }
+      },
+      "6": {
+        "type": "object",
+        "additionalProperties": { "$ref": "#/$defs/7" },
+        "properties": { "a": { "$ref": "#/$defs/2" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 0
+      },
+      "7": { "not": { "$ref": "#/$defs/2" } }
+    }
+  },
+  "examples": [ {}, { "a": 1 } ],
+  "counterExamples": [ { "a": 1, "x": 2 }, { "x": 1 }, { "z": 1 }, { "a": 1, "z": 2 } ]
+}

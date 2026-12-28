@@ -172,7 +172,7 @@ TEST(single_branch_oneof_unwrap) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(single_branch_allof_with_unevaluated_properties_stays) {
+TEST(single_branch_allof_with_unevaluated_properties_converts) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "allOf": [
@@ -183,13 +183,8 @@ TEST(single_branch_allof_with_unevaluated_properties_stays) {
 
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "allOf": [
-      {
-        "type": "string",
-        "minLength": 0
-      }
-    ],
-    "unevaluatedProperties": false
+    "type": "string",
+    "minLength": 0
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -219,7 +214,7 @@ TEST(single_branch_allof_with_unevaluated_items_stays) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(single_branch_anyof_with_unevaluated_properties_renamed_to_allof) {
+TEST(single_branch_anyof_with_unevaluated_properties_converts) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "anyOf": [
@@ -230,13 +225,8 @@ TEST(single_branch_anyof_with_unevaluated_properties_renamed_to_allof) {
 
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "allOf": [
-      {
-        "type": "string",
-        "minLength": 0
-      }
-    ],
-    "unevaluatedProperties": false
+    "type": "string",
+    "minLength": 0
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -266,7 +256,7 @@ TEST(single_branch_anyof_with_unevaluated_items_renamed_to_allof) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(single_branch_oneof_with_unevaluated_properties_renamed_to_allof) {
+TEST(single_branch_oneof_with_unevaluated_properties_converts) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "oneOf": [
@@ -277,13 +267,8 @@ TEST(single_branch_oneof_with_unevaluated_properties_renamed_to_allof) {
 
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "allOf": [
-      {
-        "type": "string",
-        "minLength": 0
-      }
-    ],
-    "unevaluatedProperties": false
+    "type": "string",
+    "minLength": 0
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -2046,7 +2031,6 @@ TEST(unevaluated_properties_with_root_and_allof_properties) {
 
   const auto expected = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "unevaluatedProperties": false,
     "allOf": [
       {
         "anyOf": [
@@ -2099,8 +2083,10 @@ TEST(unevaluated_properties_with_root_and_allof_properties) {
                 "propertyNames": true,
                 "minProperties": 0,
                 "properties": {}
-              }
+              },
+              "bar": true
             },
+            "additionalProperties": false,
             "patternProperties": {},
             "propertyNames": true,
             "minProperties": 0
@@ -5285,7 +5271,7 @@ TEST(unevaluated_properties_single_ref_to_additional_properties_2020_12) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(unevaluated_properties_single_ref_target_with_anyof_stays_2020_12) {
+TEST(unevaluated_properties_single_ref_target_with_anyof_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5306,50 +5292,105 @@ TEST(unevaluated_properties_single_ref_target_with_anyof_stays_2020_12) {
       {
         "anyOf": [
           {
-            "type": "object",
-            "minProperties": 0,
-            "propertyNames": true,
             "properties": {
               "a": true
             },
-            "patternProperties": {}
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
           },
           {
-            "type": "object",
-            "minProperties": 0,
-            "propertyNames": true,
             "properties": {
               "b": true
             },
-            "patternProperties": {}
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
           }
         ]
       },
       {
         "type": "object",
-        "minProperties": 0,
+        "patternProperties": {},
         "propertyNames": true,
-        "properties": {},
-        "patternProperties": {}
+        "minProperties": 0,
+        "properties": {}
+      },
+      {
+        "anyOf": [
+          {
+            "properties": {
+              "a": false
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          },
+          {
+            "properties": {
+              "a": true
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          }
+        ]
+      },
+      {
+        "anyOf": [
+          {
+            "properties": {
+              "b": false
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          },
+          {
+            "properties": {
+              "b": true
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          }
+        ]
+      },
+      {
+        "properties": {
+          "local": true,
+          "a": true,
+          "b": true
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
       },
       {
         "type": "object",
-        "minProperties": 0,
-        "propertyNames": true,
         "properties": {
           "local": true
         },
-        "patternProperties": {}
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
       }
-    ],
-    "unevaluatedProperties": false
+    ]
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
 TEST(
-    unevaluated_properties_single_ref_target_with_additional_properties_stays_2020_12) {
+    unevaluated_properties_single_ref_target_with_additional_properties_drops_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5381,7 +5422,6 @@ TEST(
         "patternProperties": {}
       }
     ],
-    "unevaluatedProperties": false,
     "$defs": {
       "base": {
         "type": "object",
@@ -5400,7 +5440,7 @@ TEST(
 }
 
 TEST(
-    unevaluated_properties_single_ref_target_with_uncovered_required_stays_2020_12) {
+    unevaluated_properties_single_ref_target_with_uncovered_required_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5427,12 +5467,13 @@ TEST(
         "minProperties": 0,
         "propertyNames": true,
         "properties": {
-          "local": true
+          "local": true,
+          "shared": true
         },
+        "additionalProperties": false,
         "patternProperties": {}
       }
     ],
-    "unevaluatedProperties": false,
     "$defs": {
       "base": {
         "type": "object",
@@ -5443,7 +5484,8 @@ TEST(
         "minProperties": 2,
         "propertyNames": true,
         "properties": {
-          "shared": true
+          "shared": true,
+          "extra": true
         },
         "patternProperties": {}
       }
@@ -5454,7 +5496,7 @@ TEST(
 }
 
 TEST(
-    unevaluated_properties_single_ref_target_with_pattern_properties_stays_2020_12) {
+    unevaluated_properties_single_ref_target_with_pattern_properties_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5481,12 +5523,15 @@ TEST(
         "minProperties": 0,
         "propertyNames": true,
         "properties": {
-          "local": true
+          "local": true,
+          "shared": true
         },
-        "patternProperties": {}
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": true
+        }
       }
     ],
-    "unevaluatedProperties": false,
     "$defs": {
       "base": {
         "type": "object",
@@ -5505,7 +5550,7 @@ TEST(
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(unevaluated_properties_single_ref_target_with_if_then_stays_2020_12) {
+TEST(unevaluated_properties_single_ref_target_with_if_then_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5527,9 +5572,6 @@ TEST(unevaluated_properties_single_ref_target_with_if_then_stays_2020_12) {
     "allOf": [
       {
         "if": {
-          "type": "object",
-          "minProperties": 0,
-          "propertyNames": true,
           "properties": {
             "shared": {
               "enum": [
@@ -5537,39 +5579,79 @@ TEST(unevaluated_properties_single_ref_target_with_if_then_stays_2020_12) {
               ]
             }
           },
-          "patternProperties": {}
+          "type": "object",
+          "patternProperties": {},
+          "propertyNames": true,
+          "minProperties": 0
         },
         "then": {
-          "type": "object",
-          "minProperties": 0,
-          "propertyNames": true,
           "properties": {
             "extra": true
           },
-          "patternProperties": {}
+          "type": "object",
+          "patternProperties": {},
+          "propertyNames": true,
+          "minProperties": 0
         },
         "else": true
       },
       {
         "type": "object",
-        "minProperties": 0,
-        "propertyNames": true,
         "properties": {
           "shared": true
         },
-        "patternProperties": {}
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
+      },
+      {
+        "anyOf": [
+          {
+            "properties": {
+              "extra": false
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          },
+          {
+            "properties": {
+              "shared": {
+                "enum": [
+                  1
+                ]
+              }
+            },
+            "type": "object",
+            "patternProperties": {},
+            "propertyNames": true,
+            "minProperties": 0
+          }
+        ]
+      },
+      {
+        "properties": {
+          "local": true,
+          "shared": true,
+          "extra": true
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
       },
       {
         "type": "object",
-        "minProperties": 0,
-        "propertyNames": true,
         "properties": {
           "local": true
         },
-        "patternProperties": {}
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
       }
-    ],
-    "unevaluatedProperties": false
+    ]
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
@@ -5636,7 +5718,7 @@ TEST(unevaluated_properties_multi_ref_to_additional_properties_2020_12) {
 }
 
 TEST(
-    unevaluated_properties_multi_ref_one_target_with_pattern_properties_stays_2020_12) {
+    unevaluated_properties_multi_ref_one_target_with_pattern_properties_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5663,12 +5745,15 @@ TEST(
         "minProperties": 0,
         "propertyNames": true,
         "properties": {
-          "local": true
+          "local": true,
+          "shared": true
         },
-        "patternProperties": {}
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": true
+        }
       }
     ],
-    "unevaluatedProperties": false,
     "$defs": {
       "base": {
         "type": "object",
@@ -5694,7 +5779,7 @@ TEST(
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
-TEST(unevaluated_properties_multi_ref_non_ref_branch_stays_2020_12) {
+TEST(unevaluated_properties_multi_ref_non_ref_branch_converts_2020_12) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "object",
@@ -5724,12 +5809,13 @@ TEST(unevaluated_properties_multi_ref_non_ref_branch_stays_2020_12) {
         "minProperties": 0,
         "propertyNames": true,
         "properties": {
-          "local": true
+          "local": true,
+          "shared": true
         },
+        "additionalProperties": false,
         "patternProperties": {}
       }
     ],
-    "unevaluatedProperties": false,
     "$defs": {
       "base": {
         "type": "object",
