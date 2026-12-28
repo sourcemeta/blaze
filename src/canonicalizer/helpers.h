@@ -975,7 +975,11 @@ inline auto erase_names(sourcemeta::core::JSON &copy,
   for (const auto &name : names) {
     auto &target{sourcemeta::core::get(copy, name)};
     if (target.is_object()) {
+      // A 2020-12 name is spelled either way, and the frame reports where one
+      // was declared rather than which spelling declared it, so leaving the
+      // other behind would hand the copy a name of its own
       target.erase("$anchor");
+      target.erase("$dynamicAnchor");
     }
   }
 }
@@ -1496,11 +1500,11 @@ struct ReachWitness {
 /// spell that base as many times over, while a name it declares can be dropped
 /// from each copy: the original keeps standing and is what that name goes on
 /// meaning
-inline auto witness_term(const sourcemeta::core::JSON &root,
-                         const SchemaFrame &frame,
-                         const sourcemeta::core::Pointer &pointer,
-                         const bool negated, const std::string_view destination,
-                         WitnessTerm &term) -> bool {
+inline auto
+witness_term(const sourcemeta::core::JSON &root, const SchemaFrame &frame,
+             const sourcemeta::core::Pointer &pointer, const bool negated,
+             const SchemaFrame::Location &destination, WitnessTerm &term)
+    -> bool {
   const auto region{sourcemeta::core::to_weak_pointer(pointer)};
   if (declares_resource_within(frame, region)) {
     return false;
@@ -1515,8 +1519,16 @@ inline auto witness_term(const sourcemeta::core::JSON &root,
     return false;
   }
 
-  if (located.value().get().base != destination &&
+  if (located.value().get().base != destination.base &&
       references_within(frame, region)) {
+    return false;
+  }
+
+  // A copy is read under the dialect in force where it lands, so a branch
+  // speaking another one would have every keyword it states weighed by
+  // vocabularies that were never its own, and a keyword none of them know
+  // asks nothing at all
+  if (located.value().get().dialect != destination.dialect) {
     return false;
   }
 
@@ -1538,7 +1550,8 @@ inline auto collect_reach_witnesses(
     const sourcemeta::core::JSON &root, const SchemaFrame &frame,
     const SchemaWalker &walker, const SchemaResolver &resolver,
     const std::vector<sourcemeta::core::Pointer> &branching,
-    const std::vector<WitnessTerm> &context, const std::string_view destination,
+    const std::vector<WitnessTerm> &context,
+    const SchemaFrame::Location &destination,
     const std::set<sourcemeta::core::Pointer> &collecting,
     std::vector<ReachWitness> &witnesses, ItemReach &unconditional) -> bool {
   for (const auto &set : branching) {
@@ -1666,7 +1679,8 @@ inline auto collect_property_witnesses(
     const sourcemeta::core::JSON &root, const SchemaFrame &frame,
     const SchemaWalker &walker, const SchemaResolver &resolver,
     const std::vector<sourcemeta::core::Pointer> &branching,
-    const std::vector<WitnessTerm> &context, const std::string_view destination,
+    const std::vector<WitnessTerm> &context,
+    const SchemaFrame::Location &destination,
     const std::set<sourcemeta::core::Pointer> &collecting,
     std::vector<CoverageWitness> &witnesses, PropertyCoverage &unconditional)
     -> bool {

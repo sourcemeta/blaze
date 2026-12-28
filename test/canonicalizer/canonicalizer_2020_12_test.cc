@@ -5484,7 +5484,8 @@ TEST(
         "minProperties": 2,
         "propertyNames": true,
         "properties": {
-          "shared": true
+          "shared": true,
+          "extra": true
         },
         "patternProperties": {}
       }

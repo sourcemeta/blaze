@@ -77,7 +77,7 @@ public:
                          .concat(sourcemeta::core::Pointer{KEYWORD}))));
 
       ONLY_CONTINUE_IF(collect_property_witnesses(
-          root, frame, walker, resolver, branching, {}, location.base, {},
+          root, frame, walker, resolver, branching, {}, location, {},
           this->witnesses_, this->coverage_));
 
       // A pattern answers for every member it matches at once, which no run of
