@@ -38,7 +38,8 @@ public:
     this->limit_ = 0;
 
     const sourcemeta::core::JSON::String keyword{"unevaluatedItems"};
-    if (unevaluated_items_is_unreachable(schema, this->reach_)) {
+    if (unevaluated_items_is_unreachable(schema, walker, vocabularies,
+                                         this->reach_)) {
       // Taking the keyword away takes its subschema with it, so anything that
       // reaches inside would be left naming a place that is gone
       ONLY_CONTINUE_IF(!frame.has_references_through(
@@ -290,10 +291,12 @@ private:
 
   // Whether the keyword cannot constrain any index of any instance the schema
   // accepts, which makes taking it away the whole of the rewrite
-  [[nodiscard]] static auto
-  unevaluated_items_is_unreachable(const sourcemeta::core::JSON &schema,
-                                   const ItemReach reach) -> bool {
-    if (!type_admits(schema, "array") || reach.every) {
+  [[nodiscard]] static auto unevaluated_items_is_unreachable(
+      const sourcemeta::core::JSON &schema,
+      const sourcemeta::core::SchemaWalker &walker,
+      const sourcemeta::core::SchemaVocabularies &vocabularies,
+      const ItemReach reach) -> bool {
+    if (!type_admits(schema, walker, vocabularies, "array") || reach.every) {
       return true;
     }
 
