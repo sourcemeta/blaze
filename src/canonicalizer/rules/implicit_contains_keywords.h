@@ -27,15 +27,16 @@ public:
     } else {
       ONLY_CONTINUE_IF(!schema.defines("minContains") &&
                        !schema.defines("maxContains"));
-      ONLY_CONTINUE_IF(!walk_up_in_place_applicators_across_references(
-          root, frame, location, walker, resolver,
-          [](const sourcemeta::core::JSON &ancestor,
-             const SchemaVocabularies &ancestor_vocabularies) -> bool {
-            return ancestor.defines("unevaluatedItems") &&
-                   ancestor_vocabularies.contains(
-                       SchemaVocabularies::Known::
-                           JSON_SCHEMA_2020_12_UNEVALUATED);
-          }));
+      // Only a dialect that reads `contains` as evaluating what it matched
+      // stands to make an `unevaluatedItems` vacuous by gaining one. The
+      // keyword that would read it answers in whatever dialect states it,
+      // which need not be the one in force here
+      if (vocabularies.contains(
+              SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR)) {
+        ONLY_CONTINUE_IF(!unevaluated_in_scope(schema, vocabularies, root,
+                                               frame, location, walker,
+                                               resolver, "unevaluatedItems"));
+      }
     }
 
     return true;
