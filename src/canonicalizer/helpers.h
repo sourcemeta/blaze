@@ -745,13 +745,17 @@ inline auto references_an_ancestor(const SchemaFrame &frame,
                  const SchemaFrame::Reference &reference) -> bool {
         // Only what this schema object evaluates can stand a holder inside it.
         // A reference behind a keyword that speaks about members or indexes
-        // answers for those, and is read where they are rather than here
+        // answers for those, and is read where they are rather than here. A
+        // reference the object states itself asks about the same instance,
+        // whichever of the spellings the dialect gives it
         if (origin.size() > pointer.size()) {
           const auto &token{origin.at(pointer.size())};
-          if (token.is_property() && token.to_property() != "$ref" &&
-              !is_in_place_applicator(
-                  walker(token.to_property(), vocabularies).type)) {
-            return false;
+          if (token.is_property()) {
+            const auto type{walker(token.to_property(), vocabularies).type};
+            if (type != sourcemeta::core::SchemaKeywordType::Reference &&
+                !is_in_place_applicator(type)) {
+              return false;
+            }
           }
         }
 
