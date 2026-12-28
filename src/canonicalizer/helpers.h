@@ -728,42 +728,67 @@ inline auto references_within(const SchemaFrame &frame,
          const SchemaFrame::Reference &) -> bool { return true; });
 }
 
-// Whether anything inside a subschema points back at a schema that holds it.
-// Rewriting such a subschema stands a copy of the holder inside it, and that
-// copy states the keyword once more, so each pass leaves the question further
-// down than it found it and the rewrite never settles
+// Whether anything a subschema evaluates points back at a schema that holds
+// it, reading each reference on to what it names in turn. Rewriting such a
+// subschema stands a copy of the holder inside it, and that copy states the
+// keyword once more, so each pass leaves the question further down than it
+// found it and the rewrite never settles
 inline auto references_an_ancestor(const SchemaFrame &frame,
                                    const SchemaWalker &walker,
                                    const SchemaVocabularies &vocabularies,
                                    const sourcemeta::core::WeakPointer &pointer)
     -> bool {
-  return frame.any_reference_from(
-      pointer,
-      [&frame, &walker, &vocabularies,
-       &pointer](const sourcemeta::core::SchemaReferenceType,
-                 const sourcemeta::core::WeakPointer &origin,
-                 const SchemaFrame::Reference &reference) -> bool {
-        // Only what this schema object evaluates can stand a holder inside it.
-        // A reference behind a keyword that speaks about members or indexes
-        // answers for those, and is read where they are rather than here. A
-        // reference the object states itself asks about the same instance,
-        // whichever of the spellings the dialect gives it
-        if (origin.size() > pointer.size()) {
-          const auto &token{origin.at(pointer.size())};
-          if (token.is_property()) {
+  std::vector<sourcemeta::core::WeakPointer> pending{pointer};
+  std::set<sourcemeta::core::Pointer> seen;
+
+  while (!pending.empty()) {
+    const auto current{pending.back()};
+    pending.pop_back();
+    if (!seen.insert(sourcemeta::core::to_pointer(current)).second) {
+      continue;
+    }
+
+    std::vector<sourcemeta::core::WeakPointer> destinations;
+    frame.for_each_reference_from(
+        current,
+        [&frame, &walker, &vocabularies, &current,
+         &destinations](const sourcemeta::core::SchemaReferenceType,
+                        const sourcemeta::core::WeakPointer &origin,
+                        const SchemaFrame::Reference &reference) -> void {
+          // Only what a schema object evaluates can stand a holder inside it.
+          // A reference standing anywhere behind a keyword that speaks about
+          // members or indexes answers for one of those instead, however many
+          // branches it sits under, so the whole way down has to be read
+          for (auto index{current.size()}; index < origin.size(); index++) {
+            const auto &token{origin.at(index)};
+            if (!token.is_property()) {
+              continue;
+            }
+
             const auto type{walker(token.to_property(), vocabularies).type};
             if (type != sourcemeta::core::SchemaKeywordType::Reference &&
                 !is_in_place_applicator(type)) {
-              return false;
+              return;
             }
           }
-        }
 
-        const auto destination{frame.traverse(reference.destination)};
-        return destination.has_value() &&
-               destination.value().get().pointer.size() < pointer.size() &&
-               pointer.starts_with(destination.value().get().pointer);
-      });
+          const auto destination{frame.traverse(reference.destination)};
+          if (destination.has_value()) {
+            destinations.push_back(destination.value().get().pointer);
+          }
+        });
+
+    for (const auto &destination : destinations) {
+      if (destination.size() < pointer.size() &&
+          pointer.starts_with(destination)) {
+        return true;
+      }
+
+      pending.push_back(destination);
+    }
+  }
+
+  return false;
 }
 
 // Where the names inside a subschema sit, each read from the subschema itself.
@@ -872,6 +897,17 @@ inline auto item_reach_of(
   }
 
   const auto &vocabularies{frame.vocabularies(location, resolver)};
+
+  // Older dialects grow an implicit `items` as this very pass canonicalises
+  // them, which would widen a run that has already been read, and a dialect
+  // that states neither keyword leaves both unknown, so they ask nothing of
+  // any index. A later dialect spells its tuple another way, which this reads
+  // as the schema that stands for every index rather than as the run it is.
+  // Only the dialect whose spelling this speaks answers here
+  if (!vocabularies.contains(
+          SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) {
+    return std::nullopt;
+  }
 
   // An `unevaluatedItems` that applies annotates every index, and when it
   // applies to no index at all every index was evaluated already. Either way a

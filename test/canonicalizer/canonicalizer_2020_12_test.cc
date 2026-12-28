@@ -2522,6 +2522,33 @@ TEST(implicit_contains_keywords) {
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
 }
 
+TEST(implicit_contains_keywords_not_beside_unevaluated_items) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "array",
+    "prefixItems": [
+      { "type": "integer" }
+    ],
+    "unevaluatedItems": false
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "array",
+    "prefixItems": [
+      {
+        "type": "integer",
+        "multipleOf": 1
+      }
+    ],
+    "unevaluatedItems": false,
+    "uniqueItems": false,
+    "minItems": 0
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
 TEST(implicit_object_keywords) {
   auto document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5685,6 +5712,63 @@ TEST(unevaluated_properties_with_properties_sibling_2020_12) {
     "patternProperties": {},
     "propertyNames": true,
     "minProperties": 0
+  })JSON");
+
+  CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
+}
+
+TEST(unevaluated_properties_reaching_an_enclosing_schema_stays) {
+  auto document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "a": { "$ref": "#" }
+    },
+    "properties": {
+      "n": {
+        "$ref": "#/$defs/a",
+        "unevaluatedProperties": false
+      }
+    }
+  })JSON");
+
+  const auto expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "a": { "$ref": "#" }
+    },
+    "anyOf": [
+      { "enum": [ null ] },
+      { "enum": [ false, true ] },
+      {
+        "type": "object",
+        "properties": {
+          "n": {
+            "unevaluatedProperties": false,
+            "allOf": [
+              { "$ref": "#/$defs/a" }
+            ]
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": true,
+        "minProperties": 0
+      },
+      {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": true,
+        "minContains": 0,
+        "items": true
+      },
+      {
+        "type": "string",
+        "minLength": 0
+      },
+      {
+        "type": "number"
+      }
+    ]
   })JSON");
 
   CANONICALIZE_AND_VALIDATE(document, expected, compiled_metaschema());
