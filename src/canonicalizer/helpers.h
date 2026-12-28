@@ -728,6 +728,44 @@ inline auto references_within(const SchemaFrame &frame,
          const SchemaFrame::Reference &) -> bool { return true; });
 }
 
+// Whether anything inside a subschema points back at a schema that holds it.
+// Rewriting such a subschema stands a copy of the holder inside it, and that
+// copy states the keyword once more, so each pass leaves the question further
+// down than it found it and the rewrite never settles
+inline auto references_an_ancestor(const SchemaFrame &frame,
+                                   const SchemaWalker &walker,
+                                   const SchemaVocabularies &vocabularies,
+                                   const sourcemeta::core::WeakPointer &pointer)
+    -> bool {
+  return frame.any_reference_from(
+      pointer,
+      [&frame, &walker, &vocabularies,
+       &pointer](const sourcemeta::core::SchemaReferenceType,
+                 const sourcemeta::core::WeakPointer &origin,
+                 const SchemaFrame::Reference &reference) -> bool {
+        // Only what this schema object evaluates can stand a holder inside it.
+        // A reference behind a keyword that speaks about members or indexes
+        // answers for those, and is read where they are rather than here. A
+        // reference the object states itself asks about the same instance,
+        // whichever of the spellings the dialect gives it
+        if (origin.size() > pointer.size()) {
+          const auto &token{origin.at(pointer.size())};
+          if (token.is_property()) {
+            const auto type{walker(token.to_property(), vocabularies).type};
+            if (type != sourcemeta::core::SchemaKeywordType::Reference &&
+                !is_in_place_applicator(type)) {
+              return false;
+            }
+          }
+        }
+
+        const auto destination{frame.traverse(reference.destination)};
+        return destination.has_value() &&
+               destination.value().get().pointer.size() < pointer.size() &&
+               pointer.starts_with(destination.value().get().pointer);
+      });
+}
+
 // Where the names inside a subschema sit, each read from the subschema itself.
 // A copy drops them, since the original keeps standing and is what every name
 // it declared goes on meaning
