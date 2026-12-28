@@ -733,13 +733,28 @@ inline auto references_within(const SchemaFrame &frame,
 // copy states the keyword once more, so each pass leaves the question further
 // down than it found it and the rewrite never settles
 inline auto references_an_ancestor(const SchemaFrame &frame,
+                                   const SchemaWalker &walker,
+                                   const SchemaVocabularies &vocabularies,
                                    const sourcemeta::core::WeakPointer &pointer)
     -> bool {
   return frame.any_reference_from(
       pointer,
-      [&frame, &pointer](const sourcemeta::core::SchemaReferenceType,
-                         const sourcemeta::core::WeakPointer &,
-                         const SchemaFrame::Reference &reference) -> bool {
+      [&frame, &walker, &vocabularies,
+       &pointer](const sourcemeta::core::SchemaReferenceType,
+                 const sourcemeta::core::WeakPointer &origin,
+                 const SchemaFrame::Reference &reference) -> bool {
+        // Only what this schema object evaluates can stand a holder inside it.
+        // A reference behind a keyword that speaks about members or indexes
+        // answers for those, and is read where they are rather than here
+        if (origin.size() > pointer.size()) {
+          const auto &token{origin.at(pointer.size())};
+          if (token.is_property() && token.to_property() != "$ref" &&
+              !is_in_place_applicator(
+                  walker(token.to_property(), vocabularies).type)) {
+            return false;
+          }
+        }
+
         const auto destination{frame.traverse(reference.destination)};
         return destination.has_value() &&
                destination.value().get().pointer.size() < pointer.size() &&

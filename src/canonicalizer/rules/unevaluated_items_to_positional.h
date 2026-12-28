@@ -20,7 +20,8 @@ public:
 
     // What points back at a schema holding this one would be rewritten into a
     // copy of that holder, which states the keyword again a level further down
-    ONLY_CONTINUE_IF(!references_an_ancestor(frame, location.pointer));
+    ONLY_CONTINUE_IF(
+        !references_an_ancestor(frame, walker, vocabularies, location.pointer));
 
     // Everything the keyword is able to read names a leading run of indexes, so
     // one length says what it sees, except where branches decide that length
