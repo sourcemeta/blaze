@@ -72,10 +72,10 @@
         "maxItems": 1,
         "type": "array",
         "uniqueItems": false,
+        "items": { "$ref": "#/$defs/3" },
         "minItems": 0,
         "contains": { "$ref": "#/$defs/3" },
-        "minContains": 0,
-        "items": { "$ref": "#/$defs/3" }
+        "minContains": 0
       },
       "12": {
         "minItems": 2,

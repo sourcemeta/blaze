@@ -550,6 +550,32 @@ inline auto states_unevaluated(const sourcemeta::core::JSON &schema,
               SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED});
 }
 
+// Whether no name at all can be led by both expressions. An expression that
+// pins the beginning of a name to a fixed run of characters leads only names
+// that open with it, and a name opens one way, so two such expressions that
+// open differently share nothing. Anything else is read as sharing, since the
+// answer is used to let a pattern stand on its own and a wrong yes would let
+// it stand where it cannot
+inline auto patterns_are_disjoint(const sourcemeta::core::JSON::String &left,
+                                  const sourcemeta::core::JSON::String &right)
+    -> bool {
+  const auto first{sourcemeta::core::to_regex(left)};
+  const auto second{sourcemeta::core::to_regex(right)};
+  if (!first.has_value() || !second.has_value()) {
+    return false;
+  }
+
+  const auto *opening{
+      std::get_if<sourcemeta::core::RegexTypePrefix>(&first.value())};
+  const auto *other{
+      std::get_if<sourcemeta::core::RegexTypePrefix>(&second.value())};
+  if (opening == nullptr || other == nullptr) {
+    return false;
+  }
+
+  return !opening->starts_with(*other) && !other->starts_with(*opening);
+}
+
 inline auto unevaluated_in_scope(
     const sourcemeta::core::JSON &schema,
     const SchemaVocabularies &vocabularies, const sourcemeta::core::JSON &root,
@@ -880,69 +906,6 @@ inline auto references_within(const SchemaFrame &frame,
       [](const sourcemeta::core::SchemaReferenceType,
          const sourcemeta::core::WeakPointer &,
          const SchemaFrame::Reference &) -> bool { return true; });
-}
-
-// Whether anything a subschema evaluates points back at a schema that holds
-// it, reading each reference on to what it names in turn. Rewriting such a
-// subschema stands a copy of the holder inside it, and that copy states the
-// keyword once more, so each pass leaves the question further down than it
-// found it and the rewrite never settles
-inline auto references_an_ancestor(const SchemaFrame &frame,
-                                   const SchemaWalker &walker,
-                                   const SchemaVocabularies &vocabularies,
-                                   const sourcemeta::core::WeakPointer &pointer)
-    -> bool {
-  std::vector<sourcemeta::core::WeakPointer> pending{pointer};
-  std::set<sourcemeta::core::Pointer> seen;
-
-  while (!pending.empty()) {
-    const auto current{pending.back()};
-    pending.pop_back();
-    if (!seen.insert(sourcemeta::core::to_pointer(current)).second) {
-      continue;
-    }
-
-    std::vector<sourcemeta::core::WeakPointer> destinations;
-    frame.for_each_reference_from(
-        current,
-        [&frame, &walker, &vocabularies, &current,
-         &destinations](const sourcemeta::core::SchemaReferenceType,
-                        const sourcemeta::core::WeakPointer &origin,
-                        const SchemaFrame::Reference &reference) -> void {
-          // Only what a schema object evaluates can stand a holder inside it.
-          // A reference standing anywhere behind a keyword that speaks about
-          // members or indexes answers for one of those instead, however many
-          // branches it sits under, so the whole way down has to be read
-          for (auto index{current.size()}; index < origin.size(); index++) {
-            const auto &token{origin.at(index)};
-            if (!token.is_property()) {
-              continue;
-            }
-
-            const auto type{walker(token.to_property(), vocabularies).type};
-            if (type != sourcemeta::core::SchemaKeywordType::Reference &&
-                !is_in_place_applicator(type)) {
-              return;
-            }
-          }
-
-          const auto destination{frame.traverse(reference.destination)};
-          if (destination.has_value()) {
-            destinations.push_back(destination.value().get().pointer);
-          }
-        });
-
-    for (const auto &destination : destinations) {
-      if (destination.size() < pointer.size() &&
-          pointer.starts_with(destination)) {
-        return true;
-      }
-
-      pending.push_back(destination);
-    }
-  }
-
-  return false;
 }
 
 // Where the names inside a subschema sit, each read from the subschema itself.
@@ -1529,6 +1492,13 @@ witness_term(const sourcemeta::core::JSON &root, const SchemaFrame &frame,
   // vocabularies that were never its own, and a keyword none of them know
   // asks nothing at all
   if (located.value().get().dialect != destination.dialect) {
+    return false;
+  }
+
+  // A branch that holds the schema object being rewritten holds the keyword
+  // too, so a copy of it would state the keyword again a level further down,
+  // and the pass would answer the same question of the copy without end
+  if (destination.pointer.starts_with(region)) {
     return false;
   }
 

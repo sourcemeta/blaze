@@ -16,6 +16,7 @@
 #include <functional>    // std::ref, std::reference_wrapper
 #include <memory>        // std::unique_ptr, std::make_unique
 #include <optional>      // std::optional
+#include <set>           // std::set
 #include <sstream>       // std::ostringstream
 #include <string_view>   // std::string_view
 #include <unordered_map> // std::unordered_map
@@ -145,6 +146,156 @@ auto walk_up_in_place_applicators(const JSON &root, const SchemaFrame &frame,
     -> std::optional<std::reference_wrapper<const WeakPointer>> {
   return walk_up(root, frame, location, walker, resolver,
                  is_in_place_applicator, matches);
+}
+
+// Walk up the in-place applicator chain of a location once, reporting whether
+// any ancestor matches and collecting every scope the walk passes through on
+// the way. A reference landing on any of those scopes is one that reaches this
+// location without moving through the instance, which is what makes them worth
+// collecting. The two answers come from the same walk because the chain and
+// the predicate that bounds it are the same either way
+template <typename MatchCallback>
+auto walk_up_in_place_applicators_collecting_scopes(
+    const JSON &root, const SchemaFrame &frame,
+    const SchemaFrame::Location &location, const SchemaWalker &walker,
+    const SchemaResolver &resolver, const MatchCallback &matches,
+    std::set<WeakPointer> &scopes) -> bool {
+  scopes.insert(location.pointer);
+  auto current_pointer{location.pointer};
+  auto current_parent{location.parent};
+
+  while (current_parent.has_value()) {
+    const auto &parent_pointer{current_parent.value()};
+    const auto relative_pointer{current_pointer.resolve_from(parent_pointer)};
+    assert(!relative_pointer.empty() && relative_pointer.at(0).is_property());
+    const auto parent{frame.traverse(parent_pointer)};
+    assert(parent.has_value());
+    const auto &parent_vocabularies{
+        frame.vocabularies(parent.value().get(), resolver)};
+    if (!is_in_place_applicator(
+            walker(relative_pointer.at(0).to_property(), parent_vocabularies)
+                .type)) {
+      return false;
+    }
+
+    if (matches(get(root, parent_pointer), parent_vocabularies)) {
+      return true;
+    }
+
+    scopes.insert(parent_pointer);
+    current_pointer = parent_pointer;
+    current_parent = parent.value().get().parent;
+  }
+
+  return false;
+}
+
+// The lexical walk stops at a subschema nothing encloses, which is what a
+// definition under `$defs` looks like. Whichever scope references that
+// definition still sees the annotations it produces, so a keyword that reads
+// them, such as `unevaluatedItems`, can sit on the far side of the reference.
+// This repeats the walk from every scope that reaches this location through a
+// reference, so such a keyword is found wherever it hides
+template <typename MatchCallback>
+auto walk_up_in_place_applicators_across_references(
+    const JSON &root, const SchemaFrame &frame,
+    const SchemaFrame::Location &location, const SchemaWalker &walker,
+    const SchemaResolver &resolver, const MatchCallback &matches) -> bool {
+  std::vector<std::reference_wrapper<const SchemaFrame::Location>> pending{
+      std::cref(location)};
+  std::set<WeakPointer> visited{location.pointer};
+
+  while (!pending.empty()) {
+    const auto &current{pending.back().get()};
+    pending.pop_back();
+
+    // The caller already checked the location it asked about, but a scope we
+    // arrived at through a reference still has to be checked on its own
+    if (current.pointer != location.pointer &&
+        matches(get(root, current.pointer),
+                frame.vocabularies(current, resolver))) {
+      return true;
+    }
+
+    std::set<WeakPointer> scopes;
+    if (walk_up_in_place_applicators_collecting_scopes(
+            root, frame, current, walker, resolver, matches, scopes)) {
+      return true;
+    }
+
+    frame.for_each_reference(
+        [&](const SchemaReferenceType type, const WeakPointer &origin,
+            const SchemaFrame::Reference &reference) -> void {
+          const auto destination{frame.traverse(reference.destination)};
+          auto reaches{destination.has_value() &&
+                       scopes.contains(destination.value().get().pointer)};
+
+          // A dynamic reference settles on the outermost anchor of its name in
+          // the scope it is evaluated from, which is not the one framing wrote
+          // down, so every scope declaring that name stands to be where it
+          // lands and the keyword above it has to be read as reaching here
+          if (!reaches && type == SchemaReferenceType::Dynamic &&
+              reference.fragment.has_value()) {
+            for (const auto &scope : scopes) {
+              const auto &candidate{get(root, scope)};
+              if (candidate.is_object() &&
+                  candidate.defines("$dynamicAnchor") &&
+                  candidate.at("$dynamicAnchor").is_string() &&
+                  candidate.at("$dynamicAnchor").to_string() ==
+                      reference.fragment.value()) {
+                reaches = true;
+                break;
+              }
+            }
+          }
+
+          if (!reaches) {
+            return;
+          }
+
+          const auto source{frame.traverse(origin.initial())};
+          if (!source.has_value() ||
+              !visited.insert(source.value().get().pointer).second) {
+            return;
+          }
+
+          pending.emplace_back(std::cref(source.value().get()));
+        });
+  }
+
+  return false;
+}
+
+// Only the vocabulary that defines it makes it mean anything: a dialect that
+// never heard of it reads a member of that name as instance data
+inline auto states_unevaluated(const JSON &schema,
+                               const SchemaVocabularies &vocabularies,
+                               const JSON::String &keyword) -> bool {
+  return schema.defines(keyword) &&
+         vocabularies.contains_any(
+             {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+              SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED});
+}
+
+// Whether an `unevaluated*` reads what this schema object annotates, here or
+// in any scope that reaches it
+inline auto unevaluated_in_scope(const JSON &schema,
+                                 const SchemaVocabularies &vocabularies,
+                                 const JSON &root, const SchemaFrame &frame,
+                                 const SchemaFrame::Location &location,
+                                 const SchemaWalker &walker,
+                                 const SchemaResolver &resolver,
+                                 const JSON::String &keyword) -> bool {
+  if (states_unevaluated(schema, vocabularies, keyword)) {
+    return true;
+  }
+
+  return walk_up_in_place_applicators_across_references(
+      root, frame, location, walker, resolver,
+      [&keyword](const JSON &ancestor,
+                 const SchemaVocabularies &ancestor_vocabularies) -> bool {
+        return states_unevaluated(ancestor, ancestor_vocabularies, keyword);
+      });
 }
 
 // Compile a subschema of a wrapper document, whose frame locates schemas

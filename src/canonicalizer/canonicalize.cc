@@ -30,6 +30,7 @@
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
 #include <utility>       // std::cmp_less_equal, std::move, std::to_underlying
+#include <variant>       // std::get_if
 #include <vector>        // std::vector
 
 namespace sourcemeta::blaze {
@@ -2591,6 +2592,22 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   // free of a pass that rewrites references across the whole document
   eliminate_recursive_references(schema, walker, resolver, default_dialect,
                                  default_id);
+
+  // What an `unevaluated*` reads is the document as its author wrote it, and
+  // the keyword is read once. A rule that splits a type union into branches,
+  // or that folds a name into `properties`, changes the shape the keyword
+  // would be read against, and the walk reaches a schema holding the keyword
+  // before it reaches the keyword itself, so the reshaping comes first by
+  // accident of where the keyword sits. Answering here settles it against the
+  // shape that was asked about. Whatever declines is left to the rounds below,
+  // which still state these rules, so nothing is lost by trying early
+  std::vector<Rule> unevaluated_rules;
+  unevaluated_rules.push_back(make_rule<UnevaluatedItemsToItems>());
+  unevaluated_rules.push_back(make_rule<UnevaluatedItemsToPositional>());
+  unevaluated_rules.push_back(
+      make_rule<UnevaluatedPropertiesToAdditionalProperties>());
+  apply(unevaluated_rules, schema, walker, resolver, default_dialect,
+        default_id);
 
   core::JSON::String effective_id{default_id};
   for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {

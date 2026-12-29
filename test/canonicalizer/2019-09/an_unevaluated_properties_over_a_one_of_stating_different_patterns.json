@@ -1,0 +1,137 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "oneOf": [
+      { "patternProperties": { "^p": true }, "required": [ "p" ] },
+      { "patternProperties": { "^q": true }, "required": [ "q" ] }
+    ],
+    "unevaluatedProperties": { "type": "string" }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/10" },
+          { "$ref": "#/$defs/13" },
+          { "$ref": "#/$defs/15" }
+        ]
+      },
+      "1": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" },
+          { "$ref": "#/$defs/9" }
+        ]
+      },
+      "2": { "enum": [ null ] },
+      "3": { "enum": [ false, true ] },
+      "4": {
+        "type": "object",
+        "patternProperties": { "^p": { "$ref": "#/$defs/5" } },
+        "required": [ "p" ],
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "minProperties": 1,
+        "properties": { "p": { "$ref": "#/$defs/5" } },
+        "additionalProperties": { "$ref": "#/$defs/5" }
+      },
+      "5": true,
+      "6": {
+        "type": "array",
+        "uniqueItems": false,
+        "items": { "$ref": "#/$defs/5" },
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/5" },
+        "minContains": 0
+      },
+      "7": { "type": "string", "minLength": 0 },
+      "8": { "type": "number" },
+      "9": {
+        "type": "object",
+        "patternProperties": { "^p": { "$ref": "#/$defs/7" } },
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/5" }
+      },
+      "10": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/11" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" },
+          { "$ref": "#/$defs/12" }
+        ]
+      },
+      "11": {
+        "type": "object",
+        "patternProperties": { "^q": { "$ref": "#/$defs/5" } },
+        "required": [ "q" ],
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "minProperties": 1,
+        "properties": { "q": { "$ref": "#/$defs/5" } },
+        "additionalProperties": { "$ref": "#/$defs/5" }
+      },
+      "12": {
+        "type": "object",
+        "patternProperties": { "^q": { "$ref": "#/$defs/7" } },
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/5" }
+      },
+      "13": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/14" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" }
+        ]
+      },
+      "14": {
+        "type": "object",
+        "patternProperties": {
+          "^p": { "$ref": "#/$defs/5" },
+          "^q": { "$ref": "#/$defs/5" }
+        },
+        "additionalProperties": { "$ref": "#/$defs/7" },
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "minProperties": 0,
+        "properties": {}
+      },
+      "15": { "oneOf": [ { "$ref": "#/$defs/16" }, { "$ref": "#/$defs/17" } ] },
+      "16": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/4" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" }
+        ]
+      },
+      "17": {
+        "anyOf": [
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/11" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" }
+        ]
+      }
+    }
+  },
+  "examples": [ { "p": 1 }, { "q": 1 } ],
+  "counterExamples": [ { "p": 1, "z": 2 }, {} ]
+}
