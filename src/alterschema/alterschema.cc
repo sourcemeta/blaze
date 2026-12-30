@@ -193,7 +193,9 @@ auto walk_up_in_place_applicators_collecting_scopes(
 // Whether a dynamic reference seeking this anchor could settle on this scope.
 // A `$recursiveRef` seeks no name at all, since 2019-09 picks its target by
 // looking for a `$recursiveAnchor` of true rather than for an anchor it names,
-// so the nameless case asks after that keyword instead
+// so the nameless case asks after that keyword instead. Nothing else seeks no
+// name, because a `$dynamicRef` that names no anchor is framed as a plain
+// reference and never reaches here, so the two never answer for each other
 inline auto
 declares_dynamic_anchor(const JSON &scope,
                         const std::optional<std::string_view> &anchor) -> bool {

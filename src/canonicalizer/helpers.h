@@ -454,7 +454,9 @@ auto walk_up_in_place_applicators_collecting_scopes(
 // Whether a dynamic reference seeking this anchor could settle on this scope.
 // A `$recursiveRef` seeks no name at all, since 2019-09 picks its target by
 // looking for a `$recursiveAnchor` of true rather than for an anchor it names,
-// so the nameless case asks after that keyword instead
+// so the nameless case asks after that keyword instead. Nothing else seeks no
+// name, because a `$dynamicRef` that names no anchor is framed as a plain
+// reference and never reaches here, so the two never answer for each other
 inline auto
 declares_dynamic_anchor(const sourcemeta::core::JSON &scope,
                         const std::optional<std::string_view> &anchor) -> bool {
@@ -567,12 +569,6 @@ inline auto states_unevaluated(const sourcemeta::core::JSON &schema,
               SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED});
 }
 
-// Whether no name at all can be led by both expressions. An expression that
-// pins the beginning of a name to a fixed run of characters leads only names
-// that open with it, and a name opens one way, so two such expressions that
-// open differently share nothing. Anything else is read as sharing, since the
-// answer is used to let a pattern stand on its own and a wrong yes would let
-// it stand where it cannot
 // Whether this expression leads this one name. An expression that reaches no
 // verdict is read as leading it, since the answer lets a pattern stand on its
 // own and a wrong no would let it stand where it cannot
@@ -599,13 +595,13 @@ inline auto only_name_led_by(const sourcemeta::core::JSON::String &pattern)
   return parts[1].str();
 }
 
-// Whether no name at all can be led by both expressions. An expression that
-// pins the beginning of a name to a fixed run of characters leads only names
-// that open with it, and a name opens one way, so two such expressions that
-// open differently share nothing. One that pins both ends leads a single name,
-// which either opens the way the other asks or is the other name outright.
-// Anything else is read as sharing, since the answer is used to let a pattern
-// stand on its own and a wrong yes would let it stand where it cannot
+// Whether no name at all can be led by both expressions. One that pins both
+// ends leads a single name, and whether the other leads that name is asked of
+// the other outright, which settles it whatever shape the other takes. Failing
+// that, an expression pinning only the beginning leads only names that open
+// with its run, and a name opens one way, so two that open differently share
+// nothing. Anything else is read as sharing, since the answer is used to let a
+// pattern stand on its own and a wrong yes would let it stand where it cannot
 inline auto patterns_are_disjoint(const sourcemeta::core::JSON::String &left,
                                   const sourcemeta::core::JSON::String &right)
     -> bool {
