@@ -371,13 +371,18 @@ private:
     // and offering them all is offering exactly the question
     if (!this->pattern_groups_.empty()) {
       auto choice{sourcemeta::core::JSON::make_array()};
-      for (auto selection = std::size_t{1} << this->pattern_groups_.size();
-           selection-- > 0;) {
+
+      // One reading per selection, counted down from the one that names every
+      // group to the one that names none. The count is kept as a digit per
+      // group rather than as a number, since the number of readings outgrows
+      // what any number here could hold long before the groups run out
+      std::vector<bool> selection(this->pattern_groups_.size(), true);
+      while (true) {
         std::set<sourcemeta::core::JSON::String> padding;
         auto carriers{sourcemeta::core::JSON::make_array()};
         std::size_t position{0};
         for (const auto &group : this->pattern_groups_) {
-          if ((selection & (std::size_t{1} << position)) != 0) {
+          if (selection[position]) {
             padding.insert(group.second.cbegin(), group.second.cend());
             carriers.push_back(this->disjunction_of(group.first));
           }
@@ -388,13 +393,28 @@ private:
         auto obligation{this->obligation_of(subschema, assertions, padding)};
         if (carriers.empty()) {
           choice.push_back(std::move(obligation));
-          continue;
+        } else {
+          carriers.push_back(std::move(obligation));
+          auto guarded{sourcemeta::core::JSON::make_object()};
+          guarded.assign("allOf", std::move(carriers));
+          choice.push_back(std::move(guarded));
         }
 
-        carriers.push_back(std::move(obligation));
-        auto guarded{sourcemeta::core::JSON::make_object()};
-        guarded.assign("allOf", std::move(carriers));
-        choice.push_back(std::move(guarded));
+        // Count the selection down by one: every group that already names
+        // nothing goes back to naming something, and the first one that names
+        // something stops. Finding none to stop at means the selection that
+        // names nothing has just been read, which is the last of them
+        std::size_t digit{0};
+        while (digit < selection.size() && !selection[digit]) {
+          selection[digit] = true;
+          digit += 1;
+        }
+
+        if (digit == selection.size()) {
+          break;
+        }
+
+        selection[digit] = false;
       }
 
       member = sourcemeta::core::JSON::make_object();

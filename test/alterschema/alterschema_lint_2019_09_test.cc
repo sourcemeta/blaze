@@ -3868,6 +3868,48 @@ TEST(required_properties_in_properties_20) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(required_properties_in_properties_21) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/strict",
+    "$recursiveAnchor": true,
+    "required": [ "tag" ],
+    "$ref": "#/$defs/tree",
+    "$defs": {
+      "tree": {
+        "$id": "https://example.com/tree",
+        "$recursiveAnchor": true,
+        "properties": {
+          "child": { "$recursiveRef": "#", "unevaluatedProperties": false }
+        }
+      }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/strict",
+    "$recursiveAnchor": true,
+    "required": [ "tag" ],
+    "$ref": "#/$defs/tree",
+    "$defs": {
+      "tree": {
+        "$id": "https://example.com/tree",
+        "$recursiveAnchor": true,
+        "properties": {
+          "child": { "$recursiveRef": "#", "unevaluatedProperties": false }
+        }
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
 TEST(unknown_keywords_prefix_1) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2019-09/schema",

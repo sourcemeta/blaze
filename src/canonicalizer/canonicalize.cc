@@ -22,6 +22,7 @@
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr
 #include <optional>      // std::optional, std::nullopt
+#include <regex>         // std::regex, std::regex_match, std::smatch
 #include <set>           // std::set
 #include <string>        // std::string
 #include <string_view>   // std::string_view
@@ -2370,6 +2371,33 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 
 #undef ONLY_CONTINUE_IF
 
+// Whether the document names either keyword anywhere at all. The pass that
+// answers them walks and frames the whole document, which costs more than it
+// saves on a document that never states one, and framing to find out would
+// cost that much again. So the names are looked for as they are written.
+// Reading one in instance data as the keyword only runs a pass that declines
+// on every schema it reaches, which is what the pass would have done anyway
+auto states_unevaluated_anywhere(const sourcemeta::core::JSON &document)
+    -> bool {
+  if (document.is_object()) {
+    for (const auto &entry : document.as_object()) {
+      if (entry.first == "unevaluatedProperties" ||
+          entry.first == "unevaluatedItems" ||
+          states_unevaluated_anywhere(entry.second)) {
+        return true;
+      }
+    }
+  } else if (document.is_array()) {
+    for (const auto &item : document.as_array()) {
+      if (states_unevaluated_anywhere(item)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 } // namespace
 
 auto canonicalize(sourcemeta::core::JSON &schema,
@@ -2601,13 +2629,15 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   // accident of where the keyword sits. Answering here settles it against the
   // shape that was asked about. Whatever declines is left to the rounds below,
   // which still state these rules, so nothing is lost by trying early
-  std::vector<Rule> unevaluated_rules;
-  unevaluated_rules.push_back(make_rule<UnevaluatedItemsToItems>());
-  unevaluated_rules.push_back(make_rule<UnevaluatedItemsToPositional>());
-  unevaluated_rules.push_back(
-      make_rule<UnevaluatedPropertiesToAdditionalProperties>());
-  apply(unevaluated_rules, schema, walker, resolver, default_dialect,
-        default_id);
+  if (states_unevaluated_anywhere(schema)) {
+    std::vector<Rule> unevaluated_rules;
+    unevaluated_rules.push_back(make_rule<UnevaluatedItemsToItems>());
+    unevaluated_rules.push_back(make_rule<UnevaluatedItemsToPositional>());
+    unevaluated_rules.push_back(
+        make_rule<UnevaluatedPropertiesToAdditionalProperties>());
+    apply(unevaluated_rules, schema, walker, resolver, default_dialect,
+          default_id);
+  }
 
   core::JSON::String effective_id{default_id};
   for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {

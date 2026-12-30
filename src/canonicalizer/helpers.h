@@ -451,6 +451,28 @@ auto walk_up_in_place_applicators_collecting_scopes(
   return false;
 }
 
+// Whether a dynamic reference seeking this anchor could settle on this scope.
+// A `$recursiveRef` seeks no name at all, since 2019-09 picks its target by
+// looking for a `$recursiveAnchor` of true rather than for an anchor it names,
+// so the nameless case asks after that keyword instead
+inline auto
+declares_dynamic_anchor(const sourcemeta::core::JSON &scope,
+                        const std::optional<std::string_view> &anchor) -> bool {
+  if (!scope.is_object()) {
+    return false;
+  }
+
+  if (!anchor.has_value()) {
+    return scope.defines("$recursiveAnchor") &&
+           scope.at("$recursiveAnchor").is_boolean() &&
+           scope.at("$recursiveAnchor").to_boolean();
+  }
+
+  return scope.defines("$dynamicAnchor") &&
+         scope.at("$dynamicAnchor").is_string() &&
+         scope.at("$dynamicAnchor").to_string() == anchor.value();
+}
+
 // The lexical walk stops at a subschema nothing encloses, which is what a
 // definition under `$defs` looks like. Whichever scope references that
 // definition still sees the annotations it produces, so a keyword that reads
@@ -492,19 +514,14 @@ auto walk_up_in_place_applicators_across_references(
           auto reaches{destination.has_value() &&
                        scopes.contains(destination.value().get().pointer)};
 
-          // A dynamic reference settles on the outermost anchor of its name in
+          // A dynamic reference settles on the outermost anchor it seeks in
           // the scope it is evaluated from, which is not the one framing wrote
-          // down, so every scope declaring that name stands to be where it
+          // down, so every scope declaring that anchor stands to be where it
           // lands and the keyword above it has to be read as reaching here
-          if (!reaches && type == SchemaReferenceType::Dynamic &&
-              reference.fragment.has_value()) {
+          if (!reaches && type == SchemaReferenceType::Dynamic) {
             for (const auto &scope : scopes) {
-              const auto &candidate{sourcemeta::core::get(root, scope)};
-              if (candidate.is_object() &&
-                  candidate.defines("$dynamicAnchor") &&
-                  candidate.at("$dynamicAnchor").is_string() &&
-                  candidate.at("$dynamicAnchor").to_string() ==
-                      reference.fragment.value()) {
+              if (declares_dynamic_anchor(sourcemeta::core::get(root, scope),
+                                          reference.fragment)) {
                 reaches = true;
                 break;
               }
@@ -556,9 +573,56 @@ inline auto states_unevaluated(const sourcemeta::core::JSON &schema,
 // open differently share nothing. Anything else is read as sharing, since the
 // answer is used to let a pattern stand on its own and a wrong yes would let
 // it stand where it cannot
+// Whether this expression leads this one name. An expression that reaches no
+// verdict is read as leading it, since the answer lets a pattern stand on its
+// own and a wrong no would let it stand where it cannot
+inline auto leads_name(const sourcemeta::core::JSON::String &pattern,
+                       const sourcemeta::core::JSON::String &name) -> bool {
+  const auto matches{sourcemeta::core::matches_if_valid(pattern, name)};
+  return !matches.has_value() ||
+         matches.value() != sourcemeta::core::RegexMatchResult::NoMatch;
+}
+
+// The one name an expression leads, where it pins both ends of it to a fixed
+// run of characters. Every character the run may hold stands for itself, so
+// what comes back is the name itself and not a shape to match it against.
+// Nothing comes back for any other expression, the ones pinning only the
+// beginning included, since those lead more names than one
+inline auto only_name_led_by(const sourcemeta::core::JSON::String &pattern)
+    -> std::optional<sourcemeta::core::JSON::String> {
+  static const std::regex EXACT{R"(^\^([a-zA-Z0-9\-_/@]*)\$$)"};
+  std::smatch parts;
+  if (!std::regex_match(pattern, parts, EXACT)) {
+    return std::nullopt;
+  }
+
+  return parts[1].str();
+}
+
+// Whether no name at all can be led by both expressions. An expression that
+// pins the beginning of a name to a fixed run of characters leads only names
+// that open with it, and a name opens one way, so two such expressions that
+// open differently share nothing. One that pins both ends leads a single name,
+// which either opens the way the other asks or is the other name outright.
+// Anything else is read as sharing, since the answer is used to let a pattern
+// stand on its own and a wrong yes would let it stand where it cannot
 inline auto patterns_are_disjoint(const sourcemeta::core::JSON::String &left,
                                   const sourcemeta::core::JSON::String &right)
     -> bool {
+  // Where one of them leads a single name, the whole question is whether the
+  // other leads that name too, and that is asked of the name outright. This
+  // needs nothing of the other expression, so it answers for every shape one
+  // can take rather than only for the ones read back here
+  const auto left_name{only_name_led_by(left)};
+  if (left_name.has_value()) {
+    return !leads_name(right, left_name.value());
+  }
+
+  const auto right_name{only_name_led_by(right)};
+  if (right_name.has_value()) {
+    return !leads_name(left, right_name.value());
+  }
+
   const auto first{sourcemeta::core::to_regex(left)};
   const auto second{sourcemeta::core::to_regex(right)};
   if (!first.has_value() || !second.has_value()) {

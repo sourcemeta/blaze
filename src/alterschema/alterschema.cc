@@ -190,6 +190,28 @@ auto walk_up_in_place_applicators_collecting_scopes(
   return false;
 }
 
+// Whether a dynamic reference seeking this anchor could settle on this scope.
+// A `$recursiveRef` seeks no name at all, since 2019-09 picks its target by
+// looking for a `$recursiveAnchor` of true rather than for an anchor it names,
+// so the nameless case asks after that keyword instead
+inline auto
+declares_dynamic_anchor(const JSON &scope,
+                        const std::optional<std::string_view> &anchor) -> bool {
+  if (!scope.is_object()) {
+    return false;
+  }
+
+  if (!anchor.has_value()) {
+    return scope.defines("$recursiveAnchor") &&
+           scope.at("$recursiveAnchor").is_boolean() &&
+           scope.at("$recursiveAnchor").to_boolean();
+  }
+
+  return scope.defines("$dynamicAnchor") &&
+         scope.at("$dynamicAnchor").is_string() &&
+         scope.at("$dynamicAnchor").to_string() == anchor.value();
+}
+
 // The lexical walk stops at a subschema nothing encloses, which is what a
 // definition under `$defs` looks like. Whichever scope references that
 // definition still sees the annotations it produces, so a keyword that reads
@@ -230,19 +252,14 @@ auto walk_up_in_place_applicators_across_references(
           auto reaches{destination.has_value() &&
                        scopes.contains(destination.value().get().pointer)};
 
-          // A dynamic reference settles on the outermost anchor of its name in
+          // A dynamic reference settles on the outermost anchor it seeks in
           // the scope it is evaluated from, which is not the one framing wrote
-          // down, so every scope declaring that name stands to be where it
+          // down, so every scope declaring that anchor stands to be where it
           // lands and the keyword above it has to be read as reaching here
-          if (!reaches && type == SchemaReferenceType::Dynamic &&
-              reference.fragment.has_value()) {
+          if (!reaches && type == SchemaReferenceType::Dynamic) {
             for (const auto &scope : scopes) {
-              const auto &candidate{get(root, scope)};
-              if (candidate.is_object() &&
-                  candidate.defines("$dynamicAnchor") &&
-                  candidate.at("$dynamicAnchor").is_string() &&
-                  candidate.at("$dynamicAnchor").to_string() ==
-                      reference.fragment.value()) {
+              if (declares_dynamic_anchor(get(root, scope),
+                                          reference.fragment)) {
                 reaches = true;
                 break;
               }
