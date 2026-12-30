@@ -1,0 +1,36 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "type": "array",
+    "items": [ true, { "allOf": [ { "$ref": "#" } ], "unevaluatedItems": false } ]
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "array",
+        "items": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/2" } ],
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0,
+        "additionalItems": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": { "allOf": [ { "$ref": "#/$defs/0" }, { "$ref": "#/$defs/3" } ] },
+      "3": {
+        "additionalItems": { "$ref": "#/$defs/4" },
+        "items": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/1" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0
+      },
+      "4": { "not": { "$ref": "#/$defs/1" } }
+    }
+  },
+  "examples": [ [ 1 ], [ 1, [] ], [ 1, [ 2 ] ], [ 1, [ 2, [] ] ] ],
+  "counterExamples": [ [ 1, [ 2, 3 ] ] ]
+}

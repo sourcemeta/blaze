@@ -22,6 +22,7 @@
 #include <map>           // std::map
 #include <memory>        // std::make_unique, std::unique_ptr
 #include <optional>      // std::optional, std::nullopt
+#include <regex>         // std::regex, std::regex_match, std::smatch
 #include <set>           // std::set
 #include <string>        // std::string
 #include <string_view>   // std::string_view
@@ -30,6 +31,7 @@
 #include <unordered_map> // std::unordered_map
 #include <unordered_set> // std::unordered_set
 #include <utility>       // std::cmp_less_equal, std::move, std::to_underlying
+#include <variant>       // std::get_if
 #include <vector>        // std::vector
 
 namespace sourcemeta::blaze {
@@ -2369,6 +2371,33 @@ auto lift_subschemas(sourcemeta::core::JSON &schema,
 
 #undef ONLY_CONTINUE_IF
 
+// Whether the document names either keyword anywhere at all. The pass that
+// answers them walks and frames the whole document, which costs more than it
+// saves on a document that never states one, and framing to find out would
+// cost that much again. So the names are looked for as they are written.
+// Reading one in instance data as the keyword only runs a pass that declines
+// on every schema it reaches, which is what the pass would have done anyway
+auto states_unevaluated_anywhere(const sourcemeta::core::JSON &document)
+    -> bool {
+  if (document.is_object()) {
+    for (const auto &entry : document.as_object()) {
+      if (entry.first == "unevaluatedProperties" ||
+          entry.first == "unevaluatedItems" ||
+          states_unevaluated_anywhere(entry.second)) {
+        return true;
+      }
+    }
+  } else if (document.is_array()) {
+    for (const auto &item : document.as_array()) {
+      if (states_unevaluated_anywhere(item)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+}
+
 } // namespace
 
 auto canonicalize(sourcemeta::core::JSON &schema,
@@ -2591,6 +2620,24 @@ auto canonicalize(sourcemeta::core::JSON &schema,
   // free of a pass that rewrites references across the whole document
   eliminate_recursive_references(schema, walker, resolver, default_dialect,
                                  default_id);
+
+  // What an `unevaluated*` reads is the document as its author wrote it, and
+  // the keyword is read once. A rule that splits a type union into branches,
+  // or that folds a name into `properties`, changes the shape the keyword
+  // would be read against, and the walk reaches a schema holding the keyword
+  // before it reaches the keyword itself, so the reshaping comes first by
+  // accident of where the keyword sits. Answering here settles it against the
+  // shape that was asked about. Whatever declines is left to the rounds below,
+  // which still state these rules, so nothing is lost by trying early
+  if (states_unevaluated_anywhere(schema)) {
+    std::vector<Rule> unevaluated_rules;
+    unevaluated_rules.push_back(make_rule<UnevaluatedItemsToItems>());
+    unevaluated_rules.push_back(make_rule<UnevaluatedItemsToPositional>());
+    unevaluated_rules.push_back(
+        make_rule<UnevaluatedPropertiesToAdditionalProperties>());
+    apply(unevaluated_rules, schema, walker, resolver, default_dialect,
+          default_id);
+  }
 
   core::JSON::String effective_id{default_id};
   for (std::size_t round = 0; round < MAXIMUM_ROUNDS; round++) {

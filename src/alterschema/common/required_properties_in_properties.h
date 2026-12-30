@@ -43,6 +43,16 @@ public:
                      (additional_properties->is_boolean() &&
                       additional_properties->to_boolean()));
 
+    // Spelling a `required` name out in `properties` is what makes that name
+    // count as evaluated, which leaves an `unevaluatedProperties` in the
+    // dynamic scope with one less member to speak about. The sibling check
+    // above asks the same question of this schema object alone, and the
+    // keyword answers for every scope that reaches it
+    static const JSON::String UNEVALUATED_PROPERTIES{"unevaluatedProperties"};
+    ONLY_CONTINUE_IF(!unevaluated_in_scope(schema, vocabularies, root, frame,
+                                           location, walker, resolver,
+                                           UNEVALUATED_PROPERTIES));
+
     std::vector<Pointer> locations;
     std::size_t index{0};
     for (const auto &property : required->as_array()) {

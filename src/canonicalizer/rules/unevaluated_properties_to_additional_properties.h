@@ -20,11 +20,6 @@ public:
              SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
         schema.is_object() && schema.defines("unevaluatedProperties"));
 
-    // What points back at a schema holding this one would be rewritten into a
-    // copy of that holder, which states the keyword again a level further down
-    ONLY_CONTINUE_IF(
-        !references_an_ancestor(frame, walker, vocabularies, location.pointer));
-
     this->properties_.clear();
     this->patterns_.clear();
     this->witnesses_.clear();
@@ -86,12 +81,13 @@ public:
       // answer for are those. Those are exactly the members the obligation
       // hands to the subschema, so a pattern is asked about there instead: it
       // is padded in while the branch holds and left out while it does not.
-      // Patterns answered for by different branches would each have to be read
-      // against the members of the other, which is a question about the
-      // expressions rather than about any member
-      this->pattern_witnesses_.clear();
-      this->pattern_universe_.clear();
+      // Patterns answered for by different branches each take their own
+      // reading, and a member one of them reaches is answered for as soon as
+      // any branch carrying it holds, so the readings are offered together
+      // rather than conjoined
+      this->pattern_groups_.clear();
       this->pattern_answers_.clear();
+      this->independent_patterns_.clear();
       for (const auto &witness : this->witnesses_) {
         if (witness.coverage.every) {
           continue;
@@ -113,10 +109,7 @@ public:
             }
           }
 
-          ONLY_CONTINUE_IF(this->pattern_witnesses_.empty() ||
-                           this->pattern_witnesses_ == carriers);
-          this->pattern_witnesses_ = std::move(carriers);
-          this->pattern_universe_.insert(pattern);
+          this->pattern_groups_[std::move(carriers)].insert(pattern);
         }
       }
 
@@ -147,17 +140,51 @@ public:
       // naming it does, so the two answers are given together. Whether they
       // are is read off the expression here, and an expression that cannot be
       // read either way answers nothing
-      for (const auto &pattern : this->pattern_universe_) {
-        for (const auto &name : this->universe_) {
-          const auto matches{sourcemeta::core::matches_if_valid(pattern, name)};
-          ONLY_CONTINUE_IF(matches.has_value() &&
-                           matches.value() !=
-                               sourcemeta::core::RegexMatchResult::Exhausted);
-          if (matches.value() == sourcemeta::core::RegexMatchResult::Match) {
-            this->pattern_answers_.insert(name);
+      for (const auto &group : this->pattern_groups_) {
+        for (const auto &pattern : group.second) {
+          for (const auto &name : this->universe_) {
+            const auto matches{
+                sourcemeta::core::matches_if_valid(pattern, name)};
+            ONLY_CONTINUE_IF(matches.has_value() &&
+                             matches.value() !=
+                                 sourcemeta::core::RegexMatchResult::Exhausted);
+            if (matches.value() != sourcemeta::core::RegexMatchResult::Match) {
+              continue;
+            }
+
+            auto &answering{this->pattern_answers_[name]};
+            for (const auto index : group.first) {
+              if (!std::ranges::contains(answering, index)) {
+                answering.push_back(index);
+              }
+            }
           }
         }
       }
+
+      // A pattern that can share no member with any other answers for its
+      // members by itself, so it is stated beside them instead of multiplying
+      // the readings. Which patterns those are is read off the whole set
+      // before any of them is taken out, since taking one out would hide it
+      // from the ones read after it
+      std::map<sourcemeta::core::JSON::String, std::vector<std::size_t>> alone;
+      for (const auto &group : this->pattern_groups_) {
+        for (const auto &pattern : group.second) {
+          if (this->stands_alone(pattern, group.first)) {
+            alone.emplace(pattern, group.first);
+          }
+        }
+      }
+
+      for (const auto &entry : alone) {
+        const auto group{this->pattern_groups_.find(entry.second)};
+        group->second.erase(entry.first);
+        if (group->second.empty()) {
+          this->pattern_groups_.erase(group);
+        }
+      }
+
+      this->independent_patterns_ = std::move(alone);
 
       // Branches that all cover every member leave the keyword nothing to say
       // whichever of them holds, so it goes the way one with nothing to lose
@@ -278,12 +305,12 @@ private:
         groups;
     for (const auto &name : this->universe_) {
       std::vector<std::size_t> answering;
-      const auto by_pattern{this->pattern_answers_.contains(name)};
+      const auto by_pattern{this->pattern_answers_.find(name)};
       for (std::size_t index = 0; index < this->witnesses_.size(); index += 1) {
         const auto &coverage{this->witnesses_.at(index).coverage};
         if (coverage.every || coverage.names.contains(name) ||
-            (by_pattern &&
-             std::ranges::contains(this->pattern_witnesses_, index))) {
+            (by_pattern != this->pattern_answers_.cend() &&
+             std::ranges::contains(by_pattern->second, index))) {
           answering.push_back(index);
         }
       }
@@ -315,20 +342,81 @@ private:
       assertions.push_back(std::move(assertion));
     }
 
-    auto member{this->obligation_of(subschema, assertions, false)};
+    // Nothing else speaks about the members a pattern that stands alone
+    // reaches, so what the keyword asks of them is one question: either a
+    // branch that covers them holds, or every one of them answers to the
+    // subschema. It is asked of the instance the branches are read against,
+    // which is the one holding the members rather than any member of it
+    for (const auto &entry : this->independent_patterns_) {
+      auto reached{sourcemeta::core::JSON::make_object()};
+      reached.assign(entry.first, subschema);
+      auto onto{sourcemeta::core::JSON::make_object()};
+      onto.assign("patternProperties", std::move(reached));
+
+      auto choice{sourcemeta::core::JSON::make_array()};
+      choice.push_back(this->disjunction_of(entry.second));
+      choice.push_back(std::move(onto));
+      auto assertion{sourcemeta::core::JSON::make_object()};
+      assertion.assign("anyOf", std::move(choice));
+      assertions.push_back(std::move(assertion));
+    }
+
+    auto member{this->obligation_of(subschema, assertions, {})};
 
     // Whether the members no name reaches answer to the subschema is what a
-    // pattern decides, so the branches carrying it stand in front of the two
-    // readings and choose between them
-    if (!this->pattern_universe_.empty()) {
-      auto guarded{sourcemeta::core::JSON::make_array()};
-      guarded.push_back(this->disjunction_of(this->pattern_witnesses_));
-      guarded.push_back(this->obligation_of(subschema, assertions, true));
-      auto covered{sourcemeta::core::JSON::make_object()};
-      covered.assign("allOf", std::move(guarded));
+    // pattern decides, and several patterns may be decided by several
+    // branches, so each selection of them is read on its own and the readings
+    // stand side by side. A selection that names fewer branches asks more of
+    // the members, so the one the instance settles on is the one that holds,
+    // and offering them all is offering exactly the question
+    if (!this->pattern_groups_.empty()) {
       auto choice{sourcemeta::core::JSON::make_array()};
-      choice.push_back(std::move(covered));
-      choice.push_back(std::move(member));
+
+      // One reading per selection, counted down from the one that names every
+      // group to the one that names none. The count is kept as a digit per
+      // group rather than as a number, since the number of readings outgrows
+      // what any number here could hold long before the groups run out
+      std::vector<bool> selection(this->pattern_groups_.size(), true);
+      while (true) {
+        std::set<sourcemeta::core::JSON::String> padding;
+        auto carriers{sourcemeta::core::JSON::make_array()};
+        std::size_t position{0};
+        for (const auto &group : this->pattern_groups_) {
+          if (selection[position]) {
+            padding.insert(group.second.cbegin(), group.second.cend());
+            carriers.push_back(this->disjunction_of(group.first));
+          }
+
+          position += 1;
+        }
+
+        auto obligation{this->obligation_of(subschema, assertions, padding)};
+        if (carriers.empty()) {
+          choice.push_back(std::move(obligation));
+        } else {
+          carriers.push_back(std::move(obligation));
+          auto guarded{sourcemeta::core::JSON::make_object()};
+          guarded.assign("allOf", std::move(carriers));
+          choice.push_back(std::move(guarded));
+        }
+
+        // Count the selection down by one: every group that already names
+        // nothing goes back to naming something, and the first one that names
+        // something stops. Finding none to stop at means the selection that
+        // names nothing has just been read, which is the last of them
+        std::size_t digit{0};
+        while (digit < selection.size() && !selection[digit]) {
+          selection[digit] = true;
+          digit += 1;
+        }
+
+        if (digit == selection.size()) {
+          break;
+        }
+
+        selection[digit] = false;
+      }
+
       member = sourcemeta::core::JSON::make_object();
       member.assign("anyOf", std::move(choice));
     }
@@ -363,9 +451,10 @@ private:
   // every member spoken for below are stated again here. Padding a pattern in
   // states the annotation for the members it reaches, and leaving it out hands
   // them to the subschema
-  [[nodiscard]] auto obligation_of(const sourcemeta::core::JSON &subschema,
-                                   const sourcemeta::core::JSON &assertions,
-                                   const bool covered) const
+  [[nodiscard]] auto
+  obligation_of(const sourcemeta::core::JSON &subschema,
+                const sourcemeta::core::JSON &assertions,
+                const std::set<sourcemeta::core::JSON::String> &padded) const
       -> sourcemeta::core::JSON {
     auto obligation{sourcemeta::core::JSON::make_object()};
     auto padding{sourcemeta::core::JSON::make_object()};
@@ -386,10 +475,15 @@ private:
       patterns.assign(pattern, sourcemeta::core::JSON{true});
     }
 
-    if (covered) {
-      for (const auto &pattern : this->pattern_universe_) {
-        patterns.assign(pattern, sourcemeta::core::JSON{true});
-      }
+    for (const auto &pattern : padded) {
+      patterns.assign(pattern, sourcemeta::core::JSON{true});
+    }
+
+    // A pattern that stands alone states the annotation for the members it
+    // reaches here, and what those members owe is asked beside this, where the
+    // branches that answer for them can be read against the same instance
+    for (const auto &entry : this->independent_patterns_) {
+      patterns.assign(entry.first, sourcemeta::core::JSON{true});
     }
 
     if (!patterns.empty()) {
@@ -407,6 +501,55 @@ private:
     }
 
     return obligation;
+  }
+
+  // Whether a pattern reaches only members that nothing else speaks about. A
+  // pattern another one can share a member with would have that member asked
+  // for twice over, and both askings would have to be met, which asks more
+  // than the keyword does. A name the keyword already knows carries a reading
+  // of its own for the same reason
+  [[nodiscard]] auto
+  stands_alone(const sourcemeta::core::JSON::String &pattern,
+               const std::vector<std::size_t> &carriers) const -> bool {
+    for (const auto &group : this->pattern_groups_) {
+      // Patterns answered for by the very same branches put the same question
+      // to a member they share, so sharing one costs nothing
+      if (group.first == carriers) {
+        continue;
+      }
+
+      for (const auto &other : group.second) {
+        if (!patterns_are_disjoint(pattern, other)) {
+          return false;
+        }
+      }
+    }
+
+    for (const auto &local : this->coverage_.patterns) {
+      if (!patterns_are_disjoint(pattern, local)) {
+        return false;
+      }
+    }
+
+    return !this->reaches_a_known_name(pattern);
+  }
+
+  // Whether a pattern leads any name the keyword is already reading member by
+  // member. An expression that reaches no verdict is read as leading it
+  [[nodiscard]] auto
+  reaches_a_known_name(const sourcemeta::core::JSON::String &pattern) const
+      -> bool {
+    for (const auto *names : {&this->universe_, &this->coverage_.names}) {
+      for (const auto &name : *names) {
+        const auto matches{sourcemeta::core::matches_if_valid(pattern, name)};
+        if (!matches.has_value() ||
+            matches.value() != sourcemeta::core::RegexMatchResult::NoMatch) {
+          return true;
+        }
+      }
+    }
+
+    return false;
   }
 
   // Any one of the given branches holding is what the question reads
@@ -458,7 +601,11 @@ private:
   mutable std::vector<CoverageWitness> witnesses_;
   mutable std::vector<sourcemeta::core::JSON::String> properties_;
   mutable std::vector<sourcemeta::core::JSON::String> patterns_;
-  mutable std::vector<std::size_t> pattern_witnesses_;
-  mutable std::set<sourcemeta::core::JSON::String> pattern_universe_;
-  mutable std::set<sourcemeta::core::JSON::String> pattern_answers_;
+  mutable std::map<std::vector<std::size_t>,
+                   std::set<sourcemeta::core::JSON::String>>
+      pattern_groups_;
+  mutable std::map<sourcemeta::core::JSON::String, std::vector<std::size_t>>
+      pattern_answers_;
+  mutable std::map<sourcemeta::core::JSON::String, std::vector<std::size_t>>
+      independent_patterns_;
 };
