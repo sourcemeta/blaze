@@ -7,8 +7,11 @@
   },
   "expected": {
     "$schema": "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies",
-    "$defs": { "text": { "type": "string", "minLength": 0 } },
-    "allOf": [ { "$ref": "#/$defs/text", "title": "Text" } ]
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "$ref": "#/$defs/1", "title": "Text" },
+      "1": { "type": "string", "minLength": 0 }
+    }
   },
   "resolver": {
     "https://sourcemeta.com/json-schema.org/draft-06/2020-12-vocabularies": {

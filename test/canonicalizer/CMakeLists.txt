@@ -1,6 +1,5 @@
 sourcemeta_test(NAMESPACE sourcemeta PROJECT blaze NAME canonicalizer
   SOURCES
-    canonicalizer_2020_12_test.cc
     canonicalizer_draft2_test.cc
     canonicalizer_draft1_test.cc
     canonicalizer_draft0_test.cc
@@ -17,8 +16,6 @@ target_link_libraries(sourcemeta_blaze_canonicalizer_unit
   PRIVATE sourcemeta::blaze::compiler)
 target_link_libraries(sourcemeta_blaze_canonicalizer_unit
   PRIVATE sourcemeta::blaze::evaluator)
-target_compile_definitions(sourcemeta_blaze_canonicalizer_unit
-  PRIVATE SCHEMAS_PATH="${PROJECT_SOURCE_DIR}/schemas")
 
 set_tests_properties(blaze.canonicalizer PROPERTIES TIMEOUT 90)
 

@@ -14,6 +14,8 @@ export type StringListGenericListDefaultItem_3Items = unknown;
 
 export type StringListGenericListDefaultItem_3 = StringListGenericListDefaultItem_3Items[];
 
+export type StringListGenericListDefaultItem_2AdditionalProperties = unknown;
+
 export type StringListGenericListDefaultItem_2 = Record<string, unknown>;
 
 export type StringListGenericListDefaultItem_1 = boolean;

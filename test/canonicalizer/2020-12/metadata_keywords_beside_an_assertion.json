@@ -1,0 +1,33 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "A",
+    "description": "B",
+    "default": 1,
+    "examples": [ 1 ],
+    "readOnly": true,
+    "writeOnly": false,
+    "deprecated": true,
+    "$comment": "note",
+    "type": "integer"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "title": "A",
+        "description": "B",
+        "default": 1,
+        "examples": [ 1 ],
+        "readOnly": true,
+        "writeOnly": false,
+        "deprecated": true,
+        "type": "integer",
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [ 1, 2 ],
+  "counterExamples": [ "a", null ]
+}

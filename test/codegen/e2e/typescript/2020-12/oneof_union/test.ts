@@ -1,46 +1,46 @@
-import { OneOfTest } from "./expected";
+import { _OneOfTest_0 } from "./expected";
 
 // Valid: value as string
-const withString: OneOfTest = {
+const withString: _OneOfTest_0 = {
   value: "hello"
 };
 
 // Valid: value as integer
-const withInteger: OneOfTest = {
+const withInteger: _OneOfTest_0 = {
   value: 42
 };
 
 // Valid: value as boolean
-const withBoolean: OneOfTest = {
+const withBoolean: _OneOfTest_0 = {
   value: true
 };
 
 // Valid: with status from first enum
-const withPendingStatus: OneOfTest = {
+const withPendingStatus: _OneOfTest_0 = {
   value: "test",
   status: "pending"
 };
 
 // Valid: with status from second enum
-const withCompletedStatus: OneOfTest = {
+const withCompletedStatus: _OneOfTest_0 = {
   value: 123,
   status: "completed"
 };
 
 // Invalid: value cannot be null
-const invalidNull: OneOfTest = {
+const invalidNull: _OneOfTest_0 = {
   // @ts-expect-error
   value: null
 };
 
 // Invalid: value cannot be object
-const invalidObject: OneOfTest = {
+const invalidObject: _OneOfTest_0 = {
   // @ts-expect-error
   value: { foo: "bar" }
 };
 
 // Invalid: status must be one of the allowed values
-const invalidStatus: OneOfTest = {
+const invalidStatus: _OneOfTest_0 = {
   value: "test",
   // @ts-expect-error
   status: "unknown"
@@ -48,6 +48,6 @@ const invalidStatus: OneOfTest = {
 
 // Invalid: missing required value
 // @ts-expect-error
-const missingValue: OneOfTest = {
+const missingValue: _OneOfTest_0 = {
   status: "active"
 };

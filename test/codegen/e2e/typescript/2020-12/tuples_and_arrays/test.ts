@@ -1,12 +1,12 @@
 import {
-  DataPipeline,
-  DataPipelinePipeline,
-  DataPipelineStagesItems
+  _DataPipeline_0,
+  DataPipeline_20,
+  DataPipeline_28
 } from "./expected";
 
 
 // Valid: minimal required fields
-const minimal: DataPipeline = {
+const minimal: _DataPipeline_0 = {
   pipeline: {
     id: "pipeline-1",
     version: [ 1, 0, 0 ],
@@ -17,7 +17,7 @@ const minimal: DataPipeline = {
 };
 
 // Valid: version tuple
-const validVersion: DataPipeline = {
+const validVersion: _DataPipeline_0 = {
   pipeline: {
     id: "p1",
     version: [ 1, 2, 3 ],
@@ -28,7 +28,7 @@ const validVersion: DataPipeline = {
 };
 
 // Valid: coordinates can have more than 3 numbers (items: { type: number })
-const validCoordinatesExtended: DataPipeline = {
+const validCoordinatesExtended: _DataPipeline_0 = {
   pipeline: {
     id: "p1",
     version: [ 1, 0, 0 ],
@@ -39,21 +39,21 @@ const validCoordinatesExtended: DataPipeline = {
 };
 
 // Valid: stage with inputTypes tuple
-const validStage: DataPipelineStagesItems = {
+const validStage: DataPipeline_28 = {
   name: "transform",
   inputTypes: [ "string", "required" ],
   outputType: [ "output", "sync" ]
 };
 
 // Valid: stage inputTypes with additional items
-const validStageExtended: DataPipelineStagesItems = {
+const validStageExtended: DataPipeline_28 = {
   name: "transform",
   inputTypes: [ "number", "optional", { typeName: "custom" } ],
   outputType: [ "result", "async" ]
 };
 
 // These would be valid in the generated TS but invalid per intended schema semantics:
-const versionAsNumber: DataPipeline = {
+const versionAsNumber: _DataPipeline_0 = {
   pipeline: {
     id: "p1",
     version: 100,  // Allowed because schema lacks type: "array"
@@ -63,7 +63,7 @@ const versionAsNumber: DataPipeline = {
   connections: []
 };
 
-const versionAsString: DataPipeline = {
+const versionAsString: _DataPipeline_0 = {
   pipeline: {
     id: "p1",
     version: "1.0.0",  // Allowed because schema lacks type: "array"
@@ -75,13 +75,13 @@ const versionAsString: DataPipeline = {
 
 // Invalid: missing required pipeline
 // @ts-expect-error
-const missingPipeline: DataPipeline = {
+const missingPipeline: _DataPipeline_0 = {
   stages: [],
   connections: []
 };
 
 // Invalid: missing required id in pipeline
-const missingPipelineId: DataPipeline = {
+const missingPipelineId: _DataPipeline_0 = {
   // @ts-expect-error
   pipeline: {
     version: [ 1, 0, 0 ],
@@ -92,7 +92,7 @@ const missingPipelineId: DataPipeline = {
 };
 
 // Invalid: extra property on pipeline (additionalProperties: false)
-const invalidPipelineExtra: DataPipeline = {
+const invalidPipelineExtra: _DataPipeline_0 = {
   pipeline: {
     id: "p1",
     version: [ 1, 0, 0 ],
@@ -106,13 +106,13 @@ const invalidPipelineExtra: DataPipeline = {
 
 // Invalid: stage missing required name
 // @ts-expect-error
-const invalidStageMissingName: DataPipelineStagesItems = {
+const invalidStageMissingName: DataPipeline_28 = {
   inputTypes: [ "string", "required" ],
   outputType: [ "out", "sync" ]
 };
 
 // Invalid: extra property on stage (additionalProperties: false)
-const invalidStageExtra: DataPipelineStagesItems = {
+const invalidStageExtra: DataPipeline_28 = {
   name: "test",
   inputTypes: [ "string", "required" ],
   outputType: [ "out", "sync" ],
@@ -121,7 +121,7 @@ const invalidStageExtra: DataPipelineStagesItems = {
 };
 
 // Valid: full example
-const fullExample: DataPipeline = {
+const fullExample: _DataPipeline_0 = {
   pipeline: {
     id: "data-etl",
     version: [ 2, 1, 0 ],

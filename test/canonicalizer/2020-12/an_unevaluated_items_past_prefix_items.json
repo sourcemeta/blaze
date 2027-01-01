@@ -1,0 +1,28 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "array",
+    "prefixItems": [ { "type": "string" } ],
+    "unevaluatedItems": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "array",
+        "prefixItems": [ { "$ref": "#/$defs/3" } ],
+        "items": { "$ref": "#/$defs/2" },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0
+      },
+      "1": true,
+      "2": { "not": { "$ref": "#/$defs/1" } },
+      "3": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ [], [ "a" ] ],
+  "counterExamples": [ [ 1 ], [ "a", "b" ], [ "a", 1 ] ]
+}

@@ -1,8 +1,8 @@
-import { ConstTest, ConstTestNested } from "./expected";
+import { _ConstTest_0, ConstTest_6 } from "./expected";
 
 
 // Valid: all required fields with exact const values
-const valid: ConstTest = {
+const valid: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -11,7 +11,7 @@ const valid: ConstTest = {
 };
 
 // Valid: with optional fields
-const complete: ConstTest = {
+const complete: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -25,7 +25,7 @@ const complete: ConstTest = {
 };
 
 // Valid: nested with partial fields (all are optional in nested)
-const partialNested: ConstTest = {
+const partialNested: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -35,7 +35,7 @@ const partialNested: ConstTest = {
 };
 
 // Invalid: version must be exactly "1.0.0"
-const invalidVersion: ConstTest = {
+const invalidVersion: _ConstTest_0 = {
   // @ts-expect-error - version must be literal "1.0.0"
   version: "2.0.0",
   enabled: true,
@@ -45,7 +45,7 @@ const invalidVersion: ConstTest = {
 };
 
 // Invalid: enabled must be exactly true
-const invalidEnabled: ConstTest = {
+const invalidEnabled: _ConstTest_0 = {
   version: "1.0.0",
   // @ts-expect-error - enabled must be literal true
   enabled: false,
@@ -55,7 +55,7 @@ const invalidEnabled: ConstTest = {
 };
 
 // Invalid: mode must be exactly "production"
-const invalidMode: ConstTest = {
+const invalidMode: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   // @ts-expect-error - mode must be literal "production"
@@ -65,7 +65,7 @@ const invalidMode: ConstTest = {
 };
 
 // Invalid: count must be exactly 42
-const invalidCount: ConstTest = {
+const invalidCount: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -75,7 +75,7 @@ const invalidCount: ConstTest = {
 };
 
 // Invalid: nothing must be exactly null (not string)
-const invalidNothingString: ConstTest = {
+const invalidNothingString: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -84,7 +84,7 @@ const invalidNothingString: ConstTest = {
   nothing: "not null"
 };
 
-const invalidNothingUndefined: ConstTest = {
+const invalidNothingUndefined: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -94,7 +94,7 @@ const invalidNothingUndefined: ConstTest = {
 };
 
 // Invalid: optionalFlag must be exactly false
-const invalidOptionalFlag: ConstTest = {
+const invalidOptionalFlag: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -105,7 +105,7 @@ const invalidOptionalFlag: ConstTest = {
 };
 
 // Invalid: nested.fixedValue must be exactly "fixed"
-const invalidNestedValue: ConstTest = {
+const invalidNestedValue: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -118,7 +118,7 @@ const invalidNestedValue: ConstTest = {
 };
 
 // Invalid: nested.fixedNumber must be exactly 100
-const invalidNestedNumber: ConstTest = {
+const invalidNestedNumber: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -132,7 +132,7 @@ const invalidNestedNumber: ConstTest = {
 
 // Invalid: missing required field
 // @ts-expect-error - version is required
-const missingVersion: ConstTest = {
+const missingVersion: _ConstTest_0 = {
   enabled: true,
   mode: "production",
   count: 42,
@@ -140,7 +140,7 @@ const missingVersion: ConstTest = {
 };
 
 // Invalid: extra property (additionalProperties: false)
-const extraProperty: ConstTest = {
+const extraProperty: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -151,7 +151,7 @@ const extraProperty: ConstTest = {
 };
 
 // Invalid: extra property on nested (additionalProperties: false)
-const nestedExtraProperty: ConstTest = {
+const nestedExtraProperty: _ConstTest_0 = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -165,9 +165,9 @@ const nestedExtraProperty: ConstTest = {
 };
 
 // Test standalone nested type
-const nested1: ConstTestNested = {};
-const nested2: ConstTestNested = { fixedValue: "fixed" };
-const nested3: ConstTestNested = { fixedNumber: 100 };
-const nested4: ConstTestNested = { fixedValue: "fixed", fixedNumber: 100 };
+const nested1: ConstTest_6 = {};
+const nested2: ConstTest_6 = { fixedValue: "fixed" };
+const nested3: ConstTest_6 = { fixedNumber: 100 };
+const nested4: ConstTest_6 = { fixedValue: "fixed", fixedNumber: 100 };
 // @ts-expect-error - fixedValue must be "fixed"
-const invalidNested: ConstTestNested = { fixedValue: "wrong" };
+const invalidNested: ConstTest_6 = { fixedValue: "wrong" };

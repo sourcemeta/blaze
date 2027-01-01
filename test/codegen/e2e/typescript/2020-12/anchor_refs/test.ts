@@ -1,23 +1,23 @@
 import {
-  ColorScheme,
-  ColorSchemeColor
+  _ColorScheme_0,
+  ColorScheme_3
 } from "./expected";
 
 // Valid: minimal required fields
-const minimal: ColorScheme = {
+const minimal: _ColorScheme_0 = {
   primary: { r: 255, g: 0, b: 0 },
   secondary: { r: 0, g: 255, b: 0 }
 };
 
 // Valid: all fields including optional
-const complete: ColorScheme = {
+const complete: _ColorScheme_0 = {
   primary: { r: 255, g: 0, b: 0, alpha: 1.0 },
   secondary: { r: 0, g: 255, b: 0, alpha: 0.8 },
   background: { r: 255, g: 255, b: 255, alpha: 1.0 }
 };
 
 // Valid: color with optional alpha
-const colorWithAlpha: ColorSchemeColor = {
+const colorWithAlpha: ColorScheme_3 = {
   r: 128,
   g: 128,
   b: 128,
@@ -25,7 +25,7 @@ const colorWithAlpha: ColorSchemeColor = {
 };
 
 // Valid: color without alpha
-const colorWithoutAlpha: ColorSchemeColor = {
+const colorWithoutAlpha: ColorScheme_3 = {
   r: 0,
   g: 0,
   b: 0
@@ -33,27 +33,27 @@ const colorWithoutAlpha: ColorSchemeColor = {
 
 // Invalid: missing required r
 // @ts-expect-error
-const missingR: ColorSchemeColor = {
+const missingR: ColorScheme_3 = {
   g: 255,
   b: 255
 };
 
 // Invalid: missing required g
 // @ts-expect-error
-const missingG: ColorSchemeColor = {
+const missingG: ColorScheme_3 = {
   r: 255,
   b: 255
 };
 
 // Invalid: missing required b
 // @ts-expect-error
-const missingB: ColorSchemeColor = {
+const missingB: ColorScheme_3 = {
   r: 255,
   g: 255
 };
 
 // Invalid: r must be number
-const invalidR: ColorSchemeColor = {
+const invalidR: ColorScheme_3 = {
   // @ts-expect-error
   r: "255",
   g: 0,
@@ -61,7 +61,7 @@ const invalidR: ColorSchemeColor = {
 };
 
 // Invalid: alpha must be number
-const invalidAlpha: ColorSchemeColor = {
+const invalidAlpha: ColorScheme_3 = {
   r: 255,
   g: 0,
   b: 0,
@@ -70,7 +70,7 @@ const invalidAlpha: ColorSchemeColor = {
 };
 
 // Invalid: extra property on color (additionalProperties: false)
-const invalidColorExtra: ColorSchemeColor = {
+const invalidColorExtra: ColorScheme_3 = {
   r: 255,
   g: 0,
   b: 0,
@@ -80,18 +80,18 @@ const invalidColorExtra: ColorSchemeColor = {
 
 // Invalid: missing required primary
 // @ts-expect-error
-const missingPrimary: ColorScheme = {
+const missingPrimary: _ColorScheme_0 = {
   secondary: { r: 0, g: 255, b: 0 }
 };
 
 // Invalid: missing required secondary
 // @ts-expect-error
-const missingSecondary: ColorScheme = {
+const missingSecondary: _ColorScheme_0 = {
   primary: { r: 255, g: 0, b: 0 }
 };
 
 // Invalid: extra property on root (additionalProperties: false)
-const invalidRootExtra: ColorScheme = {
+const invalidRootExtra: _ColorScheme_0 = {
   primary: { r: 255, g: 0, b: 0 },
   secondary: { r: 0, g: 255, b: 0 },
   // @ts-expect-error
@@ -99,7 +99,7 @@ const invalidRootExtra: ColorScheme = {
 };
 
 // Invalid: primary with wrong type
-const invalidPrimaryType: ColorScheme = {
+const invalidPrimaryType: _ColorScheme_0 = {
   // @ts-expect-error
   primary: "red",
   secondary: { r: 0, g: 255, b: 0 }

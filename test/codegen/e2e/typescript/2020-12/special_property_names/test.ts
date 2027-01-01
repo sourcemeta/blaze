@@ -1,8 +1,8 @@
-import { Schema } from "./expected";
+import { _Schema_0 } from "./expected";
 
 
 // Valid: object with special property names
-const valid: Schema = {
+const valid: _Schema_0 = {
   "say \"hello\"": "greeting",
   "path\\to\\file": "/usr/local/bin",
   "line1\nline2": "multiline",
@@ -14,22 +14,22 @@ const valid: Schema = {
 };
 
 // Valid: partial object
-const partial: Schema = {
+const partial: _Schema_0 = {
   "class": "only class property"
 };
 
 // Valid: empty object (all properties optional)
-const empty: Schema = {};
+const empty: _Schema_0 = {};
 
 // Invalid: extra property (additionalProperties: false)
-const extraProperty: Schema = {
+const extraProperty: _Schema_0 = {
   "class": "valid",
   // @ts-expect-error - extra property not allowed
   extra: "not allowed"
 };
 
 // Invalid: wrong type for property
-const wrongType: Schema = {
+const wrongType: _Schema_0 = {
   // @ts-expect-error - class must be string
   "class": 123
 };

@@ -1,15 +1,15 @@
 import {
-  Record,
-  RecordTimestamp,
-  RecordFullName,
-  RecordLocation,
-  RecordItemsItems,
-  RecordEntity
+  _Record_0,
+  Record_3,
+  Record_9,
+  Record_13,
+  Record_15,
+  Record_8
 } from "./expected";
 
 
 // Valid: Timestamp with all required fields
-const timestamp: RecordTimestamp = {
+const timestamp: Record_3 = {
   rawValue: "2024-01-15",
   year: 2024,
   month: 1,
@@ -17,7 +17,7 @@ const timestamp: RecordTimestamp = {
 };
 
 // Valid: Timestamp with optional isoFormat
-const timestampWithIso: RecordTimestamp = {
+const timestampWithIso: Record_3 = {
   rawValue: "2024-01-15",
   year: 2024,
   month: 1,
@@ -27,20 +27,20 @@ const timestampWithIso: RecordTimestamp = {
 
 // Invalid: Timestamp missing required rawValue
 // @ts-expect-error - rawValue is required
-const timestampMissingRaw: RecordTimestamp = {
+const timestampMissingRaw: Record_3 = {
   year: 2024,
   month: 1,
   day: 15
 };
 
 // Valid: FullName with required fields only
-const fullNameMinimal: RecordFullName = {
+const fullNameMinimal: Record_9 = {
   givenName: "John",
   familyName: "Doe"
 };
 
 // Valid: FullName with all fields
-const fullNameComplete: RecordFullName = {
+const fullNameComplete: Record_9 = {
   rawValue: "Dr. John Michael Doe Jr.",
   givenName: "John",
   middleName: "Michael",
@@ -50,7 +50,7 @@ const fullNameComplete: RecordFullName = {
 };
 
 // Valid: FullName with null nullable fields (type: ["string", "null"])
-const fullNameNulls: RecordFullName = {
+const fullNameNulls: Record_9 = {
   givenName: "Jane",
   familyName: "Smith",
   middleName: null,
@@ -60,12 +60,12 @@ const fullNameNulls: RecordFullName = {
 
 // Invalid: FullName missing required givenName
 // @ts-expect-error - givenName is required
-const fullNameMissingGiven: RecordFullName = {
+const fullNameMissingGiven: Record_9 = {
   familyName: "Doe"
 };
 
 // Valid: Location with all required fields
-const location: RecordLocation = {
+const location: Record_13 = {
   rawValue: "123 Main St, City, Region 12345, Country",
   line1: "123 Main St",
   city: "City",
@@ -75,7 +75,7 @@ const location: RecordLocation = {
 };
 
 // Valid: Location with all fields including nullable line2
-const locationComplete: RecordLocation = {
+const locationComplete: Record_13 = {
   rawValue: "123 Main St, Apt 4, City, District, Region 12345, Country",
   line1: "123 Main St",
   line2: "Apt 4",
@@ -87,7 +87,7 @@ const locationComplete: RecordLocation = {
 };
 
 // Valid: Location with null line2
-const locationNullLine2: RecordLocation = {
+const locationNullLine2: Record_13 = {
   rawValue: "123 Main St, City, Region 12345, Country",
   line1: "123 Main St",
   line2: null,
@@ -98,7 +98,7 @@ const locationNullLine2: RecordLocation = {
 };
 
 // Valid: Entity with required fields
-const entity: RecordEntity = {
+const entity: Record_8 = {
   fullName: { givenName: "John", familyName: "Doe" },
   birthDate: { rawValue: "1990-05-15", year: 1990, month: 5, day: 15 },
   locations: [
@@ -114,7 +114,7 @@ const entity: RecordEntity = {
 };
 
 // Valid: Entity with optional fields
-const entityComplete: RecordEntity = {
+const entityComplete: Record_8 = {
   fullName: { givenName: "John", familyName: "Doe" },
   birthDate: { rawValue: "1990-05-15", year: 1990, month: 5, day: 15 },
   category: "individual",
@@ -124,13 +124,13 @@ const entityComplete: RecordEntity = {
 
 // Invalid: Entity missing required fullName
 // @ts-expect-error - fullName is required
-const entityMissingFullName: RecordEntity = {
+const entityMissingFullName: Record_8 = {
   birthDate: { rawValue: "1990-05-15", year: 1990, month: 5, day: 15 },
   locations: []
 };
 
 // Valid: Item with required fields
-const item: RecordItemsItems = {
+const item: Record_15 = {
   itemId: "item-001",
   sequenceNumber: "001",
   description: "Test item",
@@ -139,7 +139,7 @@ const item: RecordItemsItems = {
 };
 
 // Valid: Item with nullable fields as strings
-const itemWithStrings: RecordItemsItems = {
+const itemWithStrings: Record_15 = {
   itemId: "item-002",
   sequenceNumber: "002",
   description: "Another item",
@@ -151,7 +151,7 @@ const itemWithStrings: RecordItemsItems = {
 };
 
 // Valid: Item with nullable fields as null
-const itemWithNulls: RecordItemsItems = {
+const itemWithNulls: Record_15 = {
   itemId: "item-003",
   sequenceNumber: "003",
   description: "Item with nulls",
@@ -163,7 +163,7 @@ const itemWithNulls: RecordItemsItems = {
 };
 
 // Valid: Item with resolvedAt as Timestamp (anyOf [$ref, null])
-const itemResolved: RecordItemsItems = {
+const itemResolved: Record_15 = {
   itemId: "item-004",
   sequenceNumber: "004",
   description: "Resolved item",
@@ -173,7 +173,7 @@ const itemResolved: RecordItemsItems = {
 };
 
 // Valid: Item with resolvedAt as null
-const itemUnresolved: RecordItemsItems = {
+const itemUnresolved: Record_15 = {
   itemId: "item-005",
   sequenceNumber: "005",
   description: "Unresolved item",
@@ -184,15 +184,15 @@ const itemUnresolved: RecordItemsItems = {
 
 // Invalid: Item missing required fields
 // @ts-expect-error - itemId is required
-const itemMissingId: RecordItemsItems = {
+const itemMissingId: Record_15 = {
   sequenceNumber: "001",
   description: "Missing ID",
   occurredAt: { rawValue: "2024-01-15", year: 2024, month: 1, day: 15 },
   severity: "high"
 };
 
-// Valid: minimal Record
-const minimalRecord: Record = {
+// Valid: minimal _Record_0
+const minimalRecord: _Record_0 = {
   recordId: "rec-001",
   organizationName: "Acme Corp",
   region: "US-WEST",
@@ -212,8 +212,8 @@ const minimalRecord: Record = {
   ]
 };
 
-// Valid: complete Record with all fields
-const completeRecord: Record = {
+// Valid: complete _Record_0 with all fields
+const completeRecord: _Record_0 = {
   recordId: "rec-002",
   referenceCode: "REF-12345",
   organizationName: "Acme Corp",
@@ -283,9 +283,9 @@ const completeRecord: Record = {
   }
 };
 
-// Invalid: Record missing required recordId
+// Invalid: _Record_0 missing required recordId
 // @ts-expect-error - recordId is required
-const recordMissingId: Record = {
+const recordMissingId: _Record_0 = {
   organizationName: "Acme",
   region: "US",
   entity: {
@@ -296,8 +296,8 @@ const recordMissingId: Record = {
   items: []
 };
 
-// Invalid: extra property on Record (additionalProperties: false)
-const recordExtraProperty: Record = {
+// Invalid: extra property on _Record_0 (additionalProperties: false)
+const recordExtraProperty: _Record_0 = {
   recordId: "rec-001",
   organizationName: "Acme",
   region: "US",
@@ -312,7 +312,7 @@ const recordExtraProperty: Record = {
 };
 
 // Invalid: extra property on nested meta (additionalProperties: false)
-const recordMetaExtra: Record = {
+const recordMetaExtra: _Record_0 = {
   recordId: "rec-001",
   organizationName: "Acme",
   region: "US",

@@ -6,6 +6,8 @@ export type RootChild =
   RootLeaf |
   Root;
 
+export type RootAdditionalProperties = unknown;
+
 export type RootLeaf = string;
 
 export interface Root {

@@ -14,9 +14,13 @@ public:
             const sourcemeta::core::SchemaFrame::Location &,
             const sourcemeta::core::SchemaWalker &walker,
             const sourcemeta::core::SchemaResolver &) const -> bool override {
+    // The keyword this turns into is spelled by another vocabulary, so a
+    // dialect that reads the one without the other leaves nothing to write
     ONLY_CONTINUE_IF(
         vocabularies.contains(
             SchemaVocabularies::Known::JSON_SCHEMA_2020_12_UNEVALUATED) &&
+        vocabularies.contains(
+            SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR) &&
         schema.is_object() && schema.defines("unevaluatedItems"));
 
     for (const auto &entry : schema.as_object()) {

@@ -159,8 +159,9 @@ private:
     this->add_additional_properties_ =
         !schema.defines("additionalProperties") &&
         (is_legacy ||
-         vocabularies.contains(
-             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) &&
+         vocabularies.contains_any(
+             {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+              SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR})) &&
         !unevaluated_in_scope(schema, vocabularies, root, frame, location,
                               walker, resolver, UNEVALUATED_PROPERTIES);
     this->additional_properties_as_object_ = vocabularies.contains_any(

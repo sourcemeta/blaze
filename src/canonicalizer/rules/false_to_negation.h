@@ -22,7 +22,8 @@ public:
         vocabularies.contains_any(
             {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
              SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
-             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR}) &&
+             SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+             SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR}) &&
         schema.is_boolean() && !schema.to_boolean());
     return true;
   }

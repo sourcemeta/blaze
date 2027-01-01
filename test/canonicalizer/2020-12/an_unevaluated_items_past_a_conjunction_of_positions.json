@@ -1,0 +1,38 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "prefixItems": [ { "type": "integer" } ] } ],
+    "type": "array",
+    "unevaluatedItems": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/4" } ] },
+      "1": {
+        "prefixItems": [ { "$ref": "#/$defs/3" } ],
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/2" },
+        "minContains": 0,
+        "items": { "$ref": "#/$defs/2" }
+      },
+      "2": true,
+      "3": { "type": "integer", "multipleOf": 1 },
+      "4": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/5" },
+        "prefixItems": [ { "$ref": "#/$defs/2" } ],
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/2" },
+        "minContains": 0
+      },
+      "5": { "not": { "$ref": "#/$defs/2" } }
+    }
+  },
+  "examples": [ [], [ 1 ] ],
+  "counterExamples": [ [ "a" ], [ 1, 2 ] ]
+}

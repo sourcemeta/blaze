@@ -1,12 +1,12 @@
 import {
-  Response,
-  ResponseUser,
-  ResponseMetadata
+  _Response_0,
+  Response_3,
+  Response_6
 } from "./expected";
 
 
 // Valid: full response with all fields
-const fullResponse: Response = {
+const fullResponse: _Response_0 = {
   data: {
     id: 123,
     name: "John Doe"
@@ -18,7 +18,7 @@ const fullResponse: Response = {
 };
 
 // Valid: minimal response (required fields only)
-const minimalResponse: Response = {
+const minimalResponse: _Response_0 = {
   data: {
     id: 1,
     name: "Jane"
@@ -27,31 +27,31 @@ const minimalResponse: Response = {
 };
 
 // Valid: user object directly
-const user: ResponseUser = {
+const user: Response_3 = {
   id: 42,
   name: "Test User"
 };
 
 // Valid: metadata object
-const metadata: ResponseMetadata = {
+const metadata: Response_6 = {
   timestamp: "2024-01-15",
   version: 2
 };
 
 // Invalid: missing required field 'data'
 // @ts-expect-error - data is required
-const missingData: Response = {
+const missingData: _Response_0 = {
   meta: {}
 };
 
 // Invalid: missing required field 'meta'
 // @ts-expect-error - meta is required
-const missingMeta: Response = {
+const missingMeta: _Response_0 = {
   data: { id: 1, name: "Test" }
 };
 
 // Invalid: user missing required 'id'
-const userMissingId: Response = {
+const userMissingId: _Response_0 = {
   // @ts-expect-error - id is required on user
   data: {
     name: "Test"
@@ -60,7 +60,7 @@ const userMissingId: Response = {
 };
 
 // Invalid: user missing required 'name'
-const userMissingName: Response = {
+const userMissingName: _Response_0 = {
   // @ts-expect-error - name is required on user
   data: {
     id: 1
@@ -69,7 +69,7 @@ const userMissingName: Response = {
 };
 
 // Invalid: extra property on user (additionalProperties: false)
-const extraUserProp: Response = {
+const extraUserProp: _Response_0 = {
   data: {
     id: 1,
     name: "Test",

@@ -1,0 +1,74 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "array",
+    "if": { "minItems": 1 },
+    "then": { "contains": { "type": "string" } },
+    "unevaluatedItems": false
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/9" },
+          { "$ref": "#/$defs/11" }
+        ]
+      },
+      "1": { "anyOf": [ { "$ref": "#/$defs/2" }, { "$ref": "#/$defs/5" } ] },
+      "2": {
+        "items": { "$ref": "#/$defs/4" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "3": true,
+      "4": { "not": { "$ref": "#/$defs/3" } },
+      "5": { "allOf": [ { "$ref": "#/$defs/6" }, { "$ref": "#/$defs/7" } ] },
+      "6": {
+        "minItems": 1,
+        "type": "array",
+        "uniqueItems": false,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0,
+        "items": { "$ref": "#/$defs/3" }
+      },
+      "7": {
+        "items": { "$ref": "#/$defs/8" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0
+      },
+      "8": { "type": "string", "minLength": 0 },
+      "9": {
+        "if": { "$ref": "#/$defs/6" },
+        "then": { "$ref": "#/$defs/10" },
+        "else": { "$ref": "#/$defs/3" }
+      },
+      "10": {
+        "contains": { "$ref": "#/$defs/8" },
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 1,
+        "minContains": 1,
+        "items": { "$ref": "#/$defs/3" }
+      },
+      "11": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/3" },
+        "minContains": 0,
+        "items": { "$ref": "#/$defs/3" }
+      }
+    }
+  },
+  "examples": [ [], [ "a" ], [ "a", "b" ] ],
+  "counterExamples": [ [ 1 ], [ "a", 1 ], [ 1, "a" ] ]
+}

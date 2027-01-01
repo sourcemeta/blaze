@@ -1,22 +1,30 @@
-export type TestWithUs = string;
+export type Test_0 = _Test_0;
 
-export type TestWithFormfeed = string;
+export type Test_3 = string;
 
-export type TestWithBackspace = string;
+export type Test_1 = never;
 
-export type TestWithSoh = string;
+export type Test_0WithUs = Test_3;
 
-export type TestWithNull = string;
+export type Test_0WithFormfeed = Test_3;
 
-export type TestNormal = string;
+export type Test_0WithBackspace = Test_3;
 
-export type TestAdditionalProperties = never;
+export type Test_0WithSoh = Test_3;
 
-export interface Test {
-  "normal"?: TestNormal;
-  "with\bbackspace"?: TestWithBackspace;
-  "with\fformfeed"?: TestWithFormfeed;
-  "with\u0000null"?: TestWithNull;
-  "with\u0001soh"?: TestWithSoh;
-  "with\u001fus"?: TestWithUs;
+export type Test_0WithNull = Test_3;
+
+export type Test_0Normal = Test_3;
+
+export type Test_0AdditionalProperties = Test_1;
+
+export interface _Test_0 {
+  "normal"?: Test_0Normal;
+  "with\bbackspace"?: Test_0WithBackspace;
+  "with\fformfeed"?: Test_0WithFormfeed;
+  "with\u0000null"?: Test_0WithNull;
+  "with\u0001soh"?: Test_0WithSoh;
+  "with\u001fus"?: Test_0WithUs;
 }
+
+export type Test = Test_0;

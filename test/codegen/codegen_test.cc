@@ -68,27 +68,48 @@ TEST(unknown_type_value_ignored) {
   std::ostringstream output;
   sourcemeta::blaze::generate<sourcemeta::blaze::TypeScript>(output, result);
 
-  EXPECT_EQ(output.str(), "export type Schema_5 = number;\n"
-                          "\n"
-                          "export type Schema_4 = string;\n"
-                          "\n"
-                          "export type Schema_3Items = unknown;\n"
-                          "\n"
-                          "export type Schema_3 = Schema_3Items[];\n"
-                          "\n"
-                          "export type Schema_2 = Record<string, unknown>;\n"
-                          "\n"
-                          "export type Schema_1 = boolean;\n"
-                          "\n"
-                          "export type Schema_0 = null;\n"
-                          "\n"
-                          "export type Schema =\n"
-                          "  Schema_0 |\n"
-                          "  Schema_1 |\n"
-                          "  Schema_2 |\n"
-                          "  Schema_3 |\n"
-                          "  Schema_4 |\n"
-                          "  Schema_5;\n");
+  EXPECT_EQ(output.str(),
+            "export type Schema_0 = _Schema_0;\n"
+            "\n"
+            "export type Schema_7 = number;\n"
+            "\n"
+            "export type Schema_6 = string;\n"
+            "\n"
+            "export type Schema_5Items = Schema_4;\n"
+            "\n"
+            "export type Schema_5 = Schema_5Items[];\n"
+            "\n"
+            "export type Schema_4 = unknown;\n"
+            "\n"
+            "export type Schema_3AdditionalProperties = Schema_4;\n"
+            "\n"
+            "export type Schema_3 = Record<string, unknown>;\n"
+            "\n"
+            "export type Schema_2 = boolean;\n"
+            "\n"
+            "export type Schema_1 = null;\n"
+            "\n"
+            "export type Schema_0_5 = Schema_7;\n"
+            "\n"
+            "export type Schema_0_4 = Schema_6;\n"
+            "\n"
+            "export type Schema_0_3 = Schema_5;\n"
+            "\n"
+            "export type Schema_0_2 = Schema_3;\n"
+            "\n"
+            "export type Schema_0_1 = Schema_2;\n"
+            "\n"
+            "export type Schema_0_0 = Schema_1;\n"
+            "\n"
+            "export type _Schema_0 =\n"
+            "  Schema_0_0 |\n"
+            "  Schema_0_1 |\n"
+            "  Schema_0_2 |\n"
+            "  Schema_0_3 |\n"
+            "  Schema_0_4 |\n"
+            "  Schema_0_5;\n"
+            "\n"
+            "export type Schema = Schema_0;\n");
 }
 
 TEST(unsupported_keyword_value_error_properties_not_object) {
@@ -107,7 +128,7 @@ TEST(unsupported_keyword_value_error_properties_not_object) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an object value");
     EXPECT_EQ(error.keyword(), "properties");
-    EXPECT_AS_STRING(error.pointer(), "/anyOf/2");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/3");
   }
 }
 
@@ -127,7 +148,7 @@ TEST(unsupported_keyword_value_error_properties_not_object_nested) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an object value");
     EXPECT_EQ(error.keyword(), "properties");
-    EXPECT_AS_STRING(error.pointer(), "/properties/foo");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/2");
   }
 }
 
@@ -148,7 +169,7 @@ TEST(unsupported_keyword_value_error_required_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an array value");
     EXPECT_EQ(error.keyword(), "required");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -169,7 +190,7 @@ TEST(unsupported_keyword_value_error_required_item_not_string) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an array of string values");
     EXPECT_EQ(error.keyword(), "required");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -189,7 +210,7 @@ TEST(unsupported_keyword_value_error_pattern_properties_not_object) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an object value");
     EXPECT_EQ(error.keyword(), "patternProperties");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -209,7 +230,7 @@ TEST(unsupported_keyword_value_error_prefix_items_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an array value");
     EXPECT_EQ(error.keyword(), "prefixItems");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -228,7 +249,7 @@ TEST(unsupported_keyword_value_error_enum_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected an array value");
     EXPECT_EQ(error.keyword(), "enum");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -247,7 +268,7 @@ TEST(unsupported_keyword_value_error_any_of_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "anyOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -266,7 +287,7 @@ TEST(unsupported_keyword_value_error_any_of_empty) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "anyOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -285,7 +306,7 @@ TEST(unsupported_keyword_value_error_one_of_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "oneOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -304,7 +325,7 @@ TEST(unsupported_keyword_value_error_one_of_empty) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "oneOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -323,7 +344,7 @@ TEST(unsupported_keyword_value_error_all_of_not_array) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "allOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -342,7 +363,7 @@ TEST(unsupported_keyword_value_error_all_of_empty) {
       const sourcemeta::blaze::CodegenUnsupportedKeywordValueError &error) {
     EXPECT_STREQ(error.what(), "Expected a non-empty array value");
     EXPECT_EQ(error.keyword(), "allOf");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -431,7 +452,7 @@ TEST(unexpected_schema_error_required_property_not_allowed) {
   } catch (const sourcemeta::blaze::CodegenUnexpectedSchemaError &error) {
     EXPECT_STREQ(error.what(),
                  "This schema requires a property that it does not allow");
-    EXPECT_AS_STRING(error.pointer(), "");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/0");
   }
 }
 
@@ -457,7 +478,7 @@ TEST(unexpected_schema_error_required_property_not_allowed_nested) {
   } catch (const sourcemeta::blaze::CodegenUnexpectedSchemaError &error) {
     EXPECT_STREQ(error.what(),
                  "This schema requires a property that it does not allow");
-    EXPECT_AS_STRING(error.pointer(), "/properties/foo");
+    EXPECT_AS_STRING(error.pointer(), "/$defs/2");
   }
 }
 
@@ -476,15 +497,26 @@ TEST(required_property_not_in_properties_open) {
   std::ostringstream output;
   sourcemeta::blaze::generate<sourcemeta::blaze::TypeScript>(output, result);
 
-  EXPECT_EQ(output.str(), "export type SchemaFoo = string;\n"
-                          "\n"
-                          "export type SchemaBar = unknown;\n"
-                          "\n"
-                          "export interface Schema {\n"
-                          "  \"foo\"?: SchemaFoo;\n"
-                          "  \"bar\": SchemaBar;\n"
-                          "  [key: string]: unknown | undefined;\n"
-                          "}\n");
+  EXPECT_EQ(output.str(),
+            "export type Schema_0 = _Schema_0;\n"
+            "\n"
+            "export type Schema_2 = string;\n"
+            "\n"
+            "export type Schema_1 = unknown;\n"
+            "\n"
+            "export type Schema_0Foo = Schema_2;\n"
+            "\n"
+            "export type Schema_0Bar = Schema_1;\n"
+            "\n"
+            "export type Schema_0AdditionalProperties = Schema_1;\n"
+            "\n"
+            "export interface _Schema_0 {\n"
+            "  \"foo\"?: Schema_0Foo;\n"
+            "  \"bar\": Schema_0Bar;\n"
+            "  [key: string]: unknown | undefined;\n"
+            "}\n"
+            "\n"
+            "export type Schema = Schema_0;\n");
 }
 
 TEST(draft4_graph_form_generates) {
@@ -695,10 +727,21 @@ TEST(nested_form_negation_under_contains_generates) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_IR_ANY(result, ir_index_of(result, "/items"), "/items");
-  EXPECT_IR_ARRAY(result, ir_index_of(result, ""), "", "/items");
-  EXPECT_IR_NOTHING(result, "/contains");
-  EXPECT_IR_NOTHING(result, "/contains/not");
+  EXPECT_EQ(result.size(), 5);
+
+  EXPECT_IR_ANY(result, ir_index_of(result, "/$defs/3"), "/$defs/3");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/$defs/0/items"),
+                      "/$defs/0/items", "/$defs/3");
+  EXPECT_IR_ARRAY(result, ir_index_of(result, "/$defs/0"), "/$defs/0",
+                  "/$defs/0/items");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
+                      "/$defs/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
+
+  EXPECT_IR_NOTHING(result, "/$defs/0/contains");
+  EXPECT_IR_NOTHING(result, "/$defs/1");
+  EXPECT_IR_NOTHING(result, "/$defs/1/not");
+  EXPECT_IR_NOTHING(result, "/$defs/2");
 }
 
 TEST(draft6_graph_form_negation_below_contains_generates) {
@@ -758,12 +801,24 @@ TEST(nested_form_negation_below_contains_generates) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_IR_ANY(result, ir_index_of(result, "/items"), "/items");
-  EXPECT_IR_ARRAY(result, ir_index_of(result, ""), "", "/items");
-  EXPECT_IR_NOTHING(result, "/contains");
-  EXPECT_IR_NOTHING(result, "/contains/propertyNames");
-  EXPECT_IR_NOTHING(result, "/contains/properties/foo");
-  EXPECT_IR_NOTHING(result, "/contains/properties/foo/not");
+  EXPECT_EQ(result.size(), 5);
+
+  EXPECT_IR_ANY(result, ir_index_of(result, "/$defs/2"), "/$defs/2");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/$defs/0/items"),
+                      "/$defs/0/items", "/$defs/2");
+  EXPECT_IR_ARRAY(result, ir_index_of(result, "/$defs/0"), "/$defs/0",
+                  "/$defs/0/items");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
+                      "/$defs/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
+
+  EXPECT_IR_NOTHING(result, "/$defs/0/contains");
+  EXPECT_IR_NOTHING(result, "/$defs/1");
+  EXPECT_IR_NOTHING(result, "/$defs/1/properties/foo");
+  EXPECT_IR_NOTHING(result, "/$defs/1/propertyNames");
+  EXPECT_IR_NOTHING(result, "/$defs/3");
+  EXPECT_IR_NOTHING(result, "/$defs/3/not");
+  EXPECT_IR_NOTHING(result, "/$defs/4");
 }
 
 TEST(draft6_graph_form_contained_entry_naming_itself_generates) {
@@ -1014,9 +1069,18 @@ TEST(nested_form_root_contained_by_itself_generates) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_IR_ANY(result, ir_index_of(result, "/items"), "/items");
-  EXPECT_IR_ARRAY(result, ir_index_of(result, ""), "", "/items");
-  EXPECT_IR_NOTHING(result, "/contains");
+  EXPECT_EQ(result.size(), 5);
+
+  EXPECT_IR_ANY(result, ir_index_of(result, "/$defs/1"), "/$defs/1");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/$defs/0/items"),
+                      "/$defs/0/items", "/$defs/1");
+  EXPECT_IR_ARRAY(result, ir_index_of(result, "/$defs/0"), "/$defs/0",
+                  "/$defs/0/items");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
+                      "/$defs/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
+
+  EXPECT_IR_NOTHING(result, "/$defs/0/contains");
 }
 
 TEST(oneof_single_branch_reached_from_elsewhere_generates) {
@@ -1038,12 +1102,38 @@ TEST(oneof_single_branch_reached_from_elsewhere_generates) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_IR_SCALAR(result, ir_index_of(result, "/properties/x/oneOf/0"), String,
-                   "/properties/x/oneOf/0");
-  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/properties/x"),
-                      "/properties/x", "/properties/x/oneOf/0");
-  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/properties/y"),
-                      "/properties/y", "/properties/x/oneOf/0");
+  EXPECT_EQ(result.size(), 8);
+
+  const auto object{ir_index_of(result, "/$defs/0")};
+
+  EXPECT_IR_SCALAR(result, ir_index_of(result, "/$defs/2"), String, "/$defs/2");
+  EXPECT_IR_ANY(result, ir_index_of(result, "/$defs/1"), "/$defs/1");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/$defs/0/properties/x"),
+                      "/$defs/0/properties/x", "/$defs/2");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/$defs/0/properties/y"),
+                      "/$defs/0/properties/y", "/$defs/2");
+  EXPECT_IR_REFERENCE(result,
+                      ir_index_of(result, "/$defs/0/additionalProperties"),
+                      "/$defs/0/additionalProperties", "/$defs/1");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
+                      "/$defs/0");
+  EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
+
+  EXPECT_NE(object, result.size());
+  EXPECT_TRUE(std::holds_alternative<CodegenIRObject>(result.at(object)));
+  EXPECT_EQ(std::get<CodegenIRObject>(result.at(object)).members.size(), 2);
+  EXPECT_EQ(std::get<CodegenIRObject>(result.at(object)).members.at(0).first,
+            "x");
+  EXPECT_AS_STRING(
+      std::get<CodegenIRObject>(result.at(object)).members.at(0).second.pointer,
+      "/$defs/0/properties/x");
+  EXPECT_EQ(std::get<CodegenIRObject>(result.at(object)).members.at(1).first,
+            "y");
+  EXPECT_AS_STRING(
+      std::get<CodegenIRObject>(result.at(object)).members.at(1).second.pointer,
+      "/$defs/0/properties/y");
+
+  EXPECT_IR_NOTHING(result, "/properties/x/oneOf/0");
 }
 
 TEST(nested_form_root_referencing_a_deep_subschema_generates) {
@@ -1069,10 +1159,13 @@ TEST(nested_form_root_referencing_a_deep_subschema_generates) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_IR_SCALAR(result,
-                   ir_index_of(result, "/$defs/container/properties/value"),
-                   String, "/$defs/container/properties/value");
+  EXPECT_EQ(result.size(), 3);
+
+  EXPECT_IR_SCALAR(result, ir_index_of(result, "/$defs/0"), String, "/$defs/0");
   EXPECT_IR_REFERENCE(result, ir_index_of(result, "/allOf/0"), "/allOf/0",
-                      "/$defs/container/properties/value");
+                      "/$defs/0");
   EXPECT_IR_REFERENCE(result, ir_index_of(result, ""), "", "/allOf/0");
+
+  EXPECT_IR_NOTHING(result, "/$defs/container");
+  EXPECT_IR_NOTHING(result, "/$defs/container/properties/value");
 }

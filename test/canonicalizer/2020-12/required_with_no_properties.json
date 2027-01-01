@@ -6,27 +6,41 @@
   },
   "expected": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "anyOf": [
-      { "enum": [ null ] },
-      { "enum": [ false, true ] },
-      {
-        "type": "object",
-        "properties": { "foo": { "type": "integer", "multipleOf": 1 } },
-        "patternProperties": {},
-        "propertyNames": true,
-        "minProperties": 0
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "anyOf": [
+          { "$ref": "#/$defs/1" },
+          { "$ref": "#/$defs/2" },
+          { "$ref": "#/$defs/3" },
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" }
+        ]
       },
-      {
+      "1": { "enum": [ null ] },
+      "2": { "enum": [ false, true ] },
+      "3": {
+        "type": "object",
+        "properties": { "foo": { "$ref": "#/$defs/5" } },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/4" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/4" }
+      },
+      "4": true,
+      "5": { "type": "integer", "multipleOf": 1 },
+      "6": {
         "type": "array",
         "uniqueItems": false,
         "minItems": 0,
-        "contains": true,
+        "contains": { "$ref": "#/$defs/4" },
         "minContains": 0,
-        "items": true
+        "items": { "$ref": "#/$defs/4" }
       },
-      { "type": "string", "minLength": 0 },
-      { "type": "number" }
-    ]
+      "7": { "type": "string", "minLength": 0 },
+      "8": { "type": "number" }
+    }
   },
   "examples": [
     null,
