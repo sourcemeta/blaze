@@ -1,319 +1,409 @@
-export type DataPipelineStagesItemsOutputType_5 = number;
+export type DataPipeline_0 = _DataPipeline_0;
 
-export type DataPipelineStagesItemsOutputType_4 = string;
+export type DataPipeline_9 = string;
 
-export type DataPipelineStagesItemsOutputType_3_1 = "sync" | "async";
+export type DataPipeline_8_2 = DataPipeline_10;
 
-export type DataPipelineStagesItemsOutputType_3_0 = string;
+export type DataPipeline_8_1 = DataPipeline_9;
 
-export type DataPipelineStagesItemsOutputType_3Items = never;
+export type DataPipeline_8_0 = DataPipeline_9;
 
-export type DataPipelineStagesItemsOutputType_3 = [DataPipelineStagesItemsOutputType_3_0, DataPipelineStagesItemsOutputType_3_1, ...DataPipelineStagesItemsOutputType_3Items[]];
+export type DataPipeline_8Items = DataPipeline_1;
 
-export type DataPipelineStagesItemsOutputType_2 = Record<string, unknown>;
+export type DataPipeline_8 = [DataPipeline_8_0, DataPipeline_8_1, DataPipeline_8_2, ...DataPipeline_8Items[]];
 
-export type DataPipelineStagesItemsOutputType_1 = boolean;
+export type DataPipeline_7AdditionalProperties = DataPipeline_2;
 
-export type DataPipelineStagesItemsOutputType_0 = null;
+export type DataPipeline_7 = Record<string, unknown>;
 
-export type DataPipelineStagesItemsOutputType =
-  DataPipelineStagesItemsOutputType_0 |
-  DataPipelineStagesItemsOutputType_1 |
-  DataPipelineStagesItemsOutputType_2 |
-  DataPipelineStagesItemsOutputType_3 |
-  DataPipelineStagesItemsOutputType_4 |
-  DataPipelineStagesItemsOutputType_5;
+export type DataPipeline_6 = boolean;
 
-export type DataPipelineStagesItemsName = string;
+export type DataPipeline_5 = null;
 
-export type DataPipelineStagesItemsMetrics_5 = number;
+export type DataPipeline_42 = "sync" | "async";
 
-export type DataPipelineStagesItemsMetrics_4 = string;
+export type DataPipeline_41_1 = DataPipeline_42;
 
-export type DataPipelineStagesItemsMetrics_3_2 = number;
+export type DataPipeline_41_0 = DataPipeline_9;
 
-export type DataPipelineStagesItemsMetrics_3_1 = number;
+export type DataPipeline_41Items = DataPipeline_1;
 
-export type DataPipelineStagesItemsMetrics_3_0 = number;
+export type DataPipeline_41 = [DataPipeline_41_0, DataPipeline_41_1, ...DataPipeline_41Items[]];
 
-export type DataPipelineStagesItemsMetrics_3Items = never;
+export type DataPipeline_40_5 = DataPipeline_12;
 
-export type DataPipelineStagesItemsMetrics_3 = [DataPipelineStagesItemsMetrics_3_0, DataPipelineStagesItemsMetrics_3_1, DataPipelineStagesItemsMetrics_3_2, ...DataPipelineStagesItemsMetrics_3Items[]];
+export type DataPipeline_40_4 = DataPipeline_9;
 
-export type DataPipelineStagesItemsMetrics_2 = Record<string, unknown>;
+export type DataPipeline_40_3 = DataPipeline_41;
 
-export type DataPipelineStagesItemsMetrics_1 = boolean;
+export type DataPipeline_40_2 = DataPipeline_7;
 
-export type DataPipelineStagesItemsMetrics_0 = null;
+export type DataPipeline_40_1 = DataPipeline_6;
 
-export type DataPipelineStagesItemsMetrics =
-  DataPipelineStagesItemsMetrics_0 |
-  DataPipelineStagesItemsMetrics_1 |
-  DataPipelineStagesItemsMetrics_2 |
-  DataPipelineStagesItemsMetrics_3 |
-  DataPipelineStagesItemsMetrics_4 |
-  DataPipelineStagesItemsMetrics_5;
+export type DataPipeline_40_0 = DataPipeline_5;
 
-export type DataPipelineStagesItemsInputTypes_5 = number;
+export type DataPipeline_40 =
+  DataPipeline_40_0 |
+  DataPipeline_40_1 |
+  DataPipeline_40_2 |
+  DataPipeline_40_3 |
+  DataPipeline_40_4 |
+  DataPipeline_40_5;
 
-export type DataPipelineStagesItemsInputTypes_4 = string;
+export type DataPipeline_4_5 = DataPipeline_12;
 
-export type DataPipelineStagesItemsInputTypes_3_1_1 = null;
+export type DataPipeline_4_4 = DataPipeline_9;
 
-export type DataPipelineStagesItemsInputTypes_3_1_0 = "required" | "optional";
+export type DataPipeline_4_3 = DataPipeline_8;
 
-export type DataPipelineStagesItemsInputTypes_3_1 =
-  DataPipelineStagesItemsInputTypes_3_1_0 |
-  DataPipelineStagesItemsInputTypes_3_1_1;
+export type DataPipeline_4_2 = DataPipeline_7;
 
-export type DataPipelineStagesItemsInputTypes_3_0 = "string" | "number" | "boolean" | "object" | "array";
+export type DataPipeline_4_1 = DataPipeline_6;
 
-export type DataPipelineStagesItemsInputTypes_3ItemsTypeName = string;
+export type DataPipeline_4_0 = DataPipeline_5;
 
-export type DataPipelineStagesItemsInputTypes_3ItemsNullable = boolean;
+export type DataPipeline_4 =
+  DataPipeline_4_0 |
+  DataPipeline_4_1 |
+  DataPipeline_4_2 |
+  DataPipeline_4_3 |
+  DataPipeline_4_4 |
+  DataPipeline_4_5;
 
-export type DataPipelineStagesItemsInputTypes_3ItemsAdditionalProperties = never;
+export type DataPipeline_39_2 = DataPipeline_12;
 
-export interface DataPipelineStagesItemsInputTypes_3Items {
-  "typeName"?: DataPipelineStagesItemsInputTypes_3ItemsTypeName;
-  "nullable"?: DataPipelineStagesItemsInputTypes_3ItemsNullable;
+export type DataPipeline_39_1 = DataPipeline_12;
+
+export type DataPipeline_39_0 = DataPipeline_12;
+
+export type DataPipeline_39Items = DataPipeline_1;
+
+export type DataPipeline_39 = [DataPipeline_39_0, DataPipeline_39_1, DataPipeline_39_2, ...DataPipeline_39Items[]];
+
+export type DataPipeline_38_5 = DataPipeline_12;
+
+export type DataPipeline_38_4 = DataPipeline_9;
+
+export type DataPipeline_38_3 = DataPipeline_39;
+
+export type DataPipeline_38_2 = DataPipeline_7;
+
+export type DataPipeline_38_1 = DataPipeline_6;
+
+export type DataPipeline_38_0 = DataPipeline_5;
+
+export type DataPipeline_38 =
+  DataPipeline_38_0 |
+  DataPipeline_38_1 |
+  DataPipeline_38_2 |
+  DataPipeline_38_3 |
+  DataPipeline_38_4 |
+  DataPipeline_38_5;
+
+export type DataPipeline_37 = "required" | "optional";
+
+export type DataPipeline_36_1 = DataPipeline_5;
+
+export type DataPipeline_36_0 = DataPipeline_37;
+
+export type DataPipeline_36 =
+  DataPipeline_36_0 |
+  DataPipeline_36_1;
+
+export type DataPipeline_35 = "string" | "number" | "boolean" | "object" | "array";
+
+export type DataPipeline_34TypeName = DataPipeline_9;
+
+export type DataPipeline_34Nullable = DataPipeline_11;
+
+export type DataPipeline_34AdditionalProperties = DataPipeline_1;
+
+export interface DataPipeline_34 {
+  "typeName"?: DataPipeline_34TypeName;
+  "nullable"?: DataPipeline_34Nullable;
 }
 
-export type DataPipelineStagesItemsInputTypes_3 = [DataPipelineStagesItemsInputTypes_3_0, DataPipelineStagesItemsInputTypes_3_1, ...DataPipelineStagesItemsInputTypes_3Items[]];
+export type DataPipeline_33_1 = DataPipeline_36;
 
-export type DataPipelineStagesItemsInputTypes_2 = Record<string, unknown>;
+export type DataPipeline_33_0 = DataPipeline_35;
 
-export type DataPipelineStagesItemsInputTypes_1 = boolean;
+export type DataPipeline_33Items = DataPipeline_34;
 
-export type DataPipelineStagesItemsInputTypes_0 = null;
+export type DataPipeline_33 = [DataPipeline_33_0, DataPipeline_33_1, ...DataPipeline_33Items[]];
 
-export type DataPipelineStagesItemsInputTypes =
-  DataPipelineStagesItemsInputTypes_0 |
-  DataPipelineStagesItemsInputTypes_1 |
-  DataPipelineStagesItemsInputTypes_2 |
-  DataPipelineStagesItemsInputTypes_3 |
-  DataPipelineStagesItemsInputTypes_4 |
-  DataPipelineStagesItemsInputTypes_5;
+export type DataPipeline_32_5 = DataPipeline_12;
 
-export type DataPipelineStagesItemsConfig_1 = null;
+export type DataPipeline_32_4 = DataPipeline_9;
 
-export type DataPipelineStagesItemsConfig_0Timeout = number;
+export type DataPipeline_32_3 = DataPipeline_33;
 
-export type DataPipelineStagesItemsConfig_0Retries = number;
+export type DataPipeline_32_2 = DataPipeline_7;
 
-export type DataPipelineStagesItemsConfig_0AdditionalProperties = never;
+export type DataPipeline_32_1 = DataPipeline_6;
 
-export interface DataPipelineStagesItemsConfig_0 {
-  "timeout"?: DataPipelineStagesItemsConfig_0Timeout;
-  "retries"?: DataPipelineStagesItemsConfig_0Retries;
+export type DataPipeline_32_0 = DataPipeline_5;
+
+export type DataPipeline_32 =
+  DataPipeline_32_0 |
+  DataPipeline_32_1 |
+  DataPipeline_32_2 |
+  DataPipeline_32_3 |
+  DataPipeline_32_4 |
+  DataPipeline_32_5;
+
+export type DataPipeline_31 = number;
+
+export type DataPipeline_30Timeout = DataPipeline_31;
+
+export type DataPipeline_30Retries = DataPipeline_31;
+
+export type DataPipeline_30AdditionalProperties = DataPipeline_1;
+
+export interface DataPipeline_30 {
+  "timeout"?: DataPipeline_30Timeout;
+  "retries"?: DataPipeline_30Retries;
 }
 
-export type DataPipelineStagesItemsConfig =
-  DataPipelineStagesItemsConfig_0 |
-  DataPipelineStagesItemsConfig_1;
+export type DataPipeline_3Items = DataPipeline_4;
 
-export type DataPipelineStagesItemsAdditionalProperties = never;
+export type DataPipeline_3 = DataPipeline_3Items[];
 
-export interface DataPipelineStagesItems {
-  "name": DataPipelineStagesItemsName;
-  "inputTypes": DataPipelineStagesItemsInputTypes;
-  "outputType": DataPipelineStagesItemsOutputType;
-  "config"?: DataPipelineStagesItemsConfig;
-  "metrics"?: DataPipelineStagesItemsMetrics;
+export type DataPipeline_29_1 = DataPipeline_5;
+
+export type DataPipeline_29_0 = DataPipeline_30;
+
+export type DataPipeline_29 =
+  DataPipeline_29_0 |
+  DataPipeline_29_1;
+
+export type DataPipeline_28OutputType = DataPipeline_40;
+
+export type DataPipeline_28Name = DataPipeline_9;
+
+export type DataPipeline_28Metrics = DataPipeline_38;
+
+export type DataPipeline_28InputTypes = DataPipeline_32;
+
+export type DataPipeline_28Config = DataPipeline_29;
+
+export type DataPipeline_28AdditionalProperties = DataPipeline_1;
+
+export interface DataPipeline_28 {
+  "name": DataPipeline_28Name;
+  "inputTypes": DataPipeline_28InputTypes;
+  "outputType": DataPipeline_28OutputType;
+  "config"?: DataPipeline_28Config;
+  "metrics"?: DataPipeline_28Metrics;
 }
 
-export type DataPipelineStages = DataPipelineStagesItems[];
+export type DataPipeline_27Items = DataPipeline_28;
 
-export type DataPipelinePipelineVersion_5 = number;
+export type DataPipeline_27 = DataPipeline_27Items[];
 
-export type DataPipelinePipelineVersion_4 = string;
+export type DataPipeline_26 = number;
 
-export type DataPipelinePipelineVersion_3_2 = number;
+export type DataPipeline_25_2 = DataPipeline_26;
 
-export type DataPipelinePipelineVersion_3_1 = number;
+export type DataPipeline_25_1 = DataPipeline_26;
 
-export type DataPipelinePipelineVersion_3_0 = number;
+export type DataPipeline_25_0 = DataPipeline_26;
 
-export type DataPipelinePipelineVersion_3Items = never;
+export type DataPipeline_25Items = DataPipeline_1;
 
-export type DataPipelinePipelineVersion_3 = [DataPipelinePipelineVersion_3_0, DataPipelinePipelineVersion_3_1, DataPipelinePipelineVersion_3_2, ...DataPipelinePipelineVersion_3Items[]];
+export type DataPipeline_25 = [DataPipeline_25_0, DataPipeline_25_1, DataPipeline_25_2, ...DataPipeline_25Items[]];
 
-export type DataPipelinePipelineVersion_2 = Record<string, unknown>;
+export type DataPipeline_24_5 = DataPipeline_12;
 
-export type DataPipelinePipelineVersion_1 = boolean;
+export type DataPipeline_24_4 = DataPipeline_9;
 
-export type DataPipelinePipelineVersion_0 = null;
+export type DataPipeline_24_3 = DataPipeline_25;
 
-export type DataPipelinePipelineVersion =
-  DataPipelinePipelineVersion_0 |
-  DataPipelinePipelineVersion_1 |
-  DataPipelinePipelineVersion_2 |
-  DataPipelinePipelineVersion_3 |
-  DataPipelinePipelineVersion_4 |
-  DataPipelinePipelineVersion_5;
+export type DataPipeline_24_2 = DataPipeline_7;
 
-export type DataPipelinePipelineTagsItems = string;
+export type DataPipeline_24_1 = DataPipeline_6;
 
-export type DataPipelinePipelineTags = DataPipelinePipelineTagsItems[];
+export type DataPipeline_24_0 = DataPipeline_5;
 
-export type DataPipelinePipelineId = string;
+export type DataPipeline_24 =
+  DataPipeline_24_0 |
+  DataPipeline_24_1 |
+  DataPipeline_24_2 |
+  DataPipeline_24_3 |
+  DataPipeline_24_4 |
+  DataPipeline_24_5;
 
-export type DataPipelinePipelineCoordinates_5 = number;
+export type DataPipeline_23Items = DataPipeline_9;
 
-export type DataPipelinePipelineCoordinates_4 = string;
+export type DataPipeline_23 = DataPipeline_23Items[];
 
-export type DataPipelinePipelineCoordinates_3_2 = number;
+export type DataPipeline_22_2 = DataPipeline_12;
 
-export type DataPipelinePipelineCoordinates_3_1 = number;
+export type DataPipeline_22_1 = DataPipeline_12;
 
-export type DataPipelinePipelineCoordinates_3_0 = number;
+export type DataPipeline_22_0 = DataPipeline_12;
 
-export type DataPipelinePipelineCoordinates_3Items = number;
+export type DataPipeline_22Items = DataPipeline_12;
 
-export type DataPipelinePipelineCoordinates_3 = [DataPipelinePipelineCoordinates_3_0, DataPipelinePipelineCoordinates_3_1, DataPipelinePipelineCoordinates_3_2, ...DataPipelinePipelineCoordinates_3Items[]];
+export type DataPipeline_22 = [DataPipeline_22_0, DataPipeline_22_1, DataPipeline_22_2, ...DataPipeline_22Items[]];
 
-export type DataPipelinePipelineCoordinates_2 = Record<string, unknown>;
+export type DataPipeline_21_5 = DataPipeline_12;
 
-export type DataPipelinePipelineCoordinates_1 = boolean;
+export type DataPipeline_21_4 = DataPipeline_9;
 
-export type DataPipelinePipelineCoordinates_0 = null;
+export type DataPipeline_21_3 = DataPipeline_22;
 
-export type DataPipelinePipelineCoordinates =
-  DataPipelinePipelineCoordinates_0 |
-  DataPipelinePipelineCoordinates_1 |
-  DataPipelinePipelineCoordinates_2 |
-  DataPipelinePipelineCoordinates_3 |
-  DataPipelinePipelineCoordinates_4 |
-  DataPipelinePipelineCoordinates_5;
+export type DataPipeline_21_2 = DataPipeline_7;
 
-export type DataPipelinePipelineAdditionalProperties = never;
+export type DataPipeline_21_1 = DataPipeline_6;
 
-export interface DataPipelinePipeline {
-  "id": DataPipelinePipelineId;
-  "version": DataPipelinePipelineVersion;
-  "coordinates": DataPipelinePipelineCoordinates;
-  "tags"?: DataPipelinePipelineTags;
+export type DataPipeline_21_0 = DataPipeline_5;
+
+export type DataPipeline_21 =
+  DataPipeline_21_0 |
+  DataPipeline_21_1 |
+  DataPipeline_21_2 |
+  DataPipeline_21_3 |
+  DataPipeline_21_4 |
+  DataPipeline_21_5;
+
+export type DataPipeline_20Version = DataPipeline_24;
+
+export type DataPipeline_20Tags = DataPipeline_23;
+
+export type DataPipeline_20Id = DataPipeline_9;
+
+export type DataPipeline_20Coordinates = DataPipeline_21;
+
+export type DataPipeline_20AdditionalProperties = DataPipeline_1;
+
+export interface DataPipeline_20 {
+  "id": DataPipeline_20Id;
+  "version": DataPipeline_20Version;
+  "coordinates": DataPipeline_20Coordinates;
+  "tags"?: DataPipeline_20Tags;
 }
 
-export type DataPipelineMetadataModifiedAt_1 = null;
+export type DataPipeline_2 = unknown;
 
-export type DataPipelineMetadataModifiedAt_0 = string;
+export type DataPipeline_19_1 = DataPipeline_5;
 
-export type DataPipelineMetadataModifiedAt =
-  DataPipelineMetadataModifiedAt_0 |
-  DataPipelineMetadataModifiedAt_1;
+export type DataPipeline_19_0 = DataPipeline_9;
 
-export type DataPipelineMetadataFlags_5 = number;
+export type DataPipeline_19 =
+  DataPipeline_19_0 |
+  DataPipeline_19_1;
 
-export type DataPipelineMetadataFlags_4 = string;
+export type DataPipeline_18_2 = DataPipeline_11;
 
-export type DataPipelineMetadataFlags_3_2 = boolean;
+export type DataPipeline_18_1 = DataPipeline_11;
 
-export type DataPipelineMetadataFlags_3_1 = boolean;
+export type DataPipeline_18_0 = DataPipeline_11;
 
-export type DataPipelineMetadataFlags_3_0 = boolean;
+export type DataPipeline_18Items = DataPipeline_1;
 
-export type DataPipelineMetadataFlags_3Items = never;
+export type DataPipeline_18 = [DataPipeline_18_0, DataPipeline_18_1, DataPipeline_18_2, ...DataPipeline_18Items[]];
 
-export type DataPipelineMetadataFlags_3 = [DataPipelineMetadataFlags_3_0, DataPipelineMetadataFlags_3_1, DataPipelineMetadataFlags_3_2, ...DataPipelineMetadataFlags_3Items[]];
+export type DataPipeline_17_5 = DataPipeline_12;
 
-export type DataPipelineMetadataFlags_2 = Record<string, unknown>;
+export type DataPipeline_17_4 = DataPipeline_9;
 
-export type DataPipelineMetadataFlags_1 = boolean;
+export type DataPipeline_17_3 = DataPipeline_18;
 
-export type DataPipelineMetadataFlags_0 = null;
+export type DataPipeline_17_2 = DataPipeline_7;
 
-export type DataPipelineMetadataFlags =
-  DataPipelineMetadataFlags_0 |
-  DataPipelineMetadataFlags_1 |
-  DataPipelineMetadataFlags_2 |
-  DataPipelineMetadataFlags_3 |
-  DataPipelineMetadataFlags_4 |
-  DataPipelineMetadataFlags_5;
+export type DataPipeline_17_1 = DataPipeline_6;
 
-export type DataPipelineMetadataCreatedAt = string;
+export type DataPipeline_17_0 = DataPipeline_5;
 
-export type DataPipelineMetadataAuthorsItems_5 = number;
+export type DataPipeline_17 =
+  DataPipeline_17_0 |
+  DataPipeline_17_1 |
+  DataPipeline_17_2 |
+  DataPipeline_17_3 |
+  DataPipeline_17_4 |
+  DataPipeline_17_5;
 
-export type DataPipelineMetadataAuthorsItems_4 = string;
+export type DataPipeline_16_1 = DataPipeline_9;
 
-export type DataPipelineMetadataAuthorsItems_3_1 = string;
+export type DataPipeline_16_0 = DataPipeline_9;
 
-export type DataPipelineMetadataAuthorsItems_3_0 = string;
+export type DataPipeline_16Items = DataPipeline_9;
 
-export type DataPipelineMetadataAuthorsItems_3Items = string;
+export type DataPipeline_16 = [DataPipeline_16_0, DataPipeline_16_1, ...DataPipeline_16Items[]];
 
-export type DataPipelineMetadataAuthorsItems_3 = [DataPipelineMetadataAuthorsItems_3_0, DataPipelineMetadataAuthorsItems_3_1, ...DataPipelineMetadataAuthorsItems_3Items[]];
+export type DataPipeline_15_5 = DataPipeline_12;
 
-export type DataPipelineMetadataAuthorsItems_2 = Record<string, unknown>;
+export type DataPipeline_15_4 = DataPipeline_9;
 
-export type DataPipelineMetadataAuthorsItems_1 = boolean;
+export type DataPipeline_15_3 = DataPipeline_16;
 
-export type DataPipelineMetadataAuthorsItems_0 = null;
+export type DataPipeline_15_2 = DataPipeline_7;
 
-export type DataPipelineMetadataAuthorsItems =
-  DataPipelineMetadataAuthorsItems_0 |
-  DataPipelineMetadataAuthorsItems_1 |
-  DataPipelineMetadataAuthorsItems_2 |
-  DataPipelineMetadataAuthorsItems_3 |
-  DataPipelineMetadataAuthorsItems_4 |
-  DataPipelineMetadataAuthorsItems_5;
+export type DataPipeline_15_1 = DataPipeline_6;
 
-export type DataPipelineMetadataAuthors = DataPipelineMetadataAuthorsItems[];
+export type DataPipeline_15_0 = DataPipeline_5;
 
-export type DataPipelineMetadataAdditionalProperties = never;
+export type DataPipeline_15 =
+  DataPipeline_15_0 |
+  DataPipeline_15_1 |
+  DataPipeline_15_2 |
+  DataPipeline_15_3 |
+  DataPipeline_15_4 |
+  DataPipeline_15_5;
 
-export interface DataPipelineMetadata {
-  "createdAt"?: DataPipelineMetadataCreatedAt;
-  "modifiedAt"?: DataPipelineMetadataModifiedAt;
-  "authors"?: DataPipelineMetadataAuthors;
-  "flags"?: DataPipelineMetadataFlags;
+export type DataPipeline_14Items = DataPipeline_15;
+
+export type DataPipeline_14 = DataPipeline_14Items[];
+
+export type DataPipeline_13ModifiedAt = DataPipeline_19;
+
+export type DataPipeline_13Flags = DataPipeline_17;
+
+export type DataPipeline_13CreatedAt = DataPipeline_9;
+
+export type DataPipeline_13Authors = DataPipeline_14;
+
+export type DataPipeline_13AdditionalProperties = DataPipeline_1;
+
+export interface DataPipeline_13 {
+  "createdAt"?: DataPipeline_13CreatedAt;
+  "modifiedAt"?: DataPipeline_13ModifiedAt;
+  "authors"?: DataPipeline_13Authors;
+  "flags"?: DataPipeline_13Flags;
 }
 
-export type DataPipelineConnectionsItems_5 = number;
+export type DataPipeline_12 = number;
 
-export type DataPipelineConnectionsItems_4 = string;
+export type DataPipeline_11 = boolean;
 
-export type DataPipelineConnectionsItems_3_2Weight = number;
+export type DataPipeline_10Weight = DataPipeline_12;
 
-export type DataPipelineConnectionsItems_3_2Bidirectional = boolean;
+export type DataPipeline_10Bidirectional = DataPipeline_11;
 
-export type DataPipelineConnectionsItems_3_2AdditionalProperties = never;
+export type DataPipeline_10AdditionalProperties = DataPipeline_1;
 
-export interface DataPipelineConnectionsItems_3_2 {
-  "weight": DataPipelineConnectionsItems_3_2Weight;
-  "bidirectional"?: DataPipelineConnectionsItems_3_2Bidirectional;
+export interface DataPipeline_10 {
+  "weight": DataPipeline_10Weight;
+  "bidirectional"?: DataPipeline_10Bidirectional;
 }
 
-export type DataPipelineConnectionsItems_3_1 = string;
+export type DataPipeline_1 = never;
 
-export type DataPipelineConnectionsItems_3_0 = string;
+export type DataPipeline_0Stages = DataPipeline_27;
 
-export type DataPipelineConnectionsItems_3Items = never;
+export type DataPipeline_0Pipeline = DataPipeline_20;
 
-export type DataPipelineConnectionsItems_3 = [DataPipelineConnectionsItems_3_0, DataPipelineConnectionsItems_3_1, DataPipelineConnectionsItems_3_2, ...DataPipelineConnectionsItems_3Items[]];
+export type DataPipeline_0Metadata = DataPipeline_13;
 
-export type DataPipelineConnectionsItems_2 = Record<string, unknown>;
+export type DataPipeline_0Connections = DataPipeline_3;
 
-export type DataPipelineConnectionsItems_1 = boolean;
+export type DataPipeline_0AdditionalProperties = DataPipeline_1;
 
-export type DataPipelineConnectionsItems_0 = null;
-
-export type DataPipelineConnectionsItems =
-  DataPipelineConnectionsItems_0 |
-  DataPipelineConnectionsItems_1 |
-  DataPipelineConnectionsItems_2 |
-  DataPipelineConnectionsItems_3 |
-  DataPipelineConnectionsItems_4 |
-  DataPipelineConnectionsItems_5;
-
-export type DataPipelineConnections = DataPipelineConnectionsItems[];
-
-export type DataPipelineAdditionalProperties = never;
-
-export interface DataPipeline {
-  "pipeline": DataPipelinePipeline;
-  "stages": DataPipelineStages;
-  "connections": DataPipelineConnections;
-  "metadata"?: DataPipelineMetadata;
+export interface _DataPipeline_0 {
+  "pipeline": DataPipeline_0Pipeline;
+  "stages": DataPipeline_0Stages;
+  "connections": DataPipeline_0Connections;
+  "metadata"?: DataPipeline_0Metadata;
 }
+
+export type DataPipeline = DataPipeline_0;

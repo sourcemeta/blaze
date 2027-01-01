@@ -1,8 +1,8 @@
 import {
   ApiResponse,
-  ApiResponseSchemasUser,
-  ApiResponseSchemasMetadata,
-  ApiResponseSchemasEmail
+  ApiResponse_3,
+  ApiResponse_7,
+  ApiResponse_4
 } from "./expected";
 
 
@@ -29,26 +29,26 @@ const minimalResponse: ApiResponse = {
 };
 
 // Valid: user object directly
-const user: ApiResponseSchemasUser = {
+const user: ApiResponse_3 = {
   id: 42,
   name: "Test User"
 };
 
 // Valid: user with email
-const userWithEmail: ApiResponseSchemasUser = {
+const userWithEmail: ApiResponse_3 = {
   id: 42,
   name: "Test User",
   email: "test@example.com"
 };
 
 // Valid: metadata object
-const metadata: ApiResponseSchemasMetadata = {
+const metadata: ApiResponse_7 = {
   timestamp: "2024-01-15",
   version: 2
 };
 
 // Valid: email is just a string
-const email: ApiResponseSchemasEmail = "user@domain.com";
+const email: ApiResponse_4 = "user@domain.com";
 
 // Invalid: missing required field 'data'
 // @ts-expect-error - data is required

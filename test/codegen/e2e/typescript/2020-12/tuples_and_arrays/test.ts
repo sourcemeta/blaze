@@ -1,7 +1,7 @@
 import {
   DataPipeline,
-  DataPipelinePipeline,
-  DataPipelineStagesItems
+  DataPipeline_20,
+  DataPipeline_28
 } from "./expected";
 
 
@@ -39,14 +39,14 @@ const validCoordinatesExtended: DataPipeline = {
 };
 
 // Valid: stage with inputTypes tuple
-const validStage: DataPipelineStagesItems = {
+const validStage: DataPipeline_28 = {
   name: "transform",
   inputTypes: [ "string", "required" ],
   outputType: [ "output", "sync" ]
 };
 
 // Valid: stage inputTypes with additional items
-const validStageExtended: DataPipelineStagesItems = {
+const validStageExtended: DataPipeline_28 = {
   name: "transform",
   inputTypes: [ "number", "optional", { typeName: "custom" } ],
   outputType: [ "result", "async" ]
@@ -106,13 +106,13 @@ const invalidPipelineExtra: DataPipeline = {
 
 // Invalid: stage missing required name
 // @ts-expect-error
-const invalidStageMissingName: DataPipelineStagesItems = {
+const invalidStageMissingName: DataPipeline_28 = {
   inputTypes: [ "string", "required" ],
   outputType: [ "out", "sync" ]
 };
 
 // Invalid: extra property on stage (additionalProperties: false)
-const invalidStageExtra: DataPipelineStagesItems = {
+const invalidStageExtra: DataPipeline_28 = {
   name: "test",
   inputTypes: [ "string", "required" ],
   outputType: [ "out", "sync" ],

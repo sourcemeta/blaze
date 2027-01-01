@@ -1,235 +1,254 @@
-export type DocSystemRelatedDocumentsItemsTitle_1 = null;
+export type DocSystem_0 = _DocSystem_0;
 
-export type DocSystemRelatedDocumentsItemsTitle_0 = string;
+export type DocSystem_9 = "admin" | "editor" | "viewer" | "guest";
 
-export type DocSystemRelatedDocumentsItemsTitle =
-  DocSystemRelatedDocumentsItemsTitle_0 |
-  DocSystemRelatedDocumentsItemsTitle_1;
+export type DocSystem_8 = string;
 
-export type DocSystemRelatedDocumentsItemsRelationship = "parent" | "child" | "sibling" | "reference";
+export type DocSystem_7 = null;
 
-export type DocSystemRelatedDocumentsItemsId = DocSystemUUID;
+export type DocSystem_6 = string;
 
-export type DocSystemRelatedDocumentsItemsAdditionalProperties = never;
+export type DocSystem_5_1 = DocSystem_7;
 
-export interface DocSystemRelatedDocumentsItems {
-  "id": DocSystemRelatedDocumentsItemsId;
-  "relationship": DocSystemRelatedDocumentsItemsRelationship;
-  "title"?: DocSystemRelatedDocumentsItemsTitle;
+export type DocSystem_5_0 = DocSystem_6;
+
+export type DocSystem_5 =
+  DocSystem_5_0 |
+  DocSystem_5_1;
+
+export type DocSystem_4Role = DocSystem_9;
+
+export type DocSystem_4Id = DocSystem_8;
+
+export type DocSystem_4Email = DocSystem_6;
+
+export type DocSystem_4DisplayName = DocSystem_5;
+
+export type DocSystem_4AdditionalProperties = DocSystem_1;
+
+export interface DocSystem_4 {
+  "id": DocSystem_4Id;
+  "email": DocSystem_4Email;
+  "displayName"?: DocSystem_4DisplayName;
+  "role"?: DocSystem_4Role;
 }
 
-export type DocSystemRelatedDocuments = DocSystemRelatedDocumentsItems[];
+export type DocSystem_30 = "parent" | "child" | "sibling" | "reference";
 
-export type DocSystemPermissionsReadersItems = DocSystemUser;
+export type DocSystem_3Title = DocSystem_6;
 
-export type DocSystemPermissionsReaders = DocSystemPermissionsReadersItems[];
+export type DocSystem_3Tags = DocSystem_16;
 
-export type DocSystemPermissionsOwner = DocSystemUser;
+export type DocSystem_3Reviewers = DocSystem_15;
 
-export type DocSystemPermissionsIsPublic = boolean;
+export type DocSystem_3Metadata = DocSystem_12;
 
-export type DocSystemPermissionsExpiresAt_1 = null;
+export type DocSystem_3Id = DocSystem_8;
 
-export type DocSystemPermissionsExpiresAt_0 = DocSystemTimestamp;
+export type DocSystem_3Content = DocSystem_10;
 
-export type DocSystemPermissionsExpiresAt =
-  DocSystemPermissionsExpiresAt_0 |
-  DocSystemPermissionsExpiresAt_1;
+export type DocSystem_3Author = DocSystem_4;
 
-export type DocSystemPermissionsEditorsItems = DocSystemUser;
+export type DocSystem_3AdditionalProperties = DocSystem_1;
 
-export type DocSystemPermissionsEditors = DocSystemPermissionsEditorsItems[];
-
-export type DocSystemPermissionsAdditionalProperties = never;
-
-export interface DocSystemPermissions {
-  "owner": DocSystemPermissionsOwner;
-  "readers": DocSystemPermissionsReaders;
-  "editors": DocSystemPermissionsEditors;
-  "isPublic"?: DocSystemPermissionsIsPublic;
-  "expiresAt"?: DocSystemPermissionsExpiresAt;
+export interface DocSystem_3 {
+  "id": DocSystem_3Id;
+  "title": DocSystem_3Title;
+  "content": DocSystem_3Content;
+  "author": DocSystem_3Author;
+  "reviewers"?: DocSystem_3Reviewers;
+  "tags"?: DocSystem_3Tags;
+  "metadata"?: DocSystem_3Metadata;
 }
 
-export type DocSystemHistoryItemsTimestamp = DocSystemTimestamp;
+export type DocSystem_29Title = DocSystem_5;
 
-export type DocSystemHistoryItemsDetails_1 = null;
+export type DocSystem_29Relationship = DocSystem_30;
 
-export type DocSystemHistoryItemsDetails_0OldValue_2 = null;
+export type DocSystem_29Id = DocSystem_8;
 
-export type DocSystemHistoryItemsDetails_0OldValue_1 = number;
+export type DocSystem_29AdditionalProperties = DocSystem_1;
 
-export type DocSystemHistoryItemsDetails_0OldValue_0 = string;
-
-export type DocSystemHistoryItemsDetails_0OldValue =
-  DocSystemHistoryItemsDetails_0OldValue_0 |
-  DocSystemHistoryItemsDetails_0OldValue_1 |
-  DocSystemHistoryItemsDetails_0OldValue_2;
-
-export type DocSystemHistoryItemsDetails_0NewValue_2 = null;
-
-export type DocSystemHistoryItemsDetails_0NewValue_1 = number;
-
-export type DocSystemHistoryItemsDetails_0NewValue_0 = string;
-
-export type DocSystemHistoryItemsDetails_0NewValue =
-  DocSystemHistoryItemsDetails_0NewValue_0 |
-  DocSystemHistoryItemsDetails_0NewValue_1 |
-  DocSystemHistoryItemsDetails_0NewValue_2;
-
-export type DocSystemHistoryItemsDetails_0Field = string;
-
-export type DocSystemHistoryItemsDetails_0AdditionalProperties = never;
-
-export interface DocSystemHistoryItemsDetails_0 {
-  "field"?: DocSystemHistoryItemsDetails_0Field;
-  "oldValue"?: DocSystemHistoryItemsDetails_0OldValue;
-  "newValue"?: DocSystemHistoryItemsDetails_0NewValue;
+export interface DocSystem_29 {
+  "id": DocSystem_29Id;
+  "relationship": DocSystem_29Relationship;
+  "title"?: DocSystem_29Title;
 }
 
-export type DocSystemHistoryItemsDetails =
-  DocSystemHistoryItemsDetails_0 |
-  DocSystemHistoryItemsDetails_1;
+export type DocSystem_28Items = DocSystem_29;
 
-export type DocSystemHistoryItemsActor = DocSystemUser;
+export type DocSystem_28 = DocSystem_28Items[];
 
-export type DocSystemHistoryItemsAction = "created" | "updated" | "deleted" | "restored" | "shared";
+export type DocSystem_27 = boolean;
 
-export type DocSystemHistoryItemsAdditionalProperties = never;
+export type DocSystem_26_1 = DocSystem_7;
 
-export interface DocSystemHistoryItems {
-  "action": DocSystemHistoryItemsAction;
-  "actor": DocSystemHistoryItemsActor;
-  "timestamp": DocSystemHistoryItemsTimestamp;
-  "details"?: DocSystemHistoryItemsDetails;
+export type DocSystem_26_0 = DocSystem_13;
+
+export type DocSystem_26 =
+  DocSystem_26_0 |
+  DocSystem_26_1;
+
+export type DocSystem_25Readers = DocSystem_15;
+
+export type DocSystem_25Owner = DocSystem_4;
+
+export type DocSystem_25IsPublic = DocSystem_27;
+
+export type DocSystem_25ExpiresAt = DocSystem_26;
+
+export type DocSystem_25Editors = DocSystem_15;
+
+export type DocSystem_25AdditionalProperties = DocSystem_1;
+
+export interface DocSystem_25 {
+  "owner": DocSystem_25Owner;
+  "readers": DocSystem_25Readers;
+  "editors": DocSystem_25Editors;
+  "isPublic"?: DocSystem_25IsPublic;
+  "expiresAt"?: DocSystem_25ExpiresAt;
 }
 
-export type DocSystemHistory = DocSystemHistoryItems[];
+export type DocSystem_24 = number;
 
-export type DocSystemDocumentTitle = string;
+export type DocSystem_23_2 = DocSystem_7;
 
-export type DocSystemDocumentTagsItemsName = string;
+export type DocSystem_23_1 = DocSystem_24;
 
-export type DocSystemDocumentTagsItemsColor_1 = null;
+export type DocSystem_23_0 = DocSystem_6;
 
-export type DocSystemDocumentTagsItemsColor_0 = string;
+export type DocSystem_23 =
+  DocSystem_23_0 |
+  DocSystem_23_1 |
+  DocSystem_23_2;
 
-export type DocSystemDocumentTagsItemsColor =
-  DocSystemDocumentTagsItemsColor_0 |
-  DocSystemDocumentTagsItemsColor_1;
+export type DocSystem_22OldValue = DocSystem_23;
 
-export type DocSystemDocumentTagsItemsAdditionalProperties = never;
+export type DocSystem_22NewValue = DocSystem_23;
 
-export interface DocSystemDocumentTagsItems {
-  "name": DocSystemDocumentTagsItemsName;
-  "color"?: DocSystemDocumentTagsItemsColor;
+export type DocSystem_22Field = DocSystem_6;
+
+export type DocSystem_22AdditionalProperties = DocSystem_1;
+
+export interface DocSystem_22 {
+  "field"?: DocSystem_22Field;
+  "oldValue"?: DocSystem_22OldValue;
+  "newValue"?: DocSystem_22NewValue;
 }
 
-export type DocSystemDocumentTags = DocSystemDocumentTagsItems[];
+export type DocSystem_21_1 = DocSystem_7;
 
-export type DocSystemDocumentReviewersItems = DocSystemUser;
+export type DocSystem_21_0 = DocSystem_22;
 
-export type DocSystemDocumentReviewers = DocSystemDocumentReviewersItems[];
+export type DocSystem_21 =
+  DocSystem_21_0 |
+  DocSystem_21_1;
 
-export type DocSystemDocumentMetadataVersion = number;
+export type DocSystem_20 = "created" | "updated" | "deleted" | "restored" | "shared";
 
-export type DocSystemDocumentMetadataUpdatedAt = DocSystemTimestamp;
+export type DocSystem_19Timestamp = DocSystem_13;
 
-export type DocSystemDocumentMetadataCreatedAt = DocSystemTimestamp;
+export type DocSystem_19Details = DocSystem_21;
 
-export type DocSystemDocumentMetadataAdditionalProperties = never;
+export type DocSystem_19Actor = DocSystem_4;
 
-export interface DocSystemDocumentMetadata {
-  "createdAt"?: DocSystemDocumentMetadataCreatedAt;
-  "updatedAt"?: DocSystemDocumentMetadataUpdatedAt;
-  "version"?: DocSystemDocumentMetadataVersion;
+export type DocSystem_19Action = DocSystem_20;
+
+export type DocSystem_19AdditionalProperties = DocSystem_1;
+
+export interface DocSystem_19 {
+  "action": DocSystem_19Action;
+  "actor": DocSystem_19Actor;
+  "timestamp": DocSystem_19Timestamp;
+  "details"?: DocSystem_19Details;
 }
 
-export type DocSystemDocumentId = DocSystemUUID;
+export type DocSystem_18Items = DocSystem_19;
 
-export type DocSystemDocumentContentSummary_1 = null;
+export type DocSystem_18 = DocSystem_18Items[];
 
-export type DocSystemDocumentContentSummary_0 = string;
+export type DocSystem_17Name = DocSystem_6;
 
-export type DocSystemDocumentContentSummary =
-  DocSystemDocumentContentSummary_0 |
-  DocSystemDocumentContentSummary_1;
+export type DocSystem_17Color = DocSystem_5;
 
-export type DocSystemDocumentContentFormat = "markdown" | "html" | "plaintext";
+export type DocSystem_17AdditionalProperties = DocSystem_1;
 
-export type DocSystemDocumentContentBody = string;
-
-export type DocSystemDocumentContentAdditionalProperties = never;
-
-export interface DocSystemDocumentContent {
-  "format": DocSystemDocumentContentFormat;
-  "body": DocSystemDocumentContentBody;
-  "summary"?: DocSystemDocumentContentSummary;
+export interface DocSystem_17 {
+  "name": DocSystem_17Name;
+  "color"?: DocSystem_17Color;
 }
 
-export type DocSystemDocumentAuthor = DocSystemUser;
+export type DocSystem_16Items = DocSystem_17;
 
-export type DocSystemDocumentAdditionalProperties = never;
+export type DocSystem_16 = DocSystem_16Items[];
 
-export interface DocSystemDocument {
-  "id": DocSystemDocumentId;
-  "title": DocSystemDocumentTitle;
-  "content": DocSystemDocumentContent;
-  "author": DocSystemDocumentAuthor;
-  "reviewers"?: DocSystemDocumentReviewers;
-  "tags"?: DocSystemDocumentTags;
-  "metadata"?: DocSystemDocumentMetadata;
+export type DocSystem_15Items = DocSystem_4;
+
+export type DocSystem_15 = DocSystem_15Items[];
+
+export type DocSystem_14 = number;
+
+export type DocSystem_13Unix = DocSystem_14;
+
+export type DocSystem_13Timezone = DocSystem_5;
+
+export type DocSystem_13Iso = DocSystem_6;
+
+export type DocSystem_13AdditionalProperties = DocSystem_1;
+
+export interface DocSystem_13 {
+  "unix": DocSystem_13Unix;
+  "iso": DocSystem_13Iso;
+  "timezone"?: DocSystem_13Timezone;
 }
 
-export type DocSystemAdditionalProperties = never;
+export type DocSystem_12Version = DocSystem_14;
 
-export type DocSystemUserRole = "admin" | "editor" | "viewer" | "guest";
+export type DocSystem_12UpdatedAt = DocSystem_13;
 
-export type DocSystemUserId = DocSystemUUID;
+export type DocSystem_12CreatedAt = DocSystem_13;
 
-export type DocSystemUserEmail = string;
+export type DocSystem_12AdditionalProperties = DocSystem_1;
 
-export type DocSystemUserDisplayName_1 = null;
-
-export type DocSystemUserDisplayName_0 = string;
-
-export type DocSystemUserDisplayName =
-  DocSystemUserDisplayName_0 |
-  DocSystemUserDisplayName_1;
-
-export type DocSystemUserAdditionalProperties = never;
-
-export interface DocSystemUser {
-  "id": DocSystemUserId;
-  "email": DocSystemUserEmail;
-  "displayName"?: DocSystemUserDisplayName;
-  "role"?: DocSystemUserRole;
+export interface DocSystem_12 {
+  "createdAt"?: DocSystem_12CreatedAt;
+  "updatedAt"?: DocSystem_12UpdatedAt;
+  "version"?: DocSystem_12Version;
 }
 
-export type DocSystemUUID = string;
+export type DocSystem_11 = "markdown" | "html" | "plaintext";
 
-export type DocSystemTimestampUnix = number;
+export type DocSystem_10Summary = DocSystem_5;
 
-export type DocSystemTimestampTimezone_1 = null;
+export type DocSystem_10Format = DocSystem_11;
 
-export type DocSystemTimestampTimezone_0 = string;
+export type DocSystem_10Body = DocSystem_6;
 
-export type DocSystemTimestampTimezone =
-  DocSystemTimestampTimezone_0 |
-  DocSystemTimestampTimezone_1;
+export type DocSystem_10AdditionalProperties = DocSystem_1;
 
-export type DocSystemTimestampIso = string;
-
-export type DocSystemTimestampAdditionalProperties = never;
-
-export interface DocSystemTimestamp {
-  "unix": DocSystemTimestampUnix;
-  "iso": DocSystemTimestampIso;
-  "timezone"?: DocSystemTimestampTimezone;
+export interface DocSystem_10 {
+  "format": DocSystem_10Format;
+  "body": DocSystem_10Body;
+  "summary"?: DocSystem_10Summary;
 }
 
-export interface DocSystem {
-  "document": DocSystemDocument;
-  "permissions": DocSystemPermissions;
-  "history": DocSystemHistory;
-  "relatedDocuments"?: DocSystemRelatedDocuments;
+export type DocSystem_1 = never;
+
+export type DocSystem_0RelatedDocuments = DocSystem_28;
+
+export type DocSystem_0Permissions = DocSystem_25;
+
+export type DocSystem_0History = DocSystem_18;
+
+export type DocSystem_0Document = DocSystem_3;
+
+export type DocSystem_0AdditionalProperties = DocSystem_1;
+
+export interface _DocSystem_0 {
+  "document": DocSystem_0Document;
+  "permissions": DocSystem_0Permissions;
+  "history": DocSystem_0History;
+  "relatedDocuments"?: DocSystem_0RelatedDocuments;
 }
+
+export type DocSystem = DocSystem_0;

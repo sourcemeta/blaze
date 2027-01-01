@@ -1,10 +1,10 @@
 import {
   DocSystem,
-  DocSystemUser,
-  DocSystemTimestamp,
-  DocSystemDocument,
-  DocSystemPermissions,
-  DocSystemHistoryItems
+  DocSystem_4,
+  DocSystem_13,
+  DocSystem_3,
+  DocSystem_25,
+  DocSystem_19
 } from "./expected";
 
 
@@ -31,7 +31,7 @@ const minimal: DocSystem = {
 };
 
 // Valid: User with all fields including role enum
-const userWithRole: DocSystemUser = {
+const userWithRole: DocSystem_4 = {
   id: "user-123",
   email: "user@example.com",
   displayName: "John Doe",
@@ -39,14 +39,14 @@ const userWithRole: DocSystemUser = {
 };
 
 // Valid: User with null displayName (anyOf [string, null])
-const userNullDisplay: DocSystemUser = {
+const userNullDisplay: DocSystem_4 = {
   id: "user-123",
   email: "user@example.com",
   displayName: null
 };
 
 // Invalid: User role must be from enum
-const invalidRole: DocSystemUser = {
+const invalidRole: DocSystem_4 = {
   id: "user-123",
   email: "user@example.com",
   // @ts-expect-error - role must be admin|editor|viewer|guest
@@ -54,14 +54,14 @@ const invalidRole: DocSystemUser = {
 };
 
 // Valid: Timestamp with all fields
-const timestamp: DocSystemTimestamp = {
+const timestamp: DocSystem_13 = {
   unix: 1704067200,
   iso: "2024-01-01T00:00:00Z",
   timezone: "UTC"
 };
 
 // Valid: Timestamp with null timezone
-const timestampNullTz: DocSystemTimestamp = {
+const timestampNullTz: DocSystem_13 = {
   unix: 1704067200,
   iso: "2024-01-01T00:00:00Z",
   timezone: null
@@ -69,26 +69,26 @@ const timestampNullTz: DocSystemTimestamp = {
 
 // Invalid: Timestamp missing required unix
 // @ts-expect-error - unix is required
-const timestampMissingUnix: DocSystemTimestamp = {
+const timestampMissingUnix: DocSystem_13 = {
   iso: "2024-01-01T00:00:00Z"
 };
 
 // Valid: Document with format enum values
-const docMarkdown: DocSystemDocument = {
+const docMarkdown: DocSystem_3 = {
   id: "doc-1",
   title: "Markdown Doc",
   content: { format: "markdown", body: "# Title" },
   author: { id: "user-1", email: "a@b.com" }
 };
 
-const docHtml: DocSystemDocument = {
+const docHtml: DocSystem_3 = {
   id: "doc-2",
   title: "HTML Doc",
   content: { format: "html", body: "<h1>Title</h1>" },
   author: { id: "user-1", email: "a@b.com" }
 };
 
-const docPlaintext: DocSystemDocument = {
+const docPlaintext: DocSystem_3 = {
   id: "doc-3",
   title: "Plain Doc",
   content: { format: "plaintext", body: "Title" },
@@ -96,7 +96,7 @@ const docPlaintext: DocSystemDocument = {
 };
 
 // Invalid: format must be from enum
-const invalidFormat: DocSystemDocument = {
+const invalidFormat: DocSystem_3 = {
   id: "doc-1",
   title: "Doc",
   content: {
@@ -108,14 +108,14 @@ const invalidFormat: DocSystemDocument = {
 };
 
 // Valid: permissions with isPublic boolean enum
-const permissionsPublic: DocSystemPermissions = {
+const permissionsPublic: DocSystem_25 = {
   owner: { id: "user-1", email: "owner@a.com" },
   readers: [],
   editors: [],
   isPublic: true
 };
 
-const permissionsPrivate: DocSystemPermissions = {
+const permissionsPrivate: DocSystem_25 = {
   owner: { id: "user-1", email: "owner@a.com" },
   readers: [],
   editors: [],
@@ -123,7 +123,7 @@ const permissionsPrivate: DocSystemPermissions = {
 };
 
 // Valid: permissions with expiresAt as Timestamp
-const permissionsWithExpiry: DocSystemPermissions = {
+const permissionsWithExpiry: DocSystem_25 = {
   owner: { id: "user-1", email: "owner@a.com" },
   readers: [],
   editors: [],
@@ -131,7 +131,7 @@ const permissionsWithExpiry: DocSystemPermissions = {
 };
 
 // Valid: permissions with expiresAt as null
-const permissionsNoExpiry: DocSystemPermissions = {
+const permissionsNoExpiry: DocSystem_25 = {
   owner: { id: "user-1", email: "owner@a.com" },
   readers: [],
   editors: [],
@@ -139,39 +139,39 @@ const permissionsNoExpiry: DocSystemPermissions = {
 };
 
 // Valid: history item with all action enum values
-const historyCreated: DocSystemHistoryItems = {
+const historyCreated: DocSystem_19 = {
   action: "created",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" }
 };
 
-const historyUpdated: DocSystemHistoryItems = {
+const historyUpdated: DocSystem_19 = {
   action: "updated",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" },
   details: { field: "title", oldValue: "Old", newValue: "New" }
 };
 
-const historyDeleted: DocSystemHistoryItems = {
+const historyDeleted: DocSystem_19 = {
   action: "deleted",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" }
 };
 
-const historyRestored: DocSystemHistoryItems = {
+const historyRestored: DocSystem_19 = {
   action: "restored",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" }
 };
 
-const historyShared: DocSystemHistoryItems = {
+const historyShared: DocSystem_19 = {
   action: "shared",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" }
 };
 
 // Invalid: action must be from enum
-const historyInvalidAction: DocSystemHistoryItems = {
+const historyInvalidAction: DocSystem_19 = {
   // @ts-expect-error - action must be created|updated|deleted|restored|shared
   action: "archived",
   actor: { id: "user-1", email: "a@b.com" },
@@ -179,7 +179,7 @@ const historyInvalidAction: DocSystemHistoryItems = {
 };
 
 // Valid: history with details having number oldValue/newValue
-const historyNumericChange: DocSystemHistoryItems = {
+const historyNumericChange: DocSystem_19 = {
   action: "updated",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" },
@@ -187,7 +187,7 @@ const historyNumericChange: DocSystemHistoryItems = {
 };
 
 // Valid: history with details as null
-const historyNullDetails: DocSystemHistoryItems = {
+const historyNullDetails: DocSystem_19 = {
   action: "created",
   actor: { id: "user-1", email: "a@b.com" },
   timestamp: { unix: 1704067200, iso: "2024-01-01T00:00:00Z" },

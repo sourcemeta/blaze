@@ -1,157 +1,173 @@
-export type SocialPlatformUser = _SocialPlatformUser;
+export type SocialPlatform_0 = _SocialPlatform_0;
 
-export type SocialPlatformSettings = _SocialPlatformSettings;
+export type SocialPlatform_9_1 = SocialPlatform_11;
 
-export type SocialPlatformPostsItems = SocialPlatformPost;
+export type SocialPlatform_9_0 = SocialPlatform_10;
 
-export type SocialPlatformPosts = SocialPlatformPostsItems[];
+export type SocialPlatform_9 =
+  SocialPlatform_9_0 |
+  SocialPlatform_9_1;
 
-export type SocialPlatformPinnedPost_1 = null;
+export type SocialPlatform_8 = string;
 
-export type SocialPlatformPinnedPost_0 = SocialPlatformPost;
+export type SocialPlatform_7Location = SocialPlatform_9;
 
-export type SocialPlatformPinnedPost =
-  SocialPlatformPinnedPost_0 |
-  SocialPlatformPinnedPost_1;
+export type SocialPlatform_7Bio = SocialPlatform_9;
 
-export type SocialPlatformFollowersItems = _SocialPlatformUser;
+export type SocialPlatform_7Avatar = SocialPlatform_8;
 
-export type SocialPlatformFollowers = SocialPlatformFollowersItems[];
+export type SocialPlatform_7AdditionalProperties = SocialPlatform_1;
 
-export type SocialPlatformAdditionalProperties = never;
-
-export type SocialPlatformUserUsername = string;
-
-export type SocialPlatformUserProfile = SocialPlatformProfile;
-
-export type SocialPlatformUserId = SocialPlatformUUID;
-
-export type SocialPlatformUserEmail = SocialPlatformEmail;
-
-export type SocialPlatformUserAdditionalProperties = never;
-
-export interface _SocialPlatformUser {
-  "id": SocialPlatformUserId;
-  "username": SocialPlatformUserUsername;
-  "email": SocialPlatformUserEmail;
-  "profile"?: SocialPlatformUserProfile;
+export interface SocialPlatform_7 {
+  "bio"?: SocialPlatform_7Bio;
+  "avatar"?: SocialPlatform_7Avatar;
+  "location"?: SocialPlatform_7Location;
 }
 
-export type SocialPlatformUUID = string;
+export type SocialPlatform_6 = string;
 
-export type SocialPlatformURL = string;
+export type SocialPlatform_5 = string;
 
-export type SocialPlatformTheme = "light" | "dark" | "system";
+export type SocialPlatform_4Username = SocialPlatform_10;
 
-export type SocialPlatformTagSlug = string;
+export type SocialPlatform_4Profile = SocialPlatform_7;
 
-export type SocialPlatformTagName = string;
+export type SocialPlatform_4Id = SocialPlatform_6;
 
-export type SocialPlatformTagAdditionalProperties = never;
+export type SocialPlatform_4Email = SocialPlatform_5;
 
-export interface SocialPlatformTag {
-  "name": SocialPlatformTagName;
-  "slug"?: SocialPlatformTagSlug;
+export type SocialPlatform_4AdditionalProperties = SocialPlatform_1;
+
+export interface SocialPlatform_4 {
+  "id": SocialPlatform_4Id;
+  "username": SocialPlatform_4Username;
+  "email": SocialPlatform_4Email;
+  "profile"?: SocialPlatform_4Profile;
 }
 
-export type SocialPlatformSettingsTheme = SocialPlatformTheme;
+export type SocialPlatform_3Items = SocialPlatform_4;
 
-export type SocialPlatformSettingsPrivacy = SocialPlatformPrivacySettings;
+export type SocialPlatform_3 = SocialPlatform_3Items[];
 
-export type SocialPlatformSettingsNotifications = SocialPlatformNotificationSettings;
+export type SocialPlatform_22 = "light" | "dark" | "system";
 
-export type SocialPlatformSettingsAdditionalProperties = never;
+export type SocialPlatform_21ShowEmail = SocialPlatform_20;
 
-export interface _SocialPlatformSettings {
-  "theme"?: SocialPlatformSettingsTheme;
-  "notifications"?: SocialPlatformSettingsNotifications;
-  "privacy"?: SocialPlatformSettingsPrivacy;
+export type SocialPlatform_21ProfileVisible = SocialPlatform_20;
+
+export type SocialPlatform_21AdditionalProperties = SocialPlatform_1;
+
+export interface SocialPlatform_21 {
+  "profileVisible"?: SocialPlatform_21ProfileVisible;
+  "showEmail"?: SocialPlatform_21ShowEmail;
 }
 
-export type SocialPlatformProfileLocation_1 = null;
+export type SocialPlatform_20 = boolean;
 
-export type SocialPlatformProfileLocation_0 = string;
+export type SocialPlatform_19Sms = SocialPlatform_20;
 
-export type SocialPlatformProfileLocation =
-  SocialPlatformProfileLocation_0 |
-  SocialPlatformProfileLocation_1;
+export type SocialPlatform_19Push = SocialPlatform_20;
 
-export type SocialPlatformProfileBio_1 = null;
+export type SocialPlatform_19Email = SocialPlatform_20;
 
-export type SocialPlatformProfileBio_0 = string;
+export type SocialPlatform_19AdditionalProperties = SocialPlatform_1;
 
-export type SocialPlatformProfileBio =
-  SocialPlatformProfileBio_0 |
-  SocialPlatformProfileBio_1;
-
-export type SocialPlatformProfileAvatar = SocialPlatformURL;
-
-export type SocialPlatformProfileAdditionalProperties = never;
-
-export interface SocialPlatformProfile {
-  "bio"?: SocialPlatformProfileBio;
-  "avatar"?: SocialPlatformProfileAvatar;
-  "location"?: SocialPlatformProfileLocation;
+export interface SocialPlatform_19 {
+  "email"?: SocialPlatform_19Email;
+  "push"?: SocialPlatform_19Push;
+  "sms"?: SocialPlatform_19Sms;
 }
 
-export type SocialPlatformPrivacySettingsShowEmail = boolean;
+export type SocialPlatform_18Theme = SocialPlatform_22;
 
-export type SocialPlatformPrivacySettingsProfileVisible = boolean;
+export type SocialPlatform_18Privacy = SocialPlatform_21;
 
-export type SocialPlatformPrivacySettingsAdditionalProperties = never;
+export type SocialPlatform_18Notifications = SocialPlatform_19;
 
-export interface SocialPlatformPrivacySettings {
-  "profileVisible"?: SocialPlatformPrivacySettingsProfileVisible;
-  "showEmail"?: SocialPlatformPrivacySettingsShowEmail;
+export type SocialPlatform_18AdditionalProperties = SocialPlatform_1;
+
+export interface SocialPlatform_18 {
+  "theme"?: SocialPlatform_18Theme;
+  "notifications"?: SocialPlatform_18Notifications;
+  "privacy"?: SocialPlatform_18Privacy;
 }
 
-export type SocialPlatformPostStatus = "draft" | "published" | "archived";
+export type SocialPlatform_17Items = SocialPlatform_13;
 
-export type SocialPlatformPostTitle = string;
+export type SocialPlatform_17 = SocialPlatform_17Items[];
 
-export type SocialPlatformPostTagsItems = SocialPlatformTag;
+export type SocialPlatform_16Slug = SocialPlatform_10;
 
-export type SocialPlatformPostTags = SocialPlatformPostTagsItems[];
+export type SocialPlatform_16Name = SocialPlatform_10;
 
-export type _SocialPlatformPostStatus = SocialPlatformPostStatus;
+export type SocialPlatform_16AdditionalProperties = SocialPlatform_1;
 
-export type SocialPlatformPostId = SocialPlatformUUID;
-
-export type SocialPlatformPostContent = string;
-
-export type SocialPlatformPostAuthor = _SocialPlatformUser;
-
-export type SocialPlatformPostAdditionalProperties = never;
-
-export interface SocialPlatformPost {
-  "id": SocialPlatformPostId;
-  "title": SocialPlatformPostTitle;
-  "content"?: SocialPlatformPostContent;
-  "author": SocialPlatformPostAuthor;
-  "tags"?: SocialPlatformPostTags;
-  "status"?: _SocialPlatformPostStatus;
+export interface SocialPlatform_16 {
+  "name": SocialPlatform_16Name;
+  "slug"?: SocialPlatform_16Slug;
 }
 
-export type SocialPlatformNotificationSettingsSms = boolean;
+export type SocialPlatform_15Items = SocialPlatform_16;
 
-export type SocialPlatformNotificationSettingsPush = boolean;
+export type SocialPlatform_15 = SocialPlatform_15Items[];
 
-export type SocialPlatformNotificationSettingsEmail = boolean;
+export type SocialPlatform_14 = "draft" | "published" | "archived";
 
-export type SocialPlatformNotificationSettingsAdditionalProperties = never;
+export type SocialPlatform_13Title = SocialPlatform_10;
 
-export interface SocialPlatformNotificationSettings {
-  "email"?: SocialPlatformNotificationSettingsEmail;
-  "push"?: SocialPlatformNotificationSettingsPush;
-  "sms"?: SocialPlatformNotificationSettingsSms;
+export type SocialPlatform_13Tags = SocialPlatform_15;
+
+export type SocialPlatform_13Status = SocialPlatform_14;
+
+export type SocialPlatform_13Id = SocialPlatform_6;
+
+export type SocialPlatform_13Content = SocialPlatform_10;
+
+export type SocialPlatform_13Author = SocialPlatform_4;
+
+export type SocialPlatform_13AdditionalProperties = SocialPlatform_1;
+
+export interface SocialPlatform_13 {
+  "id": SocialPlatform_13Id;
+  "title": SocialPlatform_13Title;
+  "content"?: SocialPlatform_13Content;
+  "author": SocialPlatform_13Author;
+  "tags"?: SocialPlatform_13Tags;
+  "status"?: SocialPlatform_13Status;
 }
 
-export type SocialPlatformEmail = string;
+export type SocialPlatform_12_1 = SocialPlatform_11;
 
-export interface SocialPlatform {
-  "user": SocialPlatformUser;
-  "posts": SocialPlatformPosts;
-  "settings": SocialPlatformSettings;
-  "followers"?: SocialPlatformFollowers;
-  "pinnedPost"?: SocialPlatformPinnedPost;
+export type SocialPlatform_12_0 = SocialPlatform_13;
+
+export type SocialPlatform_12 =
+  SocialPlatform_12_0 |
+  SocialPlatform_12_1;
+
+export type SocialPlatform_11 = null;
+
+export type SocialPlatform_10 = string;
+
+export type SocialPlatform_1 = never;
+
+export type SocialPlatform_0User = SocialPlatform_4;
+
+export type SocialPlatform_0Settings = SocialPlatform_18;
+
+export type SocialPlatform_0Posts = SocialPlatform_17;
+
+export type SocialPlatform_0PinnedPost = SocialPlatform_12;
+
+export type SocialPlatform_0Followers = SocialPlatform_3;
+
+export type SocialPlatform_0AdditionalProperties = SocialPlatform_1;
+
+export interface _SocialPlatform_0 {
+  "user": SocialPlatform_0User;
+  "posts": SocialPlatform_0Posts;
+  "settings": SocialPlatform_0Settings;
+  "followers"?: SocialPlatform_0Followers;
+  "pinnedPost"?: SocialPlatform_0PinnedPost;
 }
+
+export type SocialPlatform = SocialPlatform_0;

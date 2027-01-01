@@ -6,10 +6,12 @@
   },
   "expected": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "allOf": [
-      { "type": "number" },
-      { "type": "string", "minLength": 0 }
-    ]
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "allOf": [ { "$ref": "#/$defs/1" }, { "$ref": "#/$defs/2" } ] },
+      "1": { "type": "number" },
+      "2": { "type": "string", "minLength": 0 }
+    }
   },
   "examples": [],
   "counterExamples": [

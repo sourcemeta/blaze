@@ -1,6 +1,6 @@
 import {
   ColorScheme,
-  ColorSchemeColor
+  ColorScheme_3
 } from "./expected";
 
 // Valid: minimal required fields
@@ -17,7 +17,7 @@ const complete: ColorScheme = {
 };
 
 // Valid: color with optional alpha
-const colorWithAlpha: ColorSchemeColor = {
+const colorWithAlpha: ColorScheme_3 = {
   r: 128,
   g: 128,
   b: 128,
@@ -25,7 +25,7 @@ const colorWithAlpha: ColorSchemeColor = {
 };
 
 // Valid: color without alpha
-const colorWithoutAlpha: ColorSchemeColor = {
+const colorWithoutAlpha: ColorScheme_3 = {
   r: 0,
   g: 0,
   b: 0
@@ -33,27 +33,27 @@ const colorWithoutAlpha: ColorSchemeColor = {
 
 // Invalid: missing required r
 // @ts-expect-error
-const missingR: ColorSchemeColor = {
+const missingR: ColorScheme_3 = {
   g: 255,
   b: 255
 };
 
 // Invalid: missing required g
 // @ts-expect-error
-const missingG: ColorSchemeColor = {
+const missingG: ColorScheme_3 = {
   r: 255,
   b: 255
 };
 
 // Invalid: missing required b
 // @ts-expect-error
-const missingB: ColorSchemeColor = {
+const missingB: ColorScheme_3 = {
   r: 255,
   g: 255
 };
 
 // Invalid: r must be number
-const invalidR: ColorSchemeColor = {
+const invalidR: ColorScheme_3 = {
   // @ts-expect-error
   r: "255",
   g: 0,
@@ -61,7 +61,7 @@ const invalidR: ColorSchemeColor = {
 };
 
 // Invalid: alpha must be number
-const invalidAlpha: ColorSchemeColor = {
+const invalidAlpha: ColorScheme_3 = {
   r: 255,
   g: 0,
   b: 0,
@@ -70,7 +70,7 @@ const invalidAlpha: ColorSchemeColor = {
 };
 
 // Invalid: extra property on color (additionalProperties: false)
-const invalidColorExtra: ColorSchemeColor = {
+const invalidColorExtra: ColorScheme_3 = {
   r: 255,
   g: 0,
   b: 0,

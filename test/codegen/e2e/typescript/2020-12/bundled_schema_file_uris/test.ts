@@ -1,7 +1,7 @@
 import {
   Response,
-  ResponseUser,
-  ResponseMetadata
+  Response_3,
+  Response_6
 } from "./expected";
 
 
@@ -27,13 +27,13 @@ const minimalResponse: Response = {
 };
 
 // Valid: user object directly
-const user: ResponseUser = {
+const user: Response_3 = {
   id: 42,
   name: "Test User"
 };
 
 // Valid: metadata object
-const metadata: ResponseMetadata = {
+const metadata: Response_6 = {
   timestamp: "2024-01-15",
   version: 2
 };

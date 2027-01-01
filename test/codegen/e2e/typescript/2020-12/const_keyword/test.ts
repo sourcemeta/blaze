@@ -1,4 +1,4 @@
-import { ConstTest, ConstTestNested } from "./expected";
+import { ConstTest, ConstTest_6 } from "./expected";
 
 
 // Valid: all required fields with exact const values
@@ -165,9 +165,9 @@ const nestedExtraProperty: ConstTest = {
 };
 
 // Test standalone nested type
-const nested1: ConstTestNested = {};
-const nested2: ConstTestNested = { fixedValue: "fixed" };
-const nested3: ConstTestNested = { fixedNumber: 100 };
-const nested4: ConstTestNested = { fixedValue: "fixed", fixedNumber: 100 };
+const nested1: ConstTest_6 = {};
+const nested2: ConstTest_6 = { fixedValue: "fixed" };
+const nested3: ConstTest_6 = { fixedNumber: 100 };
+const nested4: ConstTest_6 = { fixedValue: "fixed", fixedNumber: 100 };
 // @ts-expect-error - fixedValue must be "fixed"
-const invalidNested: ConstTestNested = { fixedValue: "wrong" };
+const invalidNested: ConstTest_6 = { fixedValue: "wrong" };

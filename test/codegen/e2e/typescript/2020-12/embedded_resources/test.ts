@@ -1,4 +1,4 @@
-import { DocumentSystem, _DocumentSystemItem } from "./expected";
+import { DocumentSystem, DocumentSystem_3 } from "./expected";
 
 
 // Valid: minimal
@@ -41,6 +41,6 @@ const invalidRootExtra: DocumentSystem = {
 };
 
 // Test standalone Item type
-const validItem: _DocumentSystemItem = { name: "standalone" };
+const validItem: DocumentSystem_3 = { name: "standalone" };
 // @ts-expect-error
-const invalidItem: _DocumentSystemItem = { name: 123 };
+const invalidItem: DocumentSystem_3 = { name: 123 };

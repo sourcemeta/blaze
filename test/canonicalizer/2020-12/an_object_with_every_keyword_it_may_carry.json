@@ -1,0 +1,71 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "properties": { "a": { "type": "integer" } },
+    "patternProperties": { "^x-": { "type": "string" } },
+    "additionalProperties": false,
+    "propertyNames": { "maxLength": 4 },
+    "required": [ "a" ],
+    "minProperties": 1,
+    "maxProperties": 3
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": { "a": { "$ref": "#/$defs/4" } },
+        "patternProperties": { "^x-": { "$ref": "#/$defs/3" } },
+        "additionalProperties": { "$ref": "#/$defs/1" },
+        "propertyNames": { "$ref": "#/$defs/5" },
+        "required": [ "a" ],
+        "minProperties": 1,
+        "maxProperties": 3
+      },
+      "1": { "not": { "$ref": "#/$defs/2" } },
+      "2": true,
+      "3": { "type": "string", "minLength": 0 },
+      "4": { "type": "integer", "multipleOf": 1 },
+      "5": {
+        "anyOf": [
+          { "$ref": "#/$defs/6" },
+          { "$ref": "#/$defs/7" },
+          { "$ref": "#/$defs/8" },
+          { "$ref": "#/$defs/9" },
+          { "$ref": "#/$defs/10" },
+          { "$ref": "#/$defs/11" }
+        ]
+      },
+      "6": { "enum": [ null ] },
+      "7": { "enum": [ false, true ] },
+      "8": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/2" },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": { "$ref": "#/$defs/2" }
+      },
+      "9": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/2" },
+        "minContains": 0,
+        "items": { "$ref": "#/$defs/2" }
+      },
+      "10": { "type": "string", "maxLength": 4, "minLength": 0 },
+      "11": { "type": "number" }
+    }
+  },
+  "examples": [ { "a": 1 }, { "a": 1, "x-b": "s" } ],
+  "counterExamples": [
+    {},
+    { "a": "s" },
+    { "a": 1, "z": 1 },
+    { "a": 1, "x-b": 1 },
+    { "a": 1, "x-toolong": "s" }
+  ]
+}

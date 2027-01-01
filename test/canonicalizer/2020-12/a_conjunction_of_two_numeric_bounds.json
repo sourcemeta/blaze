@@ -1,0 +1,13 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "type": "integer" }, { "minimum": 0 } ]
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": { "0": { "type": "integer", "minimum": 0, "multipleOf": 1 } }
+  },
+  "examples": [ 0, 1 ],
+  "counterExamples": [ -1, 1.5, "a", null ]
+}

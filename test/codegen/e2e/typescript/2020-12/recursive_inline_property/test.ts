@@ -1,4 +1,4 @@
-import { Chain, ChainHead } from "./expected";
+import { Chain, Chain_3 } from "./expected";
 
 
 // Valid: a chain of one link
@@ -22,7 +22,7 @@ const several: Chain = {
 };
 
 // Valid: a link on its own, named by the type the property declares
-const link: ChainHead = {
+const link: Chain_3 = {
   value: "link",
   next: {
     value: "next"

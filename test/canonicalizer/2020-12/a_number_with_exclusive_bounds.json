@@ -1,0 +1,17 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "number",
+    "exclusiveMinimum": 0,
+    "exclusiveMaximum": 10
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 10 }
+    }
+  },
+  "examples": [ 0.5, 9.5, 5 ],
+  "counterExamples": [ 0, 10, "5", null, [], {} ]
+}

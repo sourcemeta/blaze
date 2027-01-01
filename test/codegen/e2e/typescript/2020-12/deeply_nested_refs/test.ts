@@ -1,9 +1,9 @@
 import {
   ApiResponse,
-  ApiResponseEntity,
-  ApiResponseEntityAttributes,
-  ApiResponsePaginationInfo,
-  ApiResponseAppliedFilters
+  ApiResponse_15,
+  ApiResponse_16,
+  ApiResponse_26,
+  ApiResponse_4
 } from "./expected";
 
 
@@ -59,7 +59,7 @@ const invalidStatus: ApiResponse = {
 };
 
 // Valid: Entity with type enum
-const validEntity: ApiResponseEntity = {
+const validEntity: ApiResponse_15 = {
   id: "user-1",
   type: "user",
   attributes: {
@@ -69,7 +69,7 @@ const validEntity: ApiResponseEntity = {
 };
 
 // Invalid: Entity type must be from enum
-const invalidEntityType: ApiResponseEntity = {
+const invalidEntityType: ApiResponse_15 = {
   id: "e1",
   // @ts-expect-error - type must be user|organization|resource
   type: "admin",
@@ -77,7 +77,7 @@ const invalidEntityType: ApiResponseEntity = {
 };
 
 // Valid: Entity with relationships including additionalProperties
-const entityWithRelationships: ApiResponseEntity = {
+const entityWithRelationships: ApiResponse_15 = {
   id: "org-1",
   type: "organization",
   attributes: { name: "Acme Corp", createdAt: "2024-01-01" },
@@ -94,7 +94,7 @@ const entityWithRelationships: ApiResponseEntity = {
 };
 
 // Valid: EntityAttributes with metadata (additionalProperties: string|number|boolean)
-const attributesWithMetadata: ApiResponseEntityAttributes = {
+const attributesWithMetadata: ApiResponse_16 = {
   name: "Test Entity",
   createdAt: "2024-01-01",
   description: "A test entity",
@@ -108,7 +108,7 @@ const attributesWithMetadata: ApiResponseEntityAttributes = {
 };
 
 // Invalid: metadata values must be string|number|boolean, not object
-const invalidMetadata: ApiResponseEntityAttributes = {
+const invalidMetadata: ApiResponse_16 = {
   name: "test",
   createdAt: "2024-01-01",
   metadata: {
@@ -118,7 +118,7 @@ const invalidMetadata: ApiResponseEntityAttributes = {
 };
 
 // Invalid: metadata values must be string|number|boolean, not array
-const invalidMetadataArray: ApiResponseEntityAttributes = {
+const invalidMetadataArray: ApiResponse_16 = {
   name: "test",
   createdAt: "2024-01-01",
   metadata: {
@@ -128,7 +128,7 @@ const invalidMetadataArray: ApiResponseEntityAttributes = {
 };
 
 // Valid: PaginationInfo with boolean enum fields
-const pagination: ApiResponsePaginationInfo = {
+const pagination: ApiResponse_26 = {
   page: 1,
   pageSize: 20,
   totalItems: 100,
@@ -138,37 +138,37 @@ const pagination: ApiResponsePaginationInfo = {
 };
 
 // Valid: AppliedFilters with sortBy enum including null
-const filters: ApiResponseAppliedFilters = {
+const filters: ApiResponse_4 = {
   search: "query",
   sortBy: "name",
   sortOrder: "asc"
 };
 
 // Valid: sortBy can be null (it's in the enum)
-const filtersWithNullSort: ApiResponseAppliedFilters = {
+const filtersWithNullSort: ApiResponse_4 = {
   sortBy: null,
   sortOrder: "desc"
 };
 
 // Invalid: sortBy must be from enum
-const invalidSortBy: ApiResponseAppliedFilters = {
+const invalidSortBy: ApiResponse_4 = {
   // @ts-expect-error - sortBy must be name|createdAt|updatedAt|null
   sortBy: "id"
 };
 
 // Invalid: sortOrder must be asc or desc
-const invalidSortOrder: ApiResponseAppliedFilters = {
+const invalidSortOrder: ApiResponse_4 = {
   // @ts-expect-error - sortOrder must be asc|desc
   sortOrder: "random"
 };
 
 // Valid: types array with enum items
-const filtersWithTypes: ApiResponseAppliedFilters = {
+const filtersWithTypes: ApiResponse_4 = {
   types: [ "user", "organization" ]
 };
 
 // Invalid: types must be from enum
-const invalidTypes: ApiResponseAppliedFilters = {
+const invalidTypes: ApiResponse_4 = {
   // @ts-expect-error - type items must be user|organization|resource
   types: [ "user", "admin" ]
 };

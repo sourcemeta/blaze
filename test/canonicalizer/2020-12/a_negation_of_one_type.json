@@ -1,0 +1,16 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "not": { "type": "string" }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": { "not": { "$ref": "#/$defs/1" } },
+      "1": { "type": "string", "minLength": 0 }
+    }
+  },
+  "examples": [ 1, null, [], {}, true ],
+  "counterExamples": [ "", "a" ]
+}

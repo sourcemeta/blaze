@@ -265,13 +265,14 @@ inline auto unsatisfiable_schema(const SchemaVocabularies &vocabularies)
   // Draft 6 does have boolean schemas, but the graph form needs a document
   // it can wrap, and a bare boolean carries neither `$schema` nor a node to
   // point at. Negating the schema that every instance satisfies says the
-  // same thing in a shape the form can hold. 2019-09 takes the same form, and
-  // `false_to_negation` says so too by rewriting the boolean wherever one is
-  // written by hand
+  // same thing in a shape the form can hold. The two modern dialects take the
+  // same form, and `false_to_negation` says so too by rewriting the boolean
+  // wherever one is written by hand
   if (vocabularies.contains_any(
           {SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_6,
            SchemaVocabularies::Known::JSON_SCHEMA_DRAFT_7,
-           SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR})) {
+           SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR})) {
     auto result{sourcemeta::core::JSON::make_object()};
     result.assign("not", sourcemeta::core::JSON{true});
     return result;
@@ -714,7 +715,10 @@ dependent_schemas_without_validation(const sourcemeta::core::JSON &schema,
 /// The leading run of array indexes that a schema evaluates. The 2019-09
 /// applicator vocabulary feeds `unevaluatedItems` from the `items` and
 /// `additionalItems` annotations alone, and both of those name a prefix, so one
-/// length says everything the keyword is able to read
+/// length says everything the keyword is able to read. 2020-12 renames the two
+/// and adds `contains`, whose annotation names the indexes it matched rather
+/// than a run of them, so what one of those evaluates is reported apart from
+/// this rather than counted into the run
 struct ItemReach {
   std::size_t prefix{0};
   bool every{false};
@@ -768,29 +772,73 @@ inline auto everything_evaluated() -> ItemReachBounds {
                          .upper = ItemReach{.prefix = 0, .every = true}};
 }
 
-/// What the `items` and `additionalItems` of one schema object evaluate on
-/// their own, leaving whatever its in-place applicators contribute aside
-inline auto stated_item_reach(const sourcemeta::core::JSON &schema)
-    -> ItemReach {
-  const auto *items{schema.try_at("items")};
-  if (items == nullptr) {
+/// The keyword a dialect names array positions with, and the one it names
+/// whatever follows them with. Every dialect up to 2019-09 writes the positions
+/// as an array under `items` and the rest under `additionalItems`. 2020-12
+/// gives each shape a keyword of its own, so the positions move to
+/// `prefixItems` and `items` becomes the one that speaks for the rest
+struct ItemSpelling {
+  sourcemeta::core::JSON::String positional;
+  sourcemeta::core::JSON::String rest;
+};
+
+inline auto item_spelling_of(const SchemaVocabularies &vocabularies)
+    -> ItemSpelling {
+  if (vocabularies.contains(
+          SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR)) {
+    return ItemSpelling{.positional = "prefixItems", .rest = "items"};
+  }
+
+  return ItemSpelling{.positional = "items", .rest = "additionalItems"};
+}
+
+/// What the positional keyword of one schema object and the one that speaks for
+/// the rest evaluate on their own, leaving whatever its in-place applicators
+/// contribute aside. Nothing comes back where the two are spelled in a way the
+/// dialect does not allow, since what such a document evaluates is not settled
+inline auto stated_item_reach(const sourcemeta::core::JSON &schema,
+                              const ItemSpelling &spelling)
+    -> std::optional<ItemReach> {
+  const auto *positions{schema.try_at(spelling.positional)};
+  const auto states_rest{schema.defines(spelling.rest)};
+
+  // 2020-12 gives the positions a keyword of their own, which takes nothing but
+  // an array, and what speaks for the rest takes nothing but a single subschema
+  if (spelling.positional == "prefixItems") {
+    if (positions != nullptr && !positions->is_array()) {
+      return std::nullopt;
+    }
+
+    // Between the positions and the rest nothing is left over, and what speaks
+    // for the rest says so on its own where no positions sit before it
+    if (states_rest) {
+      return ItemReach{.prefix = 0, .every = true};
+    }
+
+    return positions == nullptr
+               ? ItemReach{}
+               : ItemReach{.prefix = positions->size(), .every = false};
+  }
+
+  if (positions == nullptr) {
     return ItemReach{};
   }
 
-  // A schema in this position applies to every index, which the dialect lets an
-  // implementation report as a boolean
-  if (!items->is_array()) {
+  // One keyword holds both shapes here, and a schema in that position applies
+  // to every index, which the dialect lets an implementation report as a
+  // boolean
+  if (!positions->is_array()) {
     return ItemReach{.prefix = 0, .every = true};
   }
 
-  // Past the tuple, `additionalItems` takes every index that is left. The
-  // dialect ignores it outright when there is no tuple for it to sit past,
-  // which is why this reads the two together rather than each on its own
-  if (schema.defines("additionalItems")) {
+  // Past the positions, what speaks for the rest takes every index that is
+  // left. The dialect ignores it outright when there is nothing for it to sit
+  // past, which is why this reads the two together rather than each on its own
+  if (states_rest) {
     return ItemReach{.prefix = 0, .every = true};
   }
 
-  return ItemReach{.prefix = items->size(), .every = false};
+  return ItemReach{.prefix = positions->size(), .every = false};
 }
 
 /// The members of an object that a schema evaluates. The 2019-09 applicator
@@ -1074,7 +1122,8 @@ inline auto item_reach_of(
     const bool count_own_unevaluated_items,
     std::set<sourcemeta::core::Pointer> visiting,
     std::vector<sourcemeta::core::Pointer> *const branching = nullptr,
-    const sourcemeta::core::Pointer &prefix = sourcemeta::core::Pointer{})
+    const sourcemeta::core::Pointer &prefix = sourcemeta::core::Pointer{},
+    std::vector<sourcemeta::core::Pointer> *const matching = nullptr)
     -> std::optional<ItemReachBounds> {
   const auto current{sourcemeta::core::to_pointer(location.pointer)};
   if (!visiting.insert(current).second) {
@@ -1090,12 +1139,12 @@ inline auto item_reach_of(
 
   // Older dialects grow an implicit `items` as this very pass canonicalises
   // them, which would widen a run that has already been read, and a dialect
-  // that states neither keyword leaves both unknown, so they ask nothing of
-  // any index. A later dialect spells its tuple another way, which this reads
-  // as the schema that stands for every index rather than as the run it is.
-  // Only the dialect whose spelling this speaks answers here
-  if (!vocabularies.contains(
-          SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR)) {
+  // that states none of these keywords leaves them all unknown, so they ask
+  // nothing of any index. Only the two dialects that feed the keyword off
+  // annotations answer here
+  if (!vocabularies.contains_any(
+          {SchemaVocabularies::Known::JSON_SCHEMA_2019_09_APPLICATOR,
+           SchemaVocabularies::Known::JSON_SCHEMA_2020_12_APPLICATOR})) {
     return std::nullopt;
   }
 
@@ -1109,16 +1158,48 @@ inline auto item_reach_of(
     return everything_evaluated();
   }
 
-  // A tuple of no entries applies no subschema, so it states no annotation for
-  // `additionalItems` to sit past, and the dialect says nothing about what an
-  // absent annotation means there
-  const auto *items{schema.try_at("items")};
-  if (items != nullptr && items->is_array() && items->empty()) {
+  const auto spelling{item_spelling_of(vocabularies)};
+
+  // 2020-12 also feeds the keyword off `contains`, which annotates the indexes
+  // it matched rather than a run of them, and which of those it matches is a
+  // question about the instance rather than about the schema. One that matches
+  // whatever it is given therefore leaves no index over. Any other is reported
+  // to the caller, which reads it as a further way for one index to have been
+  // evaluated rather than as part of the run. Only the ones applying wherever
+  // this schema does are reported here, since a `contains` that applies only
+  // when a branch holds says nothing about an index when that branch does not,
+  // and one of those is reported under the branch that decides it instead
+  if (spelling.positional == "prefixItems" && schema.defines("contains")) {
+    const auto &matcher{schema.at("contains")};
+    if (matcher.is_boolean() && matcher.to_boolean()) {
+      return everything_evaluated();
+    }
+
+    if (matching == nullptr) {
+      return std::nullopt;
+    }
+
+    const auto site{current.concat(sourcemeta::core::Pointer{"contains"})};
+    if (!std::ranges::contains(*matching, site)) {
+      matching->push_back(site);
+    }
+  }
+
+  // A run of no entries applies no subschema, so it states no annotation for
+  // whatever speaks for the rest to sit past, and the dialect says nothing
+  // about what an absent annotation means there
+  const auto *positions{schema.try_at(spelling.positional)};
+  if (positions != nullptr && positions->is_array() && positions->empty()) {
     return std::nullopt;
   }
 
-  const auto stated{stated_item_reach(schema)};
-  auto bounds{ItemReachBounds{.lower = stated, .upper = stated}};
+  const auto stated{stated_item_reach(schema, spelling)};
+  if (!stated.has_value()) {
+    return std::nullopt;
+  }
+
+  auto bounds{
+      ItemReachBounds{.lower = stated.value(), .upper = stated.value()}};
 
   for (const auto &entry : schema.as_object()) {
     const auto keyword_type{walker(entry.first, vocabularies).type};
@@ -1140,10 +1221,13 @@ inline auto item_reach_of(
         return std::nullopt;
       }
 
+      // A reference applies wherever the schema stating it does, so a
+      // `contains` it reaches is as unconditional as one stated here
       const auto &target_location{target.second.value().get()};
       const auto nested{item_reach_of(
           root, frame, walker, resolver, target_location, true, visiting,
-          branching, sourcemeta::core::to_pointer(target_location.pointer))};
+          branching, sourcemeta::core::to_pointer(target_location.pointer),
+          matching)};
       if (!nested.has_value()) {
         return std::nullopt;
       }
@@ -1167,8 +1251,8 @@ inline auto item_reach_of(
 
         const auto nested{item_reach_of(
             root, frame, walker, resolver, branch.value().get(), true, visiting,
-            branching,
-            prefix.concat(sourcemeta::core::Pointer{"allOf", index}))};
+            branching, prefix.concat(sourcemeta::core::Pointer{"allOf", index}),
+            matching)};
         if (!nested.has_value()) {
           return std::nullopt;
         }
@@ -1518,6 +1602,18 @@ struct ReachWitness {
   ItemReach reach;
 };
 
+/// A `contains` that excuses whichever indexes it matched, and the schemas that
+/// all have to hold for it to excuse anything at all. One stated beside the
+/// keyword, or reached from there by a reference or an `allOf`, applies
+/// wherever the keyword does and so states no terms. The site is named rather
+/// than copied, since whether it may be copied is a question about where it is
+/// going
+struct ReachMatcher {
+  std::vector<WitnessTerm> terms;
+  sourcemeta::core::Pointer pointer;
+  sourcemeta::core::JSON schema{sourcemeta::core::JSON::make_object()};
+};
+
 /// Read a schema as one term of a witness. A term is copied wherever an index
 /// it answers for is spoken about, so one carrying a base of its own would
 /// spell that base as many times over, while a name it declares can be dropped
@@ -1583,7 +1679,8 @@ inline auto collect_reach_witnesses(
     const std::vector<WitnessTerm> &context,
     const SchemaFrame::Location &destination,
     const std::set<sourcemeta::core::Pointer> &collecting,
-    std::vector<ReachWitness> &witnesses, ItemReach &unconditional) -> bool {
+    std::vector<ReachWitness> &witnesses, ItemReach &unconditional,
+    std::vector<ReachMatcher> &matchers) -> bool {
   for (const auto &set : branching) {
     if (set.empty() || !set.at(set.size() - 1).is_property()) {
       return false;
@@ -1654,18 +1751,27 @@ inline auto collect_reach_witnesses(
           continue;
         }
 
+        // A `contains` reached here excuses an index only where this side
+        // holds, which is what the terms in force say, so each is reported
+        // under them rather than on its own
         std::vector<sourcemeta::core::Pointer> inner;
+        std::vector<sourcemeta::core::Pointer> sites;
         const auto nested{item_reach_of(root, frame, walker, resolver,
                                         located.value().get(), true, {}, &inner,
-                                        part)};
+                                        part, &sites)};
         if (!nested.has_value() || !item_reach_is_determinate(nested.value())) {
           return false;
         }
 
+        for (const auto &site : sites) {
+          matchers.push_back(ReachMatcher{.terms = terms, .pointer = site});
+        }
+
         reach = wider_item_reach(reach, nested.value().lower);
-        if (!inner.empty() && !collect_reach_witnesses(
-                                  root, frame, walker, resolver, inner, terms,
-                                  destination, path, witnesses, reach)) {
+        if (!inner.empty() &&
+            !collect_reach_witnesses(root, frame, walker, resolver, inner,
+                                     terms, destination, path, witnesses, reach,
+                                     matchers)) {
           return false;
         }
       }

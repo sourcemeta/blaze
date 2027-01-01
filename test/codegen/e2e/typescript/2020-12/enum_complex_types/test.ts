@@ -1,9 +1,9 @@
 import {
   ComplexEnum,
-  ComplexEnumStatus,
-  ComplexEnumCoordinates,
-  ComplexEnumFixedConfig,
-  ComplexEnumFixedList
+  ComplexEnum_6,
+  ComplexEnum_3,
+  ComplexEnum_4,
+  ComplexEnum_5
 } from "./expected";
 
 
@@ -116,22 +116,22 @@ const extraProperty: ComplexEnum = {
 };
 
 // Test standalone types
-const validStatus1: ComplexEnumStatus = { code: 200, message: "OK" };
-const validStatus2: ComplexEnumStatus = { code: 404, message: "Not Found" };
-const validStatus3: ComplexEnumStatus = { code: 500, message: "Internal Server Error" };
+const validStatus1: ComplexEnum_6 = { code: 200, message: "OK" };
+const validStatus2: ComplexEnum_6 = { code: 404, message: "Not Found" };
+const validStatus3: ComplexEnum_6 = { code: 500, message: "Internal Server Error" };
 // @ts-expect-error - must be one of the enum values
-const invalidStatusStandalone: ComplexEnumStatus = { code: 201, message: "Created" };
+const invalidStatusStandalone: ComplexEnum_6 = { code: 201, message: "Created" };
 
-const validCoords1: ComplexEnumCoordinates = [ 0, 0 ];
-const validCoords2: ComplexEnumCoordinates = [ 1, 1 ];
-const validCoords3: ComplexEnumCoordinates = [ -1, -1 ];
+const validCoords1: ComplexEnum_3 = [ 0, 0 ];
+const validCoords2: ComplexEnum_3 = [ 1, 1 ];
+const validCoords3: ComplexEnum_3 = [ -1, -1 ];
 // @ts-expect-error - must be one of the enum values
-const invalidCoordsStandalone: ComplexEnumCoordinates = [ 0, 1 ];
+const invalidCoordsStandalone: ComplexEnum_3 = [ 0, 1 ];
 
-const validConfig: ComplexEnumFixedConfig = { enabled: true, maxRetries: 3 };
+const validConfig: ComplexEnum_4 = { enabled: true, maxRetries: 3 };
 // @ts-expect-error - must match const exactly
-const invalidConfig: ComplexEnumFixedConfig = { enabled: true, maxRetries: 10 };
+const invalidConfig: ComplexEnum_4 = { enabled: true, maxRetries: 10 };
 
-const validList: ComplexEnumFixedList = [ "read", "write", "execute" ];
+const validList: ComplexEnum_5 = [ "read", "write", "execute" ];
 // @ts-expect-error - must match const exactly
-const invalidList: ComplexEnumFixedList = [ "read", "write" ];
+const invalidList: ComplexEnum_5 = [ "read", "write" ];

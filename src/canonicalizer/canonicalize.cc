@@ -363,6 +363,7 @@ auto has_nested_id(const core::SchemaBaseDialect base_dialect,
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_6:
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_7:
     case core::SchemaBaseDialect::JSON_SCHEMA_2019_09:
+    case core::SchemaBaseDialect::JSON_SCHEMA_2020_12:
       return true;
     case core::SchemaBaseDialect::JSON_SCHEMA_DRAFT_4:
       return !is_openapi_3_0(dialect);
@@ -372,36 +373,39 @@ auto has_nested_id(const core::SchemaBaseDialect base_dialect,
 }
 
 /// The keywords the graph form has no spelling for, which both passes below
-/// turn a document down on. One asks what the subschemas beside it evaluated,
-/// which nesting states and a graph does not, and the other picks its target
-/// while an instance is being read.
+/// turn a document down on. Two of them ask what the subschemas beside them
+/// evaluated, which nesting states and a graph does not, and the other four
+/// pick their target while an instance is being read: 2019-09 spells that with
+/// a single nameless anchor and 2020-12 with as many names as a document cares
+/// to declare, which is a difference of degree rather than of kind.
 ///
 /// Both passes ask the same question because erasing the identifiers of such a
 /// document without going on to lift it would leave it half rewritten, and in
-/// the case of a recursive anchor would take away the very base URI that a
-/// caller in another document resolves its recursive reference against.
+/// the case of either anchor would take away the very base URI that a caller in
+/// another document resolves its reference against.
 ///
-/// No dialect the form covers spells any of these, so the question is put to
-/// every subschema rather than to the profile its dialect selects. Answering it
-/// on a document of an older draft that happens to carry a member of the same
-/// name only leaves that document as the rules left it, which is the safe
-/// direction: the rules that answer for unknown keywords have renamed it out of
-/// the way long before either pass runs
-constexpr std::array<std::string_view, 4> UNSUPPORTED_KEYWORDS{
+/// The question is put to every subschema rather than to the profile its
+/// dialect selects, so that a resource of one dialect embedded in a document of
+/// another is caught as well. Answering it on a document of an older draft that
+/// happens to carry a member of the same name only leaves that document as the
+/// rules left it, which is the safe direction: the rules that answer for
+/// unknown keywords have renamed it out of the way long before either pass runs
+constexpr std::array<std::string_view, 6> UNSUPPORTED_KEYWORDS{
     {"unevaluatedProperties", "unevaluatedItems", "$recursiveRef",
-     "$recursiveAnchor"}};
+     "$recursiveAnchor", "$dynamicRef", "$dynamicAnchor"}};
 
-/// Of those, the ones that read the identifiers themselves. A recursive
-/// reference picks its target off the anchored resources in the dynamic scope,
-/// so erasing them answers a different question, or none.
+/// Of those, the ones that read the identifiers themselves. A reference that
+/// resolves while an instance is being read picks its target off the anchored
+/// resources in the dynamic scope, so erasing them answers a different
+/// question, or none.
 ///
 /// What the others ask is read off the subschemas beside them and never off a
 /// name, so a document stating one may have its identifiers erased and reach
 /// the rules that give the keyword a form the graph does have a spelling for.
 /// Where no rule does, the document stops short of the graph form, which is
 /// what it did before as well
-constexpr std::array<std::string_view, 2> IDENTIFIER_READING_KEYWORDS{
-    {"$recursiveRef", "$recursiveAnchor"}};
+constexpr std::array<std::string_view, 4> IDENTIFIER_READING_KEYWORDS{
+    {"$recursiveRef", "$recursiveAnchor", "$dynamicRef", "$dynamicAnchor"}};
 
 /// Whether any subschema states one of the given keywords
 template <std::size_t Size>
@@ -1380,6 +1384,33 @@ auto modern_2019_09_profile() -> const Profile & {
   return PROFILE;
 }
 
+/// 2020-12 splits what every dialect before it spelled with `items` into two
+/// keywords that each hold one shape. The positions go to `prefixItems`, which
+/// is always an array, and what is left over goes to `items`, which is always a
+/// single subschema and takes the place `additionalItems` held. So the two
+/// names the earlier profiles give these places swap roles here rather than
+/// changing in number.
+///
+/// The keywords this dialect adds for annotation-dependent validation, and the
+/// dynamic reference that goes with them, are the ones `UNSUPPORTED_KEYWORDS`
+/// names, so a document stating any of them is left alone rather than rewritten
+auto modern_2020_12_profile() -> const Profile & {
+  static const Profile PROFILE{
+      .wrapper = "allOf",
+      .container = "$defs",
+      .entry_prefix = "#/$defs/",
+      .mappings = {"properties", "patternProperties", "dependentSchemas"},
+      .singles = {"additionalProperties", "items", "not", "contains",
+                  "propertyNames", "if", "then", "else", "contentSchema"},
+      .branches = {"prefixItems", "allOf", "anyOf", "oneOf"},
+      .unique_branches = {"allOf", "anyOf"},
+      .collapsible_branches = {"allOf", "anyOf", "oneOf"},
+      .property_marker = false,
+      .boolean_nodes = true,
+      .tautology = sourcemeta::core::JSON{true}};
+  return PROFILE;
+}
+
 /// The profile for a dialect, when the graph form covers it at all. Draft 3
 /// hyper-schema shares the Draft 3 profile: by the time this runs the rules
 /// have dropped the keywords its vocabulary adds, none of which takes part
@@ -1401,6 +1432,8 @@ auto profile_for(const core::SchemaBaseDialect base_dialect,
       return &draft7_profile();
     case core::SchemaBaseDialect::JSON_SCHEMA_2019_09:
       return &modern_2019_09_profile();
+    case core::SchemaBaseDialect::JSON_SCHEMA_2020_12:
+      return &modern_2020_12_profile();
     default:
       return nullptr;
   }

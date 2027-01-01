@@ -1,4 +1,4 @@
-import { EmptyEnum, EmptyEnumImpossible } from "./expected";
+import { EmptyEnum, EmptyEnum_1 } from "./expected";
 
 
 // Valid: the property an empty enumeration describes can only be left out
@@ -44,4 +44,4 @@ const extraProperty: EmptyEnum = {
 
 // Test the standalone impossible type
 // @ts-expect-error - nothing can be assigned to never
-const impossible: EmptyEnumImpossible = "anything";
+const impossible: EmptyEnum_1 = "anything";

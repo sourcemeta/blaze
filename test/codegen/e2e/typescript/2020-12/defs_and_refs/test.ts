@@ -1,10 +1,10 @@
 import {
   SocialPlatform,
-  _SocialPlatformUser,
-  SocialPlatformPost,
-  _SocialPlatformSettings,
-  SocialPlatformTheme,
-  SocialPlatformPostStatus
+  SocialPlatform_4,
+  SocialPlatform_13,
+  SocialPlatform_18,
+  SocialPlatform_22,
+  SocialPlatform_14
 } from "./expected";
 
 
@@ -20,7 +20,7 @@ const minimal: SocialPlatform = {
 };
 
 // Valid: user with profile
-const userWithProfile: _SocialPlatformUser = {
+const userWithProfile: SocialPlatform_4 = {
   id: "550e8400-e29b-41d4-a716-446655440001",
   username: "jane_doe",
   email: "jane@example.com",
@@ -32,7 +32,7 @@ const userWithProfile: _SocialPlatformUser = {
 };
 
 // Valid: profile with null values (anyOf [string, null])
-const userWithNullProfile: _SocialPlatformUser = {
+const userWithNullProfile: SocialPlatform_4 = {
   id: "550e8400-e29b-41d4-a716-446655440002",
   username: "bob",
   email: "bob@example.com",
@@ -43,7 +43,7 @@ const userWithNullProfile: _SocialPlatformUser = {
 };
 
 // Valid: post with all fields
-const validPost: SocialPlatformPost = {
+const validPost: SocialPlatform_13 = {
   id: "550e8400-e29b-41d4-a716-446655440003",
   title: "Hello World",
   content: "This is my first post",
@@ -60,25 +60,25 @@ const validPost: SocialPlatformPost = {
 };
 
 // Valid: Theme enum values
-const lightTheme: SocialPlatformTheme = "light";
-const darkTheme: SocialPlatformTheme = "dark";
-const systemTheme: SocialPlatformTheme = "system";
+const lightTheme: SocialPlatform_22 = "light";
+const darkTheme: SocialPlatform_22 = "dark";
+const systemTheme: SocialPlatform_22 = "system";
 
 // Invalid: Theme must be from enum
 // @ts-expect-error - theme must be light|dark|system
-const invalidTheme: SocialPlatformTheme = "blue";
+const invalidTheme: SocialPlatform_22 = "blue";
 
 // Valid: PostStatus enum values
-const draftStatus: SocialPlatformPostStatus = "draft";
-const publishedStatus: SocialPlatformPostStatus = "published";
-const archivedStatus: SocialPlatformPostStatus = "archived";
+const draftStatus: SocialPlatform_14 = "draft";
+const publishedStatus: SocialPlatform_14 = "published";
+const archivedStatus: SocialPlatform_14 = "archived";
 
 // Invalid: PostStatus must be from enum
 // @ts-expect-error - status must be draft|published|archived
-const invalidStatus: SocialPlatformPostStatus = "deleted";
+const invalidStatus: SocialPlatform_14 = "deleted";
 
 // Valid: settings with all fields
-const fullSettings: _SocialPlatformSettings = {
+const fullSettings: SocialPlatform_18 = {
   theme: "dark",
   notifications: {
     email: true,
@@ -143,13 +143,13 @@ const invalidUserMissingEmail: SocialPlatform = {
 
 // Invalid: Post missing required title
 // @ts-expect-error - title is required
-const invalidPost: SocialPlatformPost = {
+const invalidPost: SocialPlatform_13 = {
   id: "post-id",
   author: { id: "uuid", username: "test", email: "test@test.com" }
 };
 
 // Invalid: Post with invalid status enum
-const invalidPostStatus: SocialPlatformPost = {
+const invalidPostStatus: SocialPlatform_13 = {
   id: "post-id",
   title: "Test",
   author: { id: "uuid", username: "test", email: "test@test.com" },
@@ -158,7 +158,7 @@ const invalidPostStatus: SocialPlatformPost = {
 };
 
 // Invalid: extra property on User (additionalProperties: false)
-const userExtraProperty: _SocialPlatformUser = {
+const userExtraProperty: SocialPlatform_4 = {
   id: "uuid",
   username: "test",
   email: "test@test.com",
