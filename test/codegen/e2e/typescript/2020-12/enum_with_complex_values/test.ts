@@ -1,5 +1,5 @@
 import {
-  _Schema_0,
+  Schema,
   Schema_14,
   Schema_9,
   Schema_6,
@@ -43,7 +43,7 @@ const withArr2: Schema_3 = [ 1, 2, 3 ];
 const withArrInvalid: Schema_3 = [ 1, 2 ];
 
 // Valid: full schema object
-const fullSchema: _Schema_0 = {
+const fullSchema: Schema = {
   simpleEnum: "foo",
   mixedEnum: 42,
   enumWithObject: { type: "complex", value: 123 },
@@ -51,9 +51,9 @@ const fullSchema: _Schema_0 = {
 };
 
 // Valid: partial schema
-const partialSchema: _Schema_0 = {
+const partialSchema: Schema = {
   simpleEnum: "bar"
 };
 
 // Valid: empty schema (all optional)
-const emptySchema: _Schema_0 = {};
+const emptySchema: Schema = {};

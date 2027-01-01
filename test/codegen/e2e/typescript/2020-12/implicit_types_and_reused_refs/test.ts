@@ -1,5 +1,5 @@
 import {
-  _DocSystem_0,
+  DocSystem,
   DocSystem_4,
   DocSystem_13,
   DocSystem_3,
@@ -9,7 +9,7 @@ import {
 
 
 // Valid: minimal required fields
-const minimal: _DocSystem_0 = {
+const minimal: DocSystem = {
   document: {
     id: "doc-uuid-1",
     title: "Test Document",
@@ -195,7 +195,7 @@ const historyNullDetails: DocSystem_19 = {
 };
 
 // Valid: full example with relatedDocuments
-const fullExample: _DocSystem_0 = {
+const fullExample: DocSystem = {
   document: {
     id: "doc-main",
     title: "Main Document",
@@ -239,7 +239,7 @@ const fullExample: _DocSystem_0 = {
 };
 
 // Invalid: relationship must be from enum
-const invalidRelationship: _DocSystem_0 = {
+const invalidRelationship: DocSystem = {
   document: {
     id: "doc-1",
     title: "Doc",

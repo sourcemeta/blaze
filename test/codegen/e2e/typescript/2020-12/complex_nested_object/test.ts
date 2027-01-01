@@ -1,5 +1,5 @@
 import {
-  _Record_0,
+  Record,
   Record_3,
   Record_9,
   Record_13,
@@ -191,8 +191,8 @@ const itemMissingId: Record_15 = {
   severity: "high"
 };
 
-// Valid: minimal _Record_0
-const minimalRecord: _Record_0 = {
+// Valid: minimal Record
+const minimalRecord: Record = {
   recordId: "rec-001",
   organizationName: "Acme Corp",
   region: "US-WEST",
@@ -212,8 +212,8 @@ const minimalRecord: _Record_0 = {
   ]
 };
 
-// Valid: complete _Record_0 with all fields
-const completeRecord: _Record_0 = {
+// Valid: complete Record with all fields
+const completeRecord: Record = {
   recordId: "rec-002",
   referenceCode: "REF-12345",
   organizationName: "Acme Corp",
@@ -283,9 +283,9 @@ const completeRecord: _Record_0 = {
   }
 };
 
-// Invalid: _Record_0 missing required recordId
+// Invalid: Record missing required recordId
 // @ts-expect-error - recordId is required
-const recordMissingId: _Record_0 = {
+const recordMissingId: Record = {
   organizationName: "Acme",
   region: "US",
   entity: {
@@ -296,8 +296,8 @@ const recordMissingId: _Record_0 = {
   items: []
 };
 
-// Invalid: extra property on _Record_0 (additionalProperties: false)
-const recordExtraProperty: _Record_0 = {
+// Invalid: extra property on Record (additionalProperties: false)
+const recordExtraProperty: Record = {
   recordId: "rec-001",
   organizationName: "Acme",
   region: "US",
@@ -312,7 +312,7 @@ const recordExtraProperty: _Record_0 = {
 };
 
 // Invalid: extra property on nested meta (additionalProperties: false)
-const recordMetaExtra: _Record_0 = {
+const recordMetaExtra: Record = {
   recordId: "rec-001",
   organizationName: "Acme",
   region: "US",

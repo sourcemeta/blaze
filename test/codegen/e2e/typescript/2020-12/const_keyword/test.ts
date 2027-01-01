@@ -1,8 +1,8 @@
-import { _ConstTest_0, ConstTest_6 } from "./expected";
+import { ConstTest, ConstTest_6 } from "./expected";
 
 
 // Valid: all required fields with exact const values
-const valid: _ConstTest_0 = {
+const valid: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -11,7 +11,7 @@ const valid: _ConstTest_0 = {
 };
 
 // Valid: with optional fields
-const complete: _ConstTest_0 = {
+const complete: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -25,7 +25,7 @@ const complete: _ConstTest_0 = {
 };
 
 // Valid: nested with partial fields (all are optional in nested)
-const partialNested: _ConstTest_0 = {
+const partialNested: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -35,7 +35,7 @@ const partialNested: _ConstTest_0 = {
 };
 
 // Invalid: version must be exactly "1.0.0"
-const invalidVersion: _ConstTest_0 = {
+const invalidVersion: ConstTest = {
   // @ts-expect-error - version must be literal "1.0.0"
   version: "2.0.0",
   enabled: true,
@@ -45,7 +45,7 @@ const invalidVersion: _ConstTest_0 = {
 };
 
 // Invalid: enabled must be exactly true
-const invalidEnabled: _ConstTest_0 = {
+const invalidEnabled: ConstTest = {
   version: "1.0.0",
   // @ts-expect-error - enabled must be literal true
   enabled: false,
@@ -55,7 +55,7 @@ const invalidEnabled: _ConstTest_0 = {
 };
 
 // Invalid: mode must be exactly "production"
-const invalidMode: _ConstTest_0 = {
+const invalidMode: ConstTest = {
   version: "1.0.0",
   enabled: true,
   // @ts-expect-error - mode must be literal "production"
@@ -65,7 +65,7 @@ const invalidMode: _ConstTest_0 = {
 };
 
 // Invalid: count must be exactly 42
-const invalidCount: _ConstTest_0 = {
+const invalidCount: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -75,7 +75,7 @@ const invalidCount: _ConstTest_0 = {
 };
 
 // Invalid: nothing must be exactly null (not string)
-const invalidNothingString: _ConstTest_0 = {
+const invalidNothingString: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -84,7 +84,7 @@ const invalidNothingString: _ConstTest_0 = {
   nothing: "not null"
 };
 
-const invalidNothingUndefined: _ConstTest_0 = {
+const invalidNothingUndefined: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -94,7 +94,7 @@ const invalidNothingUndefined: _ConstTest_0 = {
 };
 
 // Invalid: optionalFlag must be exactly false
-const invalidOptionalFlag: _ConstTest_0 = {
+const invalidOptionalFlag: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -105,7 +105,7 @@ const invalidOptionalFlag: _ConstTest_0 = {
 };
 
 // Invalid: nested.fixedValue must be exactly "fixed"
-const invalidNestedValue: _ConstTest_0 = {
+const invalidNestedValue: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -118,7 +118,7 @@ const invalidNestedValue: _ConstTest_0 = {
 };
 
 // Invalid: nested.fixedNumber must be exactly 100
-const invalidNestedNumber: _ConstTest_0 = {
+const invalidNestedNumber: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -132,7 +132,7 @@ const invalidNestedNumber: _ConstTest_0 = {
 
 // Invalid: missing required field
 // @ts-expect-error - version is required
-const missingVersion: _ConstTest_0 = {
+const missingVersion: ConstTest = {
   enabled: true,
   mode: "production",
   count: 42,
@@ -140,7 +140,7 @@ const missingVersion: _ConstTest_0 = {
 };
 
 // Invalid: extra property (additionalProperties: false)
-const extraProperty: _ConstTest_0 = {
+const extraProperty: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",
@@ -151,7 +151,7 @@ const extraProperty: _ConstTest_0 = {
 };
 
 // Invalid: extra property on nested (additionalProperties: false)
-const nestedExtraProperty: _ConstTest_0 = {
+const nestedExtraProperty: ConstTest = {
   version: "1.0.0",
   enabled: true,
   mode: "production",

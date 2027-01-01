@@ -1,15 +1,15 @@
-import { _Chain_0, Chain_3 } from "./expected";
+import { Chain, Chain_3 } from "./expected";
 
 
 // Valid: a chain of one link
-const single: _Chain_0 = {
+const single: Chain = {
   head: {
     value: "only"
   }
 };
 
 // Valid: a chain that goes on
-const several: _Chain_0 = {
+const several: Chain = {
   head: {
     value: "first",
     next: {
@@ -31,10 +31,10 @@ const link: Chain_3 = {
 
 // Invalid: the head is required
 // @ts-expect-error - head is required
-const headless: _Chain_0 = {};
+const headless: Chain = {};
 
 // Invalid: wrong type for the value of a link
-const wrongValueType: _Chain_0 = {
+const wrongValueType: Chain = {
   head: {
     // @ts-expect-error - value must be string
     value: 123
@@ -42,7 +42,7 @@ const wrongValueType: _Chain_0 = {
 };
 
 // Invalid: what follows a link is a link
-const wrongNextType: _Chain_0 = {
+const wrongNextType: Chain = {
   head: {
     value: "first",
     // @ts-expect-error - next must be a link
@@ -51,7 +51,7 @@ const wrongNextType: _Chain_0 = {
 };
 
 // Invalid: extra property on a link (additionalProperties: false)
-const extraProperty: _Chain_0 = {
+const extraProperty: Chain = {
   head: {
     value: "first",
     // @ts-expect-error - extra property not allowed

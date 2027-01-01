@@ -1,23 +1,23 @@
-import { _DocumentSystem_0, DocumentSystem_3 } from "./expected";
+import { DocumentSystem, DocumentSystem_3 } from "./expected";
 
 
 // Valid: minimal
-const valid: _DocumentSystem_0 = {
+const valid: DocumentSystem = {
   item: { name: "test item" }
 };
 
 // Invalid: missing required item
 // @ts-expect-error
-const missingItem: _DocumentSystem_0 = {};
+const missingItem: DocumentSystem = {};
 
 // Invalid: item missing required name
-const missingName: _DocumentSystem_0 = {
+const missingName: DocumentSystem = {
   // @ts-expect-error
   item: {}
 };
 
 // Invalid: item name must be string
-const invalidName: _DocumentSystem_0 = {
+const invalidName: DocumentSystem = {
   item: {
     // @ts-expect-error
     name: 123
@@ -25,7 +25,7 @@ const invalidName: _DocumentSystem_0 = {
 };
 
 // Invalid: extra property on item (additionalProperties: false)
-const invalidItemExtra: _DocumentSystem_0 = {
+const invalidItemExtra: DocumentSystem = {
   item: {
     name: "test",
     // @ts-expect-error
@@ -34,7 +34,7 @@ const invalidItemExtra: _DocumentSystem_0 = {
 };
 
 // Invalid: extra property on root (additionalProperties: false)
-const invalidRootExtra: _DocumentSystem_0 = {
+const invalidRootExtra: DocumentSystem = {
   item: { name: "test" },
   // @ts-expect-error
   extra: "not allowed"

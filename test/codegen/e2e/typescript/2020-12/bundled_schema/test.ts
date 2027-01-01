@@ -1,5 +1,5 @@
 import {
-  _ApiResponse_0,
+  ApiResponse,
   ApiResponse_3,
   ApiResponse_7,
   ApiResponse_3Name
@@ -7,7 +7,7 @@ import {
 
 
 // Valid: full API response with all fields
-const fullResponse: _ApiResponse_0 = {
+const fullResponse: ApiResponse = {
   data: {
     id: 123,
     name: "John Doe",
@@ -20,7 +20,7 @@ const fullResponse: _ApiResponse_0 = {
 };
 
 // Valid: minimal response (required fields only)
-const minimalResponse: _ApiResponse_0 = {
+const minimalResponse: ApiResponse = {
   data: {
     id: 1,
     name: "Jane"
@@ -52,18 +52,18 @@ const email: ApiResponse_3Name = "user@domain.com";
 
 // Invalid: missing required field 'data'
 // @ts-expect-error - data is required
-const missingData: _ApiResponse_0 = {
+const missingData: ApiResponse = {
   meta: {}
 };
 
 // Invalid: missing required field 'meta'
 // @ts-expect-error - meta is required
-const missingMeta: _ApiResponse_0 = {
+const missingMeta: ApiResponse = {
   data: { id: 1, name: "Test" }
 };
 
 // Invalid: user missing required 'id'
-const userMissingId: _ApiResponse_0 = {
+const userMissingId: ApiResponse = {
   // @ts-expect-error - id is required on user
   data: {
     name: "Test"
@@ -72,7 +72,7 @@ const userMissingId: _ApiResponse_0 = {
 };
 
 // Invalid: user missing required 'name'
-const userMissingName: _ApiResponse_0 = {
+const userMissingName: ApiResponse = {
   // @ts-expect-error - name is required on user
   data: {
     id: 1
@@ -81,7 +81,7 @@ const userMissingName: _ApiResponse_0 = {
 };
 
 // Invalid: wrong type for user id
-const wrongIdType: _ApiResponse_0 = {
+const wrongIdType: ApiResponse = {
   data: {
     // @ts-expect-error - id must be number
     id: "not-a-number",
@@ -91,7 +91,7 @@ const wrongIdType: _ApiResponse_0 = {
 };
 
 // Invalid: extra property on user (additionalProperties: false)
-const extraUserProp: _ApiResponse_0 = {
+const extraUserProp: ApiResponse = {
   data: {
     id: 1,
     name: "Test",

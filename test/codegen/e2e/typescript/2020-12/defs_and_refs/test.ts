@@ -1,5 +1,5 @@
 import {
-  _SocialPlatform_0,
+  SocialPlatform,
   SocialPlatform_4,
   SocialPlatform_13,
   SocialPlatform_18,
@@ -9,7 +9,7 @@ import {
 
 
 // Valid: minimal required fields
-const minimal: _SocialPlatform_0 = {
+const minimal: SocialPlatform = {
   user: {
     id: "550e8400-e29b-41d4-a716-446655440000",
     username: "john_doe",
@@ -92,7 +92,7 @@ const fullSettings: SocialPlatform_18 = {
 };
 
 // Valid: pinnedPost as Post
-const withPinnedPost: _SocialPlatform_0 = {
+const withPinnedPost: SocialPlatform = {
   user: { id: "uuid-1", username: "test", email: "test@test.com" },
   posts: [],
   settings: {},
@@ -104,7 +104,7 @@ const withPinnedPost: _SocialPlatform_0 = {
 };
 
 // Valid: pinnedPost as null
-const withNullPinnedPost: _SocialPlatform_0 = {
+const withNullPinnedPost: SocialPlatform = {
   user: { id: "uuid-1", username: "test", email: "test@test.com" },
   posts: [],
   settings: {},
@@ -113,20 +113,20 @@ const withNullPinnedPost: _SocialPlatform_0 = {
 
 // Invalid: missing required user
 // @ts-expect-error - user is required
-const missingUser: _SocialPlatform_0 = {
+const missingUser: SocialPlatform = {
   posts: [],
   settings: {}
 };
 
 // Invalid: missing required posts
 // @ts-expect-error - posts is required
-const missingPosts: _SocialPlatform_0 = {
+const missingPosts: SocialPlatform = {
   user: { id: "uuid", username: "test", email: "test@test.com" },
   settings: {}
 };
 
 // Invalid: User missing required id
-const invalidUserMissingId: _SocialPlatform_0 = {
+const invalidUserMissingId: SocialPlatform = {
   // @ts-expect-error - id is required
   user: { username: "test", email: "test@test.com" },
   posts: [],
@@ -134,7 +134,7 @@ const invalidUserMissingId: _SocialPlatform_0 = {
 };
 
 // Invalid: User missing required email
-const invalidUserMissingEmail: _SocialPlatform_0 = {
+const invalidUserMissingEmail: SocialPlatform = {
   // @ts-expect-error - email is required
   user: { id: "uuid", username: "test" },
   posts: [],
@@ -167,7 +167,7 @@ const userExtraProperty: SocialPlatform_4 = {
 };
 
 // Valid: full example
-const fullExample: _SocialPlatform_0 = {
+const fullExample: SocialPlatform = {
   user: {
     id: "550e8400-e29b-41d4-a716-446655440000",
     username: "alice_dev",

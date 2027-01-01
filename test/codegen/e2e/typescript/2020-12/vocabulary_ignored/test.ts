@@ -1,22 +1,22 @@
-import { _VocabTest_0 } from "./expected";
+import { VocabTest } from "./expected";
 
 // additionalProperties: false
 
 // Valid: minimal required fields
-const minimal: _VocabTest_0 = {
+const minimal: VocabTest = {
   name: "test",
   value: 42
 };
 
 // Valid: all fields
-const complete: _VocabTest_0 = {
+const complete: VocabTest = {
   name: "test",
   value: 42,
   optional: true
 };
 
 // Valid: optional as false
-const optionalFalse: _VocabTest_0 = {
+const optionalFalse: VocabTest = {
   name: "test",
   value: 42,
   optional: false
@@ -24,32 +24,32 @@ const optionalFalse: _VocabTest_0 = {
 
 // Invalid: missing required name
 // @ts-expect-error
-const missingName: _VocabTest_0 = {
+const missingName: VocabTest = {
   value: 42
 };
 
 // Invalid: missing required value
 // @ts-expect-error
-const missingValue: _VocabTest_0 = {
+const missingValue: VocabTest = {
   name: "test"
 };
 
 // Invalid: name must be string
-const invalidName: _VocabTest_0 = {
+const invalidName: VocabTest = {
   // @ts-expect-error
   name: 123,
   value: 42
 };
 
 // Invalid: value must be number
-const invalidValue: _VocabTest_0 = {
+const invalidValue: VocabTest = {
   name: "test",
   // @ts-expect-error
   value: "42"
 };
 
 // Invalid: optional must be boolean
-const invalidOptional: _VocabTest_0 = {
+const invalidOptional: VocabTest = {
   name: "test",
   value: 42,
   // @ts-expect-error
@@ -57,7 +57,7 @@ const invalidOptional: _VocabTest_0 = {
 };
 
 // Invalid: extra property (additionalProperties: false)
-const invalidExtra: _VocabTest_0 = {
+const invalidExtra: VocabTest = {
   name: "test",
   value: 42,
   // @ts-expect-error

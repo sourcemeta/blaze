@@ -1,12 +1,12 @@
 import {
-  _AllTypes_0,
+  AllTypes,
   AllTypes_11,
   AllTypes_10,
   AllTypes_7,
   AllTypes_3
 } from "./expected";
 
-const minimal: _AllTypes_0 = {
+const minimal: AllTypes = {
   stringField: "hello",
   numberField: 3.14,
   integerField: 42,
@@ -16,7 +16,7 @@ const minimal: _AllTypes_0 = {
   objectField: {}
 };
 
-const complete: _AllTypes_0 = {
+const complete: AllTypes = {
   stringField: "hello",
   numberField: -123.456,
   integerField: 0,
@@ -32,7 +32,7 @@ const complete: _AllTypes_0 = {
   }
 };
 
-const multiTypeString: _AllTypes_0 = {
+const multiTypeString: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -43,7 +43,7 @@ const multiTypeString: _AllTypes_0 = {
   multiType: "hello world"
 };
 
-const multiTypeNumber: _AllTypes_0 = {
+const multiTypeNumber: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -54,7 +54,7 @@ const multiTypeNumber: _AllTypes_0 = {
   multiType: 42.5
 };
 
-const multiTypeNull: _AllTypes_0 = {
+const multiTypeNull: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -65,7 +65,7 @@ const multiTypeNull: _AllTypes_0 = {
   multiType: null
 };
 
-const invalidStringField: _AllTypes_0 = {
+const invalidStringField: AllTypes = {
   // @ts-expect-error
   stringField: 123,
   numberField: 1,
@@ -76,7 +76,7 @@ const invalidStringField: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidNumberField: _AllTypes_0 = {
+const invalidNumberField: AllTypes = {
   stringField: "test",
   // @ts-expect-error
   numberField: "3.14",
@@ -87,7 +87,7 @@ const invalidNumberField: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidIntegerField: _AllTypes_0 = {
+const invalidIntegerField: AllTypes = {
   stringField: "test",
   numberField: 1,
   // @ts-expect-error
@@ -98,7 +98,7 @@ const invalidIntegerField: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidBooleanField: _AllTypes_0 = {
+const invalidBooleanField: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -109,7 +109,7 @@ const invalidBooleanField: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidNullFieldString: _AllTypes_0 = {
+const invalidNullFieldString: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -120,7 +120,7 @@ const invalidNullFieldString: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidNullFieldUndefined: _AllTypes_0 = {
+const invalidNullFieldUndefined: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -131,7 +131,7 @@ const invalidNullFieldUndefined: _AllTypes_0 = {
   objectField: {}
 };
 
-const invalidArrayItems: _AllTypes_0 = {
+const invalidArrayItems: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -143,7 +143,7 @@ const invalidArrayItems: _AllTypes_0 = {
 };
 
 // @ts-expect-error
-const missingRequired: _AllTypes_0 = {
+const missingRequired: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -152,7 +152,7 @@ const missingRequired: _AllTypes_0 = {
   arrayField: []
 };
 
-const invalidMultiType: _AllTypes_0 = {
+const invalidMultiType: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -164,7 +164,7 @@ const invalidMultiType: _AllTypes_0 = {
   multiType: true
 };
 
-const invalidMultiTypeArray: _AllTypes_0 = {
+const invalidMultiTypeArray: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -176,7 +176,7 @@ const invalidMultiTypeArray: _AllTypes_0 = {
   multiType: [ 1, 2, 3 ]
 };
 
-const invalidObjectFieldExtra: _AllTypes_0 = {
+const invalidObjectFieldExtra: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -190,7 +190,7 @@ const invalidObjectFieldExtra: _AllTypes_0 = {
   }
 };
 
-const invalidObjectFieldType: _AllTypes_0 = {
+const invalidObjectFieldType: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -203,7 +203,7 @@ const invalidObjectFieldType: _AllTypes_0 = {
   }
 };
 
-const invalidNestedTypesExtra: _AllTypes_0 = {
+const invalidNestedTypesExtra: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -218,7 +218,7 @@ const invalidNestedTypesExtra: _AllTypes_0 = {
   }
 };
 
-const invalidNestedTypesBoolean: _AllTypes_0 = {
+const invalidNestedTypesBoolean: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -232,7 +232,7 @@ const invalidNestedTypesBoolean: _AllTypes_0 = {
   }
 };
 
-const invalidNestedTypesNull: _AllTypes_0 = {
+const invalidNestedTypesNull: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -246,7 +246,7 @@ const invalidNestedTypesNull: _AllTypes_0 = {
   }
 };
 
-const invalidNestedTypesInteger: _AllTypes_0 = {
+const invalidNestedTypesInteger: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,
@@ -260,7 +260,7 @@ const invalidNestedTypesInteger: _AllTypes_0 = {
   }
 };
 
-const invalidRootExtra: _AllTypes_0 = {
+const invalidRootExtra: AllTypes = {
   stringField: "test",
   numberField: 1,
   integerField: 1,

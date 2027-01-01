@@ -1,12 +1,12 @@
 import {
-  _DataPipeline_0,
+  DataPipeline,
   DataPipeline_20,
   DataPipeline_28
 } from "./expected";
 
 
 // Valid: minimal required fields
-const minimal: _DataPipeline_0 = {
+const minimal: DataPipeline = {
   pipeline: {
     id: "pipeline-1",
     version: [ 1, 0, 0 ],
@@ -17,7 +17,7 @@ const minimal: _DataPipeline_0 = {
 };
 
 // Valid: version tuple
-const validVersion: _DataPipeline_0 = {
+const validVersion: DataPipeline = {
   pipeline: {
     id: "p1",
     version: [ 1, 2, 3 ],
@@ -28,7 +28,7 @@ const validVersion: _DataPipeline_0 = {
 };
 
 // Valid: coordinates can have more than 3 numbers (items: { type: number })
-const validCoordinatesExtended: _DataPipeline_0 = {
+const validCoordinatesExtended: DataPipeline = {
   pipeline: {
     id: "p1",
     version: [ 1, 0, 0 ],
@@ -53,7 +53,7 @@ const validStageExtended: DataPipeline_28 = {
 };
 
 // These would be valid in the generated TS but invalid per intended schema semantics:
-const versionAsNumber: _DataPipeline_0 = {
+const versionAsNumber: DataPipeline = {
   pipeline: {
     id: "p1",
     version: 100,  // Allowed because schema lacks type: "array"
@@ -63,7 +63,7 @@ const versionAsNumber: _DataPipeline_0 = {
   connections: []
 };
 
-const versionAsString: _DataPipeline_0 = {
+const versionAsString: DataPipeline = {
   pipeline: {
     id: "p1",
     version: "1.0.0",  // Allowed because schema lacks type: "array"
@@ -75,13 +75,13 @@ const versionAsString: _DataPipeline_0 = {
 
 // Invalid: missing required pipeline
 // @ts-expect-error
-const missingPipeline: _DataPipeline_0 = {
+const missingPipeline: DataPipeline = {
   stages: [],
   connections: []
 };
 
 // Invalid: missing required id in pipeline
-const missingPipelineId: _DataPipeline_0 = {
+const missingPipelineId: DataPipeline = {
   // @ts-expect-error
   pipeline: {
     version: [ 1, 0, 0 ],
@@ -92,7 +92,7 @@ const missingPipelineId: _DataPipeline_0 = {
 };
 
 // Invalid: extra property on pipeline (additionalProperties: false)
-const invalidPipelineExtra: _DataPipeline_0 = {
+const invalidPipelineExtra: DataPipeline = {
   pipeline: {
     id: "p1",
     version: [ 1, 0, 0 ],
@@ -121,7 +121,7 @@ const invalidStageExtra: DataPipeline_28 = {
 };
 
 // Valid: full example
-const fullExample: _DataPipeline_0 = {
+const fullExample: DataPipeline = {
   pipeline: {
     id: "data-etl",
     version: [ 2, 1, 0 ],

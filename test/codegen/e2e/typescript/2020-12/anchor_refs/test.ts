@@ -1,16 +1,16 @@
 import {
-  _ColorScheme_0,
+  ColorScheme,
   ColorScheme_3
 } from "./expected";
 
 // Valid: minimal required fields
-const minimal: _ColorScheme_0 = {
+const minimal: ColorScheme = {
   primary: { r: 255, g: 0, b: 0 },
   secondary: { r: 0, g: 255, b: 0 }
 };
 
 // Valid: all fields including optional
-const complete: _ColorScheme_0 = {
+const complete: ColorScheme = {
   primary: { r: 255, g: 0, b: 0, alpha: 1.0 },
   secondary: { r: 0, g: 255, b: 0, alpha: 0.8 },
   background: { r: 255, g: 255, b: 255, alpha: 1.0 }
@@ -80,18 +80,18 @@ const invalidColorExtra: ColorScheme_3 = {
 
 // Invalid: missing required primary
 // @ts-expect-error
-const missingPrimary: _ColorScheme_0 = {
+const missingPrimary: ColorScheme = {
   secondary: { r: 0, g: 255, b: 0 }
 };
 
 // Invalid: missing required secondary
 // @ts-expect-error
-const missingSecondary: _ColorScheme_0 = {
+const missingSecondary: ColorScheme = {
   primary: { r: 255, g: 0, b: 0 }
 };
 
 // Invalid: extra property on root (additionalProperties: false)
-const invalidRootExtra: _ColorScheme_0 = {
+const invalidRootExtra: ColorScheme = {
   primary: { r: 255, g: 0, b: 0 },
   secondary: { r: 0, g: 255, b: 0 },
   // @ts-expect-error
@@ -99,7 +99,7 @@ const invalidRootExtra: _ColorScheme_0 = {
 };
 
 // Invalid: primary with wrong type
-const invalidPrimaryType: _ColorScheme_0 = {
+const invalidPrimaryType: ColorScheme = {
   // @ts-expect-error
   primary: "red",
   secondary: { r: 0, g: 255, b: 0 }
