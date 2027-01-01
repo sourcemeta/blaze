@@ -9,5 +9,5 @@
     "$defs": { "0": { "type": "integer", "minimum": 0, "multipleOf": 1 } }
   },
   "examples": [ 0, 1 ],
-  "counterExamples": [ -1, "a", null ]
+  "counterExamples": [ -1, 1.5, "a", null ]
 }

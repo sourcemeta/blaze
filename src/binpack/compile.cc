@@ -54,6 +54,21 @@ auto make_encoding(sourcemeta::core::JSON &document,
 constexpr auto GRAPH_CONTAINER{"$defs"};
 constexpr auto GRAPH_ENTRY_PREFIX{"#/$defs/"};
 
+/// Which entry a reference names, if it names one at all
+auto referenced_entry(const sourcemeta::core::JSON &reference)
+    -> std::optional<std::string_view> {
+  if (!reference.is_string()) {
+    return std::nullopt;
+  }
+
+  const std::string_view target{reference.to_string()};
+  if (!target.starts_with(GRAPH_ENTRY_PREFIX)) {
+    return std::nullopt;
+  }
+
+  return target.substr(std::string_view{GRAPH_ENTRY_PREFIX}.size());
+}
+
 /// Which entry a subschema is an edge to, if it is one at all. An edge is a
 /// reference and nothing else, which is what tells it apart from a subschema
 /// that merely states one
@@ -64,29 +79,22 @@ auto graph_entry_of(const sourcemeta::core::JSON &schema)
   }
 
   const auto *reference{schema.try_at("$ref")};
-  if (reference == nullptr || !reference->is_string()) {
+  if (reference == nullptr) {
     return std::nullopt;
   }
 
-  const std::string_view target{reference->to_string()};
-  if (!target.starts_with(GRAPH_ENTRY_PREFIX)) {
-    return std::nullopt;
-  }
-
-  return target.substr(std::string_view{GRAPH_ENTRY_PREFIX}.size());
+  return referenced_entry(*reference);
 }
 
-/// Whether anything within the given value names the given entry. The question
-/// is put to every string rather than to the references alone, so a value that
-/// only reads like one counts too: answering wider than the truth keeps an
+/// Whether anything within the given value refers to the given entry. Only what
+/// a reference is written under counts, so a string that merely reads like one
+/// is not one, and neither is a schema asking for that string. A reference
+/// carrying more beside it counts even though no edge is shaped that way, and
+/// so does a schema asking for the object a reference is written as, since
+/// nothing here tells those apart: answering wider than the truth keeps an
 /// entry where it stands, which is the direction that cannot go wrong
 auto names_entry(const sourcemeta::core::JSON &value,
                  const std::string_view entry) -> bool {
-  if (value.is_string()) {
-    return std::string_view{value.to_string()} ==
-           std::string{GRAPH_ENTRY_PREFIX}.append(entry);
-  }
-
   if (value.is_array()) {
     for (const auto &item : value.as_array()) {
       if (names_entry(item, entry)) {
@@ -97,14 +105,19 @@ auto names_entry(const sourcemeta::core::JSON &value,
     return false;
   }
 
-  if (value.is_object()) {
-    for (const auto &member : value.as_object()) {
-      if (names_entry(member.second, entry)) {
-        return true;
-      }
-    }
-
+  if (!value.is_object()) {
     return false;
+  }
+
+  const auto *reference{value.try_at("$ref")};
+  if (reference != nullptr && referenced_entry(*reference) == entry) {
+    return true;
+  }
+
+  for (const auto &member : value.as_object()) {
+    if (names_entry(member.second, entry)) {
+      return true;
+    }
   }
 
   return false;
@@ -170,7 +183,10 @@ auto inline_graph_entries(sourcemeta::core::JSON &schema,
         }
       });
 
+  // An edge whose entry is not there is left alone, and saying so is what ends
+  // the loop above: reporting the site instead would have it ask again forever
   const auto &container{schema.at(GRAPH_CONTAINER)};
+  auto inlined{false};
   for (const auto &site : sites) {
     const auto *body{container.try_at(std::string{site.second})};
     if (body == nullptr) {
@@ -178,9 +194,10 @@ auto inline_graph_entries(sourcemeta::core::JSON &schema,
     }
 
     sourcemeta::core::set(schema, site.first, *body);
+    inlined = true;
   }
 
-  return !sites.empty();
+  return inlined;
 }
 
 /// Read the graph form back as the nesting it was lifted out of. The mappers

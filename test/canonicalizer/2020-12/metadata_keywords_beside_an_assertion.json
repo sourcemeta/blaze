@@ -29,5 +29,5 @@
     }
   },
   "examples": [ 1, 2 ],
-  "counterExamples": [ "a", null ]
+  "counterExamples": [ 1.5, "a", null ]
 }

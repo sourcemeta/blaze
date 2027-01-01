@@ -390,12 +390,13 @@ private:
                                   std::vector<sourcemeta::core::JSON>>> &groups)
       const -> sourcemeta::core::JSON {
     auto choices{sourcemeta::core::JSON::make_array()};
-    for (std::size_t selection = 0;
-         selection < (std::size_t{1} << groups.size()); selection += 1) {
+    std::vector<bool> selection(groups.size(), false);
+    auto remaining{true};
+    while (remaining) {
       auto conjunction{sourcemeta::core::JSON::make_array()};
       auto choice{sourcemeta::core::JSON::make_array()};
       for (std::size_t group = 0; group < groups.size(); group += 1) {
-        if ((selection & (std::size_t{1} << group)) == 0) {
+        if (!selection.at(group)) {
           continue;
         }
 
@@ -426,11 +427,30 @@ private:
       auto answer{sourcemeta::core::JSON::make_object()};
       answer.assign("allOf", std::move(conjunction));
       choices.push_back(std::move(answer));
+      remaining = advance(selection);
     }
 
     auto result{sourcemeta::core::JSON::make_object()};
     result.assign("anyOf", std::move(choices));
     return result;
+  }
+
+  // The next set after the given one, reading it as a count of which groups are
+  // in. Counting the sets out of an integer instead would go wrong once there
+  // are as many groups as that integer has bits, and go wrong quietly: the
+  // count would start over, and a run naming fewer sets than there are states
+  // something stronger than the keyword did
+  static auto advance(std::vector<bool> &selection) -> bool {
+    for (std::size_t group = 0; group < selection.size(); group += 1) {
+      if (!selection.at(group)) {
+        selection.at(group) = true;
+        return true;
+      }
+
+      selection.at(group) = false;
+    }
+
+    return false;
   }
 
   // Which witnesses answer for the given index

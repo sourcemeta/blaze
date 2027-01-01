@@ -2,7 +2,7 @@ import {
   ApiResponse,
   ApiResponse_3,
   ApiResponse_7,
-  ApiResponse_3Name
+  ApiResponse_4
 } from "./expected";
 
 
@@ -48,7 +48,7 @@ const metadata: ApiResponse_7 = {
 };
 
 // Valid: email is just a string
-const email: ApiResponse_3Name = "user@domain.com";
+const email: ApiResponse_4 = "user@domain.com";
 
 // Invalid: missing required field 'data'
 // @ts-expect-error - data is required
