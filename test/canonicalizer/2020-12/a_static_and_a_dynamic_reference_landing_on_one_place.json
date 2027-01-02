@@ -1,0 +1,59 @@
+{
+  "schema": {
+    "$id": "https://example.com/together",
+    "$dynamicAnchor": "node",
+    "type": "object",
+    "properties": {
+      "child": {
+        "$ref": "https://example.com/together#node",
+        "$dynamicRef": "#node"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "child": {
+            "$ref": "#/$defs/0"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true
+    }
+  },
+  "examples": [
+    {},
+    {
+      "child": {}
+    },
+    {
+      "child": {
+        "child": {}
+      }
+    }
+  ],
+  "counterExamples": [
+    {
+      "child": 1
+    },
+    1,
+    null
+  ]
+}

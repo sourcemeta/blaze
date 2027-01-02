@@ -1,0 +1,116 @@
+{
+  "schema": {
+    "$id": "https://example.com/legacyroot",
+    "$recursiveAnchor": true,
+    "type": "object",
+    "properties": {
+      "modern": {
+        "$ref": "https://example.com/modern"
+      },
+      "self": {
+        "$recursiveRef": "#"
+      }
+    },
+    "$defs": {
+      "modern": {
+        "$id": "https://example.com/modern",
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$dynamicAnchor": "node",
+        "type": "object",
+        "properties": {
+          "c": {
+            "$dynamicRef": "#node"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "modern": {
+            "$ref": "#/$defs/2"
+          },
+          "self": {
+            "$ref": "#/$defs/0"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "$ref": "#/$defs/2"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "self": {}
+    },
+    {
+      "self": {
+        "self": {}
+      }
+    },
+    {
+      "modern": {}
+    },
+    {
+      "modern": {
+        "c": {}
+      }
+    },
+    {
+      "modern": {
+        "c": {
+          "c": {}
+        }
+      }
+    }
+  ],
+  "counterExamples": [
+    {
+      "modern": {
+        "c": 1
+      }
+    },
+    {
+      "modern": 1
+    },
+    {
+      "self": 1
+    },
+    1,
+    "text"
+  ]
+}
