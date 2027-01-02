@@ -551,6 +551,18 @@ auto slot_after_entering(const std::set<std::string_view> &anchored,
   return std::nullopt;
 }
 
+/// A reference naming the given pointer inside the given resource. The pointer
+/// is the literal text of the fragment rather than its spelling in a URI, so a
+/// token that already reads as an escape sequence must not be handed over as
+/// one
+auto reference_into(const std::string_view resource,
+                    const sourcemeta::core::Pointer &pointer)
+    -> sourcemeta::core::JSON::String {
+  sourcemeta::core::URI result{sourcemeta::core::JSON::String{resource}};
+  result.unescaped_fragment(sourcemeta::core::to_string(pointer));
+  return result.recompose();
+}
+
 using RecursiveCopy =
     std::pair<std::string_view, std::optional<std::string_view>>;
 
@@ -712,9 +724,8 @@ auto specialise_recursive_references(
         }
 
         sourcemeta::core::get(copy, item.first)
-            .assign("$ref", sourcemeta::core::JSON{target->second + "#" +
-                                                   sourcemeta::core::to_string(
-                                                       item.second.within)});
+            .assign("$ref", sourcemeta::core::JSON{reference_into(
+                                target->second, item.second.within)});
       }
 
       for (const auto &within : plan->second.recursive) {
