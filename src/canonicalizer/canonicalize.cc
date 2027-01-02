@@ -751,7 +751,8 @@ struct RecursiveResourcePlan {
       erasures;
   /// The resources nested inside this one, by their place inside it
   std::map<sourcemeta::core::Pointer, std::string_view> nested;
-  /// Where each plain reference inside this resource leads
+  /// Where each reference inside this resource that resolves once and for all
+  /// leads, by the place of the keyword stating it inside the resource
   std::map<sourcemeta::core::Pointer, RecursiveDestination> plain;
   /// What each subschema inside this resource that states such a reference
   /// asks of the scope, by its place inside the resource
@@ -837,7 +838,9 @@ auto specialise_recursive_references(
           const sourcemeta::core::WeakPointer &origin,
           const sourcemeta::core::SchemaFrame::Reference &reference) -> void {
         assert(!origin.empty() && origin.back().is_property());
-        if (origin.back().to_property() != "$ref") {
+        const auto &keyword{origin.back().to_property()};
+        if (keyword != "$ref" && keyword != "$recursiveRef" &&
+            keyword != "$dynamicRef") {
           return;
         }
 
@@ -847,10 +850,21 @@ auto specialise_recursive_references(
           return;
         }
 
+        const auto &origin_location{source.value().get()};
+        auto &plan{plans[origin_location.base]};
+        auto site{sourcemeta::core::to_pointer(origin.initial())
+                      .slice(origin_location.relative_pointer)};
+        // A reference that asks the scope where it lands is rewritten where
+        // the scope answers instead, which the copy below does knowing the
+        // scope this copy stands for
+        if (keyword != "$ref" && plan.recursive.contains(site)) {
+          return;
+        }
+
+        site.push_back(keyword);
         const auto &target{destination.value().get()};
-        plans[source.value().get().base].plain.insert_or_assign(
-            sourcemeta::core::to_pointer(origin.initial())
-                .slice(source.value().get().relative_pointer),
+        plan.plain.insert_or_assign(
+            std::move(site),
             RecursiveDestination{
                 .resource = target.base,
                 .within = sourcemeta::core::to_pointer(target.pointer)
@@ -896,9 +910,9 @@ auto specialise_recursive_references(
           continue;
         }
 
-        sourcemeta::core::get(copy, item.first)
-            .assign("$ref", sourcemeta::core::JSON{reference_into(
-                                target->second, item.second.within)});
+        sourcemeta::core::set(copy, item.first,
+                              sourcemeta::core::JSON{reference_into(
+                                  target->second, item.second.within)});
       }
 
       for (const auto &item : plan->second.recursive) {
@@ -910,8 +924,7 @@ auto specialise_recursive_references(
             answer.first,
             context_after_entering(anchored, answer.first, context)})};
         assert(target != keys.cend());
-        const sourcemeta::core::JSON::String reference{
-            target->second + "#" + sourcemeta::core::to_string(answer.second)};
+        const auto reference{reference_into(target->second, answer.second)};
         auto &subschema{sourcemeta::core::get(copy, item.first)};
 
         // A resource that states both keywords may have them land on the same
@@ -1230,9 +1243,7 @@ auto eliminate_recursive_references(
               : answer_of(anchored, *reached->second.cbegin(),
                           request.value())};
 
-      auto reference{core::JSON::String{answer.first}};
-      reference.push_back('#');
-      reference.append(core::to_string(answer.second));
+      auto reference{reference_into(answer.first, answer.second)};
       const auto pointer{core::to_pointer(location.pointer)};
       reference_changes.insert_or_assign(
           pointer, ReferenceChange{

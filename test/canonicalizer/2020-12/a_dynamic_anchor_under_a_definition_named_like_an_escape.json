@@ -1,0 +1,68 @@
+{
+  "schema": {
+    "$id": "https://example.com/escape",
+    "type": "object",
+    "properties": {
+      "c": {
+        "$dynamicRef": "#node"
+      }
+    },
+    "$defs": {
+      "a%20b": {
+        "$dynamicAnchor": "node",
+        "type": "integer"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "$ref": "#/$defs/2"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "integer",
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "c": 1
+    }
+  ],
+  "counterExamples": [
+    {
+      "c": "x"
+    },
+    {
+      "c": null
+    },
+    {
+      "c": {}
+    },
+    1,
+    null
+  ]
+}
