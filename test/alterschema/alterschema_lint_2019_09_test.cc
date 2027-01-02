@@ -4682,6 +4682,46 @@ TEST(orphan_definitions_11) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(orphan_definitions_12) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/base",
+    "$ref": "inner#/$defs/leaf",
+    "$defs": {
+      "inner": {
+        "$id": "inner",
+        "$defs": {
+          "leaf": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "$id": "https://example.com/base",
+    "$ref": "inner#/$defs/leaf",
+    "$defs": {
+      "inner": {
+        "$id": "inner",
+        "$defs": {
+          "leaf": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
 TEST(unnecessary_allof_wrapper_inner_additional_properties_outer_properties) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2019-09/schema",

@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "$id": "https://example.com/chain",
+    "$ref": "first#/$defs/stuff",
+    "$defs": {
+      "first": {
+        "$id": "first",
+        "$defs": {
+          "stuff": {
+            "$ref": "second#/$defs/stuff"
+          }
+        }
+      },
+      "second": {
+        "$id": "second",
+        "$defs": {
+          "stuff": {
+            "type": "string",
+            "maxLength": 2
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "string",
+        "maxLength": 2,
+        "minLength": 0
+      }
+    }
+  },
+  "examples": [
+    "",
+    "a",
+    "ab"
+  ],
+  "counterExamples": [
+    "abc",
+    1,
+    {}
+  ]
+}

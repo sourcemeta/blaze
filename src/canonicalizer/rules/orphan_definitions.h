@@ -90,9 +90,20 @@ private:
             return true;
           }
 
-          const auto source_location{frame.traverse(
+          // A nested resource is framed both as a resource and as the
+          // subschema it also is, while the document root is framed as a
+          // resource alone. Asking for a subschema and nothing else therefore
+          // loses every reference written at the root, and the entry such a
+          // reference reaches into would read as one nothing points at
+          auto source_location{frame.traverse(
               source_pointer.initial(),
               sourcemeta::core::SchemaFrame::LocationType::Subschema)};
+          if (!source_location.has_value()) {
+            source_location = frame.traverse(
+                source_pointer.initial(),
+                sourcemeta::core::SchemaFrame::LocationType::Resource);
+          }
+
           return source_location.has_value() &&
                  frame.is_reachable(base, source_location->get(), walker,
                                     resolver);

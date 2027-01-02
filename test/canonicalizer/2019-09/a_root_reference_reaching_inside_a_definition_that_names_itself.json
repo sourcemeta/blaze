@@ -1,0 +1,44 @@
+{
+  "schema": {
+    "$id": "https://example.com/base",
+    "$ref": "inner#/$defs/leaf",
+    "$defs": {
+      "inner": {
+        "$id": "inner",
+        "$defs": {
+          "leaf": {
+            "type": "string",
+            "maxLength": 2
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "string",
+        "maxLength": 2,
+        "minLength": 0
+      }
+    }
+  },
+  "examples": [
+    "",
+    "a",
+    "ab"
+  ],
+  "counterExamples": [
+    "abc",
+    1,
+    null,
+    []
+  ]
+}
