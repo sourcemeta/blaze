@@ -1031,27 +1031,19 @@ auto eliminate_recursive_references(
 
     // Theorem 12 is stated for a closed schema, which their section 3.1 defines
     // as one holding every resource reachable from the top of it, and the word
-    // carries its weight here. A document this one reaches out to may hold a
-    // `$recursiveRef` of its own, and that reference latches onto the outermost
-    // anchored resource of whatever entered it, which is to say onto this
-    // document's root whenever this root carries the keyword. Taking the
-    // keyword away would move that reference somewhere else without anything
-    // here saying so. Nothing read from this document alone can rule it out, so
-    // a document that reaches past itself is left alone and bundling it first
-    // is what makes this pass answer for it
-    // Nothing read from this document alone can rule out that a document it
-    // reaches out to carries a `$recursiveRef` of its own, and such a reference
-    // latches onto the outermost anchored resource of whatever entered it,
-    // which is to say onto this root whenever this root carries the keyword.
-    // Taking the keyword away would move that reference without anything here
-    // saying so. The question is asked while leaving the dialect out of it,
-    // since a document names that with a reference as well and was never going
-    // to hold it. Bundling first is what makes this pass answer for such a
-    // document
+    // carries its weight here. Nothing read from this document alone can rule
+    // out that a document it reaches out to carries a reference of the same
+    // kind, and such a reference latches onto the outermost anchored resource
+    // of whatever entered it, which is to say onto this root whenever this root
+    // carries the anchor. Taking the anchor away would move that reference
+    // without anything here saying so. The question is asked while leaving the
+    // dialect out of it, since a document names that with a reference as well
+    // and was never going to hold it. Bundling first is what makes this pass
+    // answer for such a document
     if (!frame.standalone_ignoring_metaschemas()) {
       throw core::SchemaError(
-          "Cannot canonicalise a `$recursiveRef` in a schema that reaches past "
-          "itself without bundling it first");
+          "Cannot canonicalise a `$recursiveRef` or `$dynamicRef` in a schema "
+          "that reaches past itself without bundling it first");
     }
 
     // Section 8.2.4.2.2 reads the dynamic base URI off the outermost schema in
@@ -1088,6 +1080,22 @@ auto eliminate_recursive_references(
       // `DynamicRefToStaticRef` makes of it
       return;
     }
+
+    // Where a reference that resolves a second time lands is read off the scope
+    // it was reached under rather than off the document, so the resource
+    // answering it is a way into that resource too, and which resource that is
+    // cannot be settled until the scope is known. Holding the requests by the
+    // resource they are written in is what lets the reachability below follow
+    // them as it learns the scopes
+    std::map<std::string_view, std::vector<RecursiveRequest>> requests;
+    frame.for_each_subschema(
+        [&requests, &schema, &frame,
+         &resolver](const core::SchemaFrame::Location &location) -> void {
+          auto request{request_of(schema, frame, location, resolver)};
+          if (request.has_value()) {
+            requests[location.base].push_back(std::move(request.value()));
+          }
+        });
 
     // Which resources can be entered from which. A reference into a resource
     // puts it in the dynamic scope, and so does descending into one that sits
@@ -1154,14 +1162,31 @@ auto eliminate_recursive_references(
       const auto current{pending.back()};
       pending.pop_back();
       const auto match{entries.find(current.first)};
-      if (match == entries.cend()) {
+      if (match != entries.cend()) {
+        for (const auto &target : match->second) {
+          auto next{context_after_entering(anchored, target, current.second)};
+          if (contexts[target].insert(next).second) {
+            pending.emplace_back(target, std::move(next));
+          }
+        }
+      }
+
+      // The resource a reference of this kind answers to is read off the scope
+      // in hand, and landing in it puts it in the scope just as descending into
+      // one does. A resource this reaches backwards for is therefore entered
+      // again under the deeper scope, which is a scope of its own and may not
+      // be one anything else ever enters it under
+      const auto asked{requests.find(current.first)};
+      if (asked == requests.cend()) {
         continue;
       }
 
-      for (const auto &target : match->second) {
-        auto next{context_after_entering(anchored, target, current.second)};
-        if (contexts[target].insert(next).second) {
-          pending.emplace_back(target, std::move(next));
+      for (const auto &request : asked->second) {
+        const auto answer{answer_of(anchored, current.second, request)};
+        auto next{
+            context_after_entering(anchored, answer.first, current.second)};
+        if (contexts[answer.first].insert(next).second) {
+          pending.emplace_back(answer.first, std::move(next));
         }
       }
     }

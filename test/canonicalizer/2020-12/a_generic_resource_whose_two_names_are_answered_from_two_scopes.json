@@ -1,0 +1,231 @@
+{
+  "schema": {
+    "$id": "https://example.com/pairroot",
+    "type": "object",
+    "properties": {
+      "first": {
+        "$ref": "https://example.com/onlykey"
+      },
+      "second": {
+        "$ref": "https://example.com/onlyvalue"
+      }
+    },
+    "$defs": {
+      "onlykey": {
+        "$id": "https://example.com/onlykey",
+        "$ref": "https://example.com/pairs",
+        "$defs": {
+          "k": {
+            "$dynamicAnchor": "key",
+            "type": "string"
+          }
+        }
+      },
+      "onlyvalue": {
+        "$id": "https://example.com/onlyvalue",
+        "$ref": "https://example.com/pairs",
+        "$defs": {
+          "v": {
+            "$dynamicAnchor": "value",
+            "type": "integer"
+          }
+        }
+      },
+      "pairs": {
+        "$id": "https://example.com/pairs",
+        "type": "object",
+        "properties": {
+          "key": {
+            "$dynamicRef": "#key"
+          },
+          "value": {
+            "$dynamicRef": "#value"
+          }
+        },
+        "$defs": {
+          "dk": {
+            "$dynamicAnchor": "key"
+          },
+          "dv": {
+            "$dynamicAnchor": "value"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "$ref": "#/$defs/2"
+          },
+          "second": {
+            "$ref": "#/$defs/10"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/3"
+          },
+          "value": {
+            "$ref": "#/$defs/4"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "3": {
+        "type": "string",
+        "minLength": 0
+      },
+      "4": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/5"
+          },
+          {
+            "$ref": "#/$defs/6"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/3"
+          },
+          {
+            "$ref": "#/$defs/9"
+          }
+        ]
+      },
+      "5": {
+        "enum": [
+          null
+        ]
+      },
+      "6": {
+        "enum": [
+          false,
+          true
+        ]
+      },
+      "7": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "8": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0,
+        "items": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "9": {
+        "type": "number"
+      },
+      "10": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "$ref": "#/$defs/4"
+          },
+          "value": {
+            "$ref": "#/$defs/11"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "11": {
+        "type": "integer",
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "first": {}
+    },
+    {
+      "first": {
+        "key": "a"
+      }
+    },
+    {
+      "first": {
+        "value": "anything"
+      }
+    },
+    {
+      "second": {
+        "value": 1
+      }
+    },
+    {
+      "second": {
+        "key": 5
+      }
+    }
+  ],
+  "counterExamples": [
+    {
+      "first": {
+        "key": 1
+      }
+    },
+    {
+      "second": {
+        "value": "a"
+      }
+    }
+  ]
+}

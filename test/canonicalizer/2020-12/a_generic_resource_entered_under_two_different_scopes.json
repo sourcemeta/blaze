@@ -1,0 +1,213 @@
+{
+  "schema": {
+    "$id": "https://example.com/root",
+    "type": "object",
+    "properties": {
+      "loose": {
+        "$ref": "https://example.com/holder"
+      },
+      "strict": {
+        "$ref": "https://example.com/strict"
+      }
+    },
+    "$defs": {
+      "holder": {
+        "$id": "https://example.com/holder",
+        "$ref": "https://example.com/generic"
+      },
+      "strict": {
+        "$id": "https://example.com/strict",
+        "$ref": "https://example.com/generic",
+        "$defs": {
+          "item": {
+            "$dynamicAnchor": "item",
+            "type": "integer"
+          }
+        }
+      },
+      "generic": {
+        "$id": "https://example.com/generic",
+        "type": "array",
+        "items": {
+          "$dynamicRef": "#item"
+        },
+        "$defs": {
+          "fallback": {
+            "$dynamicAnchor": "item"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "loose": {
+            "$ref": "#/$defs/2"
+          },
+          "strict": {
+            "$ref": "#/$defs/10"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/3"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0
+      },
+      "3": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/4"
+          },
+          {
+            "$ref": "#/$defs/5"
+          },
+          {
+            "$ref": "#/$defs/6"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          }
+        ]
+      },
+      "4": {
+        "enum": [
+          null
+        ]
+      },
+      "5": {
+        "enum": [
+          false,
+          true
+        ]
+      },
+      "6": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "7": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0,
+        "items": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "8": {
+        "type": "string",
+        "minLength": 0
+      },
+      "9": {
+        "type": "number"
+      },
+      "10": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/11"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0
+      },
+      "11": {
+        "type": "integer",
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "loose": []
+    },
+    {
+      "loose": [
+        "a",
+        1
+      ]
+    },
+    {
+      "strict": [
+        1,
+        2
+      ]
+    },
+    {
+      "strict": []
+    },
+    {
+      "loose": [
+        "a"
+      ],
+      "strict": [
+        1
+      ]
+    }
+  ],
+  "counterExamples": [
+    {
+      "strict": [
+        "a"
+      ]
+    },
+    {
+      "strict": [
+        1,
+        "a"
+      ]
+    },
+    {
+      "loose": "no"
+    },
+    {
+      "strict": {}
+    }
+  ]
+}
