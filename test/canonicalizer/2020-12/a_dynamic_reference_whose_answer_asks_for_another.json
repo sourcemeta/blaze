@@ -1,0 +1,266 @@
+{
+  "schema": {
+    "$id": "https://example.com/j0",
+    "type": "object",
+    "properties": {
+      "x": {
+        "$ref": "https://example.com/j1"
+      },
+      "y": {
+        "$ref": "https://example.com/j2"
+      }
+    },
+    "$defs": {
+      "j1": {
+        "$id": "https://example.com/j1",
+        "$ref": "https://example.com/jg",
+        "$defs": {
+          "a": {
+            "$dynamicAnchor": "outer",
+            "$dynamicRef": "#inner"
+          },
+          "b": {
+            "$dynamicAnchor": "inner"
+          }
+        }
+      },
+      "j2": {
+        "$id": "https://example.com/j2",
+        "$ref": "https://example.com/jg",
+        "$defs": {
+          "a": {
+            "$dynamicAnchor": "outer",
+            "$dynamicRef": "#inner"
+          },
+          "b": {
+            "$dynamicAnchor": "inner",
+            "type": "string"
+          }
+        }
+      },
+      "jg": {
+        "$id": "https://example.com/jg",
+        "properties": {
+          "c": {
+            "$dynamicRef": "#outer"
+          }
+        },
+        "$defs": {
+          "o": {
+            "$dynamicAnchor": "outer"
+          },
+          "i": {
+            "$dynamicAnchor": "inner"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "$ref": "#/$defs/2"
+          },
+          "y": {
+            "$ref": "#/$defs/11"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/3"
+          },
+          {
+            "$ref": "#/$defs/4"
+          },
+          {
+            "$ref": "#/$defs/5"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          }
+        ]
+      },
+      "3": {
+        "enum": [
+          null
+        ]
+      },
+      "4": {
+        "enum": [
+          false,
+          true
+        ]
+      },
+      "5": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "$ref": "#/$defs/6"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "6": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/3"
+          },
+          {
+            "$ref": "#/$defs/4"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          }
+        ]
+      },
+      "7": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "8": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0,
+        "items": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "9": {
+        "type": "string",
+        "minLength": 0
+      },
+      "10": {
+        "type": "number"
+      },
+      "11": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/3"
+          },
+          {
+            "$ref": "#/$defs/4"
+          },
+          {
+            "$ref": "#/$defs/12"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          }
+        ]
+      },
+      "12": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "$ref": "#/$defs/9"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "x": {}
+    },
+    {
+      "x": {
+        "c": 1
+      }
+    },
+    {
+      "x": {
+        "c": "s"
+      }
+    },
+    {
+      "y": {}
+    },
+    {
+      "y": {
+        "c": "s"
+      }
+    }
+  ],
+  "counterExamples": [
+    {
+      "y": {
+        "c": 1
+      }
+    },
+    {
+      "y": {
+        "c": {}
+      }
+    }
+  ]
+}

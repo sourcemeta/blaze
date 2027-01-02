@@ -1,0 +1,233 @@
+{
+  "schema": {
+    "$id": "http://localhost:1234/strict-extendible-allof-defs-first.json",
+    "allOf": [
+      {
+        "$ref": "extendible-dynamic-ref.json"
+      },
+      {
+        "$defs": {
+          "elements": {
+            "$dynamicAnchor": "elements",
+            "properties": {
+              "a": true
+            },
+            "required": [
+              "a"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$defs": {
+      "remote0": {
+        "description": "extendible array",
+        "type": "object",
+        "properties": {
+          "elements": {
+            "type": "array",
+            "items": {
+              "$dynamicRef": "#elements"
+            }
+          }
+        },
+        "required": [
+          "elements"
+        ],
+        "additionalProperties": false,
+        "$defs": {
+          "elements": {
+            "$dynamicAnchor": "elements"
+          }
+        },
+        "$id": "http://localhost:1234/extendible-dynamic-ref.json"
+      }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/1"
+          },
+          {
+            "$ref": "#/$defs/12"
+          }
+        ]
+      },
+      "1": {
+        "description": "extendible array",
+        "type": "object",
+        "properties": {
+          "elements": {
+            "$ref": "#/$defs/4"
+          }
+        },
+        "required": [
+          "elements"
+        ],
+        "additionalProperties": {
+          "$ref": "#/$defs/2"
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/3"
+        },
+        "minProperties": 1
+      },
+      "2": {
+        "not": {
+          "$ref": "#/$defs/3"
+        }
+      },
+      "3": true,
+      "4": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/5"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/3"
+        },
+        "minContains": 0
+      },
+      "5": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/6"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          },
+          {
+            "$ref": "#/$defs/11"
+          }
+        ]
+      },
+      "6": {
+        "enum": [
+          null
+        ]
+      },
+      "7": {
+        "enum": [
+          false,
+          true
+        ]
+      },
+      "8": {
+        "type": "object",
+        "properties": {
+          "a": {
+            "$ref": "#/$defs/3"
+          }
+        },
+        "required": [
+          "a"
+        ],
+        "additionalProperties": {
+          "$ref": "#/$defs/2"
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/3"
+        },
+        "minProperties": 1
+      },
+      "9": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/3"
+        },
+        "minContains": 0,
+        "items": {
+          "$ref": "#/$defs/3"
+        }
+      },
+      "10": {
+        "type": "string",
+        "minLength": 0
+      },
+      "11": {
+        "type": "number"
+      },
+      "12": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/6"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/13"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          },
+          {
+            "$ref": "#/$defs/11"
+          }
+        ]
+      },
+      "13": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/3"
+        },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": {
+          "$ref": "#/$defs/3"
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "elements": [
+        {
+          "a": 1
+        }
+      ]
+    }
+  ],
+  "counterExamples": [
+    {
+      "a": true
+    },
+    {
+      "elements": [
+        {
+          "b": 1
+        }
+      ]
+    }
+  ]
+}

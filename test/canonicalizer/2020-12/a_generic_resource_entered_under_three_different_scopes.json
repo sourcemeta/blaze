@@ -1,0 +1,240 @@
+{
+  "schema": {
+    "$id": "https://example.com/root3",
+    "type": "object",
+    "properties": {
+      "loose": {
+        "$ref": "https://example.com/holder"
+      },
+      "ints": {
+        "$ref": "https://example.com/strict"
+      },
+      "texts": {
+        "$ref": "https://example.com/texty"
+      }
+    },
+    "$defs": {
+      "holder": {
+        "$id": "https://example.com/holder",
+        "$ref": "https://example.com/generic"
+      },
+      "strict": {
+        "$id": "https://example.com/strict",
+        "$ref": "https://example.com/generic",
+        "$defs": {
+          "item": {
+            "$dynamicAnchor": "item",
+            "type": "integer"
+          }
+        }
+      },
+      "texty": {
+        "$id": "https://example.com/texty",
+        "$ref": "https://example.com/generic",
+        "$defs": {
+          "item": {
+            "$dynamicAnchor": "item",
+            "type": "string"
+          }
+        }
+      },
+      "generic": {
+        "$id": "https://example.com/generic",
+        "type": "array",
+        "items": {
+          "$dynamicRef": "#item"
+        },
+        "$defs": {
+          "fallback": {
+            "$dynamicAnchor": "item"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "loose": {
+            "$ref": "#/$defs/4"
+          },
+          "ints": {
+            "$ref": "#/$defs/2"
+          },
+          "texts": {
+            "$ref": "#/$defs/12"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/3"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0
+      },
+      "3": {
+        "type": "integer",
+        "multipleOf": 1
+      },
+      "4": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/5"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0
+      },
+      "5": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/6"
+          },
+          {
+            "$ref": "#/$defs/7"
+          },
+          {
+            "$ref": "#/$defs/8"
+          },
+          {
+            "$ref": "#/$defs/9"
+          },
+          {
+            "$ref": "#/$defs/10"
+          },
+          {
+            "$ref": "#/$defs/11"
+          }
+        ]
+      },
+      "6": {
+        "enum": [
+          null
+        ]
+      },
+      "7": {
+        "enum": [
+          false,
+          true
+        ]
+      },
+      "8": {
+        "type": "object",
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "properties": {},
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "9": {
+        "type": "array",
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0,
+        "items": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "10": {
+        "type": "string",
+        "minLength": 0
+      },
+      "11": {
+        "type": "number"
+      },
+      "12": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/10"
+        },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": {
+          "$ref": "#/$defs/1"
+        },
+        "minContains": 0
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "loose": [
+        "a",
+        1
+      ]
+    },
+    {
+      "ints": [
+        1
+      ]
+    },
+    {
+      "texts": [
+        "a"
+      ]
+    },
+    {
+      "ints": [
+        1
+      ],
+      "texts": [
+        "a"
+      ]
+    }
+  ],
+  "counterExamples": [
+    {
+      "ints": [
+        "a"
+      ]
+    },
+    {
+      "texts": [
+        1
+      ]
+    },
+    {
+      "ints": [
+        1
+      ],
+      "texts": [
+        2
+      ]
+    }
+  ]
+}

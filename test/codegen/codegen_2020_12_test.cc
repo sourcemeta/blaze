@@ -1918,9 +1918,12 @@ TEST(dynamic_ref_single_anchor) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_FALSE(result.empty());
-  EXPECT_IR_REFERENCE(result, 0, "/items", "/$defs/foo");
-  EXPECT_IR_SCALAR(result, 1, String, "/$defs/foo");
+  EXPECT_EQ(result.size(), 5);
+  EXPECT_IR_REFERENCE(result, 0, "/allOf/0", "/$defs/0");
+  EXPECT_IR_SCALAR(result, 1, String, "/$defs/2");
+  EXPECT_IR_REFERENCE(result, 2, "/$defs/0/items", "/$defs/2");
+  EXPECT_IR_ARRAY(result, 3, "/$defs/0", "/$defs/0/items");
+  EXPECT_IR_REFERENCE(result, 4, "", "/allOf/0");
 }
 
 TEST(dynamic_ref_multiple_anchors) {
@@ -1953,16 +1956,12 @@ TEST(dynamic_ref_multiple_anchors) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_EQ(result.size(), 6);
-  EXPECT_IR_REFERENCE(result, 0, "/allOf/0", "/$defs/list");
-  EXPECT_IR_SCALAR(result, 1, String, "/$defs/stringItem");
-  EXPECT_TRUE(std::holds_alternative<CodegenIRUnion>(result.at(2)));
-  EXPECT_AS_STRING(std::get<CodegenIRUnion>(result.at(2)).pointer,
-                   "/$defs/list/items");
-  EXPECT_EQ(std::get<CodegenIRUnion>(result.at(2)).values.size(), 2);
-  EXPECT_IR_SCALAR(result, 3, Number, "/$defs/list/$defs/defaultItem");
-  EXPECT_IR_ARRAY(result, 4, "/$defs/list", "/$defs/list/items");
-  EXPECT_IR_REFERENCE(result, 5, "", "/allOf/0");
+  EXPECT_EQ(result.size(), 5);
+  EXPECT_IR_REFERENCE(result, 0, "/allOf/0", "/$defs/0");
+  EXPECT_IR_SCALAR(result, 1, String, "/$defs/2");
+  EXPECT_IR_REFERENCE(result, 2, "/$defs/0/items", "/$defs/2");
+  EXPECT_IR_ARRAY(result, 3, "/$defs/0", "/$defs/0/items");
+  EXPECT_IR_REFERENCE(result, 4, "", "/allOf/0");
 }
 
 TEST(dynamic_anchor_on_typed_schema) {
@@ -1978,8 +1977,10 @@ TEST(dynamic_anchor_on_typed_schema) {
 
   using namespace sourcemeta::blaze;
 
-  EXPECT_EQ(result.size(), 1);
-  EXPECT_IR_SCALAR(result, 0, String, "");
+  EXPECT_EQ(result.size(), 3);
+  EXPECT_IR_REFERENCE(result, 0, "/allOf/0", "/$defs/0");
+  EXPECT_IR_SCALAR(result, 1, String, "/$defs/0");
+  EXPECT_IR_REFERENCE(result, 2, "", "/allOf/0");
 }
 
 TEST(allof_two_objects) {

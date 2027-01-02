@@ -1,0 +1,22 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "http://localhost:1234/strict-tree.json",
+    "$dynamicAnchor": "node",
+    "$ref": "tree.json",
+    "unevaluatedProperties": false
+  },
+  "error": "Cannot canonicalise a `$recursiveRef` or `$dynamicRef` in a schema that reaches past itself without bundling it first",
+  "resolver": {
+    "http://localhost:1234/tree.json": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "tree schema, extensible",
+      "$dynamicAnchor": "node",
+      "type": "object",
+      "properties": {
+        "data": true,
+        "children": { "type": "array", "items": { "$dynamicRef": "#node" } }
+      }
+    }
+  }
+}
