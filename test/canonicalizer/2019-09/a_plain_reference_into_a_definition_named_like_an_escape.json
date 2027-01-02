@@ -1,0 +1,139 @@
+{
+  "schema": {
+    "$id": "https://example.com/r19",
+    "type": "object",
+    "properties": {
+      "loose": {
+        "$ref": "https://example.com/h19"
+      },
+      "strict": {
+        "$ref": "https://example.com/s19"
+      }
+    },
+    "$defs": {
+      "h19": {
+        "$id": "https://example.com/h19",
+        "$ref": "https://example.com/g19"
+      },
+      "s19": {
+        "$id": "https://example.com/s19",
+        "$recursiveAnchor": true,
+        "$ref": "https://example.com/g19"
+      },
+      "g19": {
+        "$id": "https://example.com/g19",
+        "type": "object",
+        "properties": {
+          "c": {
+            "$recursiveRef": "#"
+          },
+          "t": {
+            "$ref": "#/$defs/a%2520b"
+          }
+        },
+        "$defs": {
+          "a%20b": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2019-09/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2019-09/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "loose": {
+            "$ref": "#/$defs/2"
+          },
+          "strict": {
+            "$ref": "#/$defs/2"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "1": true,
+      "2": {
+        "type": "object",
+        "properties": {
+          "c": {
+            "$ref": "#/$defs/2"
+          },
+          "t": {
+            "$ref": "#/$defs/3"
+          }
+        },
+        "patternProperties": {},
+        "propertyNames": {
+          "$ref": "#/$defs/1"
+        },
+        "minProperties": 0,
+        "additionalProperties": {
+          "$ref": "#/$defs/1"
+        }
+      },
+      "3": {
+        "type": "integer",
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [
+    {},
+    {
+      "loose": {}
+    },
+    {
+      "strict": {}
+    },
+    {
+      "loose": {
+        "t": 1
+      }
+    },
+    {
+      "strict": {
+        "t": 1
+      }
+    },
+    {
+      "strict": {
+        "c": {}
+      }
+    },
+    {
+      "loose": {
+        "c": {}
+      }
+    }
+  ],
+  "counterExamples": [
+    {
+      "loose": {
+        "t": "x"
+      }
+    },
+    {
+      "strict": {
+        "t": "x"
+      }
+    },
+    1,
+    null
+  ]
+}
