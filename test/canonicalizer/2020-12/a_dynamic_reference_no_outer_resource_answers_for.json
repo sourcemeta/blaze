@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/loose",
+    "$ref": "https://example.com/tree",
+    "$defs": {
+      "tree": {
+        "$id": "https://example.com/tree",
+        "$dynamicAnchor": "node",
+        "type": "object",
+        "properties": {
+          "data": true,
+          "children": { "type": "array", "items": { "$dynamicRef": "#node" } }
+        }
+      }
+    }
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [ { "$ref": "#/$defs/0" } ],
+    "$defs": {
+      "0": {
+        "type": "object",
+        "properties": {
+          "data": { "$ref": "#/$defs/1" },
+          "children": { "$ref": "#/$defs/2" }
+        },
+        "patternProperties": {},
+        "propertyNames": { "$ref": "#/$defs/1" },
+        "minProperties": 0,
+        "additionalProperties": { "$ref": "#/$defs/1" }
+      },
+      "1": true,
+      "2": {
+        "type": "array",
+        "items": { "$ref": "#/$defs/0" },
+        "uniqueItems": false,
+        "minItems": 0,
+        "contains": { "$ref": "#/$defs/1" },
+        "minContains": 0
+      }
+    }
+  },
+  "examples": [
+    {},
+    { "data": 1 },
+    { "extra": true },
+    { "children": [ { "extra": true } ] }
+  ],
+  "counterExamples": [ { "children": [ 1 ] }, { "children": "no" } ]
+}

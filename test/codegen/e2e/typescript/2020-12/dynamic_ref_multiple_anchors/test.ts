@@ -1,29 +1,33 @@
 import { Root } from "./expected";
 
+// Valid: the evaluation starts at the root, which carries the outermost anchor
+// of that name, so the reference lands on its string item rather than on the
+// number item the list defines
 const strings: Root = [ "hello", "world" ];
 
-// JSON Schema would reject this (the dynamic scope resolves to the root's
-// string anchor at runtime, so only strings are valid). But the codegen emits
-// a union of ALL possible dynamic anchor targets (string | number), because
-// the actual target depends on the runtime evaluation path. The generated
-// types are always a superset of what JSON Schema allows, never a subset.
-const numbers: Root = [ 1, 2, 3 ];
-
-const mixed: Root = [ "hello", 42 ];
-
+// Valid: an empty list asks nothing of its items
 const empty: Root = [];
 
-// @ts-expect-error
+// Invalid: the list's own item says number, and that one is never reached
+// @ts-expect-error - items must be strings
+const numbers: Root = [ 1, 2, 3 ];
+
+// Invalid: one item of another type is enough
+// @ts-expect-error - items must be strings
+const mixed: Root = [ "hello", 42 ];
+
+// Invalid: the document says an instance is an array
+// @ts-expect-error - must be an array
 const notArray: Root = "hello";
 
-// Boolean is not in the union (string | number)
-// @ts-expect-error
+// Invalid: booleans are not strings
+// @ts-expect-error - items must be strings
 const invalidItem: Root = [ true ];
 
-// Null is not in the union
-// @ts-expect-error
+// Invalid: null is not a string
+// @ts-expect-error - items must be strings
 const nullItem: Root = [ null ];
 
-// Object is not in the union
-// @ts-expect-error
+// Invalid: objects are not strings
+// @ts-expect-error - items must be strings
 const objectItem: Root = [ { key: "value" } ];

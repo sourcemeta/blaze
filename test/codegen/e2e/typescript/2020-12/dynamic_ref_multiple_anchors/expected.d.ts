@@ -1,13 +1,9 @@
-export type Root_0 = RootList;
+export type Root_0 = _Root_0;
 
-export type RootStringItem = string;
+export type Root_2 = string;
 
-export type RootListItems =
-  RootListDefaultItem |
-  RootStringItem;
+export type Root_0Items = Root_2;
 
-export type RootListDefaultItem = number;
-
-export type RootList = RootListItems[];
+export type _Root_0 = Root_0Items[];
 
 export type Root = Root_0;

@@ -1,23 +1,28 @@
 import { StringList } from "./expected";
 
-// At runtime, the dynamic ref resolves to the string anchor (the parent
-// schema overrides the default). But the codegen emits a union of ALL possible
-// targets: the unconstrained default (all JSON types) plus the string anchor.
-// So the generated type allows any JSON value as items. The generated types
-// are always a superset of what JSON Schema allows, never a subset.
+// Valid: the reference lands on the string item the starting schema defines,
+// rather than on the unconstrained item the generic list carries
 const strings: StringList = [ "hello", "world" ];
 
-const numbers: StringList = [ 1, 2, 3 ];
-
-const mixed: StringList = [ "hello", 42, true, null ];
-
-const objects: StringList = [ { key: "value" } ];
-
+// Valid: an empty list asks nothing of its items
 const empty: StringList = [];
 
-// @ts-expect-error
+// Invalid: numbers are not strings
+// @ts-expect-error - items must be strings
+const numbers: StringList = [ 1, 2, 3 ];
+
+// Invalid: one item of another type is enough
+// @ts-expect-error - items must be strings
+const mixed: StringList = [ "hello", 42, true, null ];
+
+// Invalid: objects are not strings
+// @ts-expect-error - items must be strings
+const objects: StringList = [ { key: "value" } ];
+
+// Invalid: the document says an instance is an array
+// @ts-expect-error - must be an array
 const notArray: StringList = "hello";
 
-// undefined is not a JSON type and is not in any anchor's type union
-// @ts-expect-error
+// Invalid: undefined is not a JSON value
+// @ts-expect-error - items must be strings
 const undefinedItem: StringList = [ undefined ];

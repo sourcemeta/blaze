@@ -404,8 +404,8 @@ constexpr std::array<std::string_view, 6> UNSUPPORTED_KEYWORDS{
 /// the rules that give the keyword a form the graph does have a spelling for.
 /// Where no rule does, the document stops short of the graph form, which is
 /// what it did before as well
-constexpr std::array<std::string_view, 4> IDENTIFIER_READING_KEYWORDS{
-    {"$recursiveRef", "$recursiveAnchor", "$dynamicRef", "$dynamicAnchor"}};
+constexpr std::array<std::string_view, 2> IDENTIFIER_READING_KEYWORDS{
+    {"$recursiveRef", "$dynamicRef"}};
 
 /// Whether any subschema states one of the given keywords
 template <std::size_t Size>
@@ -461,14 +461,22 @@ auto names_itself(const core::SchemaFrame &frame,
   return found;
 }
 
-/// Whether a subschema reads these keywords as keywords at all. Only the
-/// 2019-09 core vocabulary gives them meaning, so a document of another
-/// dialect may carry a member of either name that this pass must read as data,
-/// as may a resource of another dialect embedded in a 2019-09 one
+/// Whether a subschema reads the 2019-09 spelling of these keywords as
+/// keywords at all. Only the 2019-09 core vocabulary gives them meaning, so a
+/// document of another dialect may carry a member of either name that this
+/// pass must read as data, as may a resource of another dialect embedded in a
+/// 2019-09 one
 auto reads_recursive_keywords(
     const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
   return vocabularies.contains(
       sourcemeta::core::SchemaVocabularies::Known::JSON_SCHEMA_2019_09_CORE);
+}
+
+/// The same, for the 2020-12 spelling
+auto reads_dynamic_keywords(
+    const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
+  return vocabularies.contains(
+      sourcemeta::core::SchemaVocabularies::Known::JSON_SCHEMA_2020_12_CORE);
 }
 
 /// Whether a resource root asks that a `$recursiveRef` reaching it be resolved
@@ -485,12 +493,41 @@ auto states_recursive_anchor(
   return anchor != nullptr && anchor->is_boolean() && anchor->to_boolean();
 }
 
+/// The name a subschema declares for the scope to answer with, if it declares
+/// one. Section 8.2.2 of JSON Schema 2020-12 has `$dynamicAnchor` name a
+/// fragment of the resource holding it, wherever inside it the keyword sits
+auto states_dynamic_anchor(
+    const sourcemeta::core::JSON &subschema,
+    const sourcemeta::core::SchemaVocabularies &vocabularies)
+    -> std::optional<std::string_view> {
+  if (!reads_dynamic_keywords(vocabularies) || !subschema.is_object()) {
+    return std::nullopt;
+  }
+
+  const auto *anchor{subschema.try_at("$dynamicAnchor")};
+  if (anchor == nullptr || !anchor->is_string()) {
+    return std::nullopt;
+  }
+
+  return std::string_view{anchor->to_string()};
+}
+
 /// Whether a subschema states a reference that resolves a second time
 auto states_recursive_reference(
     const sourcemeta::core::JSON &subschema,
     const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
   return reads_recursive_keywords(vocabularies) && subschema.is_object() &&
          subschema.defines("$recursiveRef");
+}
+
+/// The same, for the 2020-12 spelling. Whether such a reference resolves a
+/// second time at all is a question about where it lands rather than about the
+/// subschema stating it, which section 8.2.3.2 settles and the caller asks
+auto states_dynamic_reference(
+    const sourcemeta::core::JSON &subschema,
+    const sourcemeta::core::SchemaVocabularies &vocabularies) -> bool {
+  return reads_dynamic_keywords(vocabularies) && subschema.is_object() &&
+         subschema.defines("$dynamicRef");
 }
 
 // 2019-09 resolves `$recursiveRef` against a base URI picked while an instance
@@ -530,25 +567,160 @@ auto states_recursive_reference(
 // would have settled it otherwise, which is why the result answers for the
 // schema on its own rather than as a component another document references
 
-/// The slot that holds once a resource is entered with the given one in hand.
-/// Section 8.2.4.2.2 of JSON Schema 2019-09 reads the dynamic base URI off the
-/// outermost anchored schema in the dynamic scope, and the proof of Theorem 9
-/// of Attouche et al. has it that a slot already set stays set however much
-/// further the scope grows, since entering appends to the end of the scope
-/// while the lookup reads from the front
-auto slot_after_entering(const std::set<std::string_view> &anchored,
-                         const std::string_view resource,
-                         const std::optional<std::string_view> slot)
-    -> std::optional<std::string_view> {
-  if (slot.has_value()) {
-    return slot;
+/// The name a `$recursiveAnchor` declares. 2019-09 gives its anchor no name at
+/// all, and section 9 of Attouche et al. reads that as every reference asking
+/// for one and the same name, which is what leaves 2019-09 with a single class
+/// of dynamic scopes per anchored resource where a named anchor counts a
+/// product of them. Section 8.2.2 of JSON Schema 2020-12 has a name start with
+/// a letter or an underscore, so no name an author may write is this one
+constexpr std::string_view RECURSIVE_ANCHOR_NAME{"$recursiveAnchor"};
+
+/// The dynamic scope as far as a reference is able to read it: which resource
+/// answers for each anchor name. Section 8.2.3.2 of JSON Schema 2020-12 reads a
+/// name off the outermost resource in the scope declaring it, so two scopes
+/// that answer every name alike are one and the same to every reference below,
+/// which is the equivalence Theorem 9 of Attouche et al. counts the classes of
+using RecursiveContext = std::map<std::string_view, std::string_view>;
+
+/// Which names each resource answers for, and where inside it each of them
+/// lands. 2019-09 has `$recursiveRef` resolve `#` against the base URI its
+/// anchor sets, which names the resource root wherever the keyword itself
+/// sits, while section 8.2.2 of JSON Schema 2020-12 has `$dynamicAnchor` name
+/// the subschema carrying it
+using RecursiveAnchors =
+    std::map<std::string_view,
+             std::map<std::string_view, sourcemeta::core::Pointer>>;
+
+/// What a reference that resolves a second time asks of the scope: the name it
+/// puts to it, and where it lands when the scope answers for nothing. Section
+/// 8.2.3.2 of JSON Schema 2020-12 has that second part be where the reference
+/// resolved to on its own, which is also what it means wherever the keyword is
+/// read as a plain reference
+struct RecursiveRequest {
+  std::string_view name;
+  std::string_view resource;
+  sourcemeta::core::Pointer within;
+};
+
+// A pointer names the keyword it walks through by reference, so the name has
+// to outlive the lookups below
+// NOLINTNEXTLINE(cert-err58-cpp,bugprone-throwing-static-initialization)
+const std::string DYNAMIC_REFERENCE_KEYWORD{"$dynamicRef"};
+
+/// What a subschema asks of the scope, if it asks anything at all. Section
+/// 8.2.3.2 of JSON Schema 2020-12 has a reference resolve a second time only
+/// where it lands on a fragment that `$dynamicAnchor` wrote, and read as a
+/// plain reference otherwise, so the question is about where it lands rather
+/// than about the subschema stating it
+auto request_of(const sourcemeta::core::JSON &schema,
+                const sourcemeta::core::SchemaFrame &frame,
+                const sourcemeta::core::SchemaFrame::Location &location,
+                const sourcemeta::core::SchemaResolver &resolver)
+    -> std::optional<RecursiveRequest> {
+  const auto &subschema{sourcemeta::core::get(
+      schema, sourcemeta::core::to_pointer(location.pointer))};
+  const auto &vocabularies{frame.vocabularies(location, resolver)};
+
+  // 2019-09 spells the reference `#`, which resolves against the base URI its
+  // anchor sets and so names the root of the resource stating it
+  if (states_recursive_reference(subschema, vocabularies)) {
+    return RecursiveRequest{.name = RECURSIVE_ANCHOR_NAME,
+                            .resource = location.base,
+                            .within = sourcemeta::core::Pointer{}};
   }
 
-  if (anchored.contains(resource)) {
-    return resource;
+  if (!states_dynamic_reference(subschema, vocabularies)) {
+    return std::nullopt;
   }
 
-  return std::nullopt;
+  auto reference_pointer{location.pointer};
+  reference_pointer.push_back(std::cref(DYNAMIC_REFERENCE_KEYWORD));
+  auto entry{frame.reference(sourcemeta::core::SchemaReferenceType::Static,
+                             reference_pointer)};
+  if (!entry.has_value()) {
+    entry = frame.reference(sourcemeta::core::SchemaReferenceType::Dynamic,
+                            reference_pointer);
+  }
+
+  if (!entry.has_value()) {
+    return std::nullopt;
+  }
+
+  const auto destination{frame.traverse(entry->get().destination)};
+  if (!destination.has_value() ||
+      destination->get().type !=
+          sourcemeta::core::SchemaFrame::LocationType::Anchor) {
+    return std::nullopt;
+  }
+
+  const auto &target{destination->get()};
+  const auto name{states_dynamic_anchor(
+      sourcemeta::core::get(schema,
+                            sourcemeta::core::to_pointer(target.pointer)),
+      frame.vocabularies(target, resolver))};
+  if (!name.has_value()) {
+    return std::nullopt;
+  }
+
+  const auto &target_uri{entry->get().destination};
+  const auto separator{target_uri.find('#')};
+  if (separator == std::string::npos ||
+      std::string_view{target_uri}.substr(separator + 1) != name.value()) {
+    return std::nullopt;
+  }
+
+  return RecursiveRequest{.name = name.value(),
+                          .resource = target.base,
+                          .within = sourcemeta::core::to_pointer(target.pointer)
+                                        .slice(target.relative_pointer)};
+}
+
+/// The scope that holds once a resource is entered with the given one in hand.
+/// Entering appends to the end of the scope while the lookup reads from the
+/// front, so a name already answered stays answered however much further the
+/// scope grows, which is what the proof of Theorem 9 of Attouche et al. rests
+/// on and what has this never revisit a name
+auto context_after_entering(const RecursiveAnchors &anchored,
+                            const std::string_view resource,
+                            const RecursiveContext &context)
+    -> RecursiveContext {
+  const auto match{anchored.find(resource)};
+  if (match == anchored.cend()) {
+    return context;
+  }
+
+  auto result{context};
+  for (const auto &name : match->second) {
+    result.emplace(name.first, resource);
+  }
+
+  return result;
+}
+
+/// Where a reference lands once the scope has answered. Section 8.2.3.2 of
+/// JSON Schema 2020-12 asks the scope only where the reference resolved onto a
+/// fragment that the anchor keyword wrote, and reads the reference as a plain
+/// one otherwise, which is also what 2019-09 does by examining the resource the
+/// reference resolved into for the keyword. Where the scope is asked and
+/// answers for nothing, the reference stays where it resolved on its own
+auto answer_of(const RecursiveAnchors &anchored,
+               const RecursiveContext &context, const RecursiveRequest &request)
+    -> std::pair<std::string_view, sourcemeta::core::Pointer> {
+  const auto landing{anchored.find(request.resource)};
+  if (landing == anchored.cend() || !landing->second.contains(request.name)) {
+    return {request.resource, request.within};
+  }
+
+  const auto answered{context.find(request.name)};
+  if (answered == context.cend()) {
+    return {request.resource, request.within};
+  }
+
+  const auto resource{anchored.find(answered->second)};
+  assert(resource != anchored.cend());
+  const auto site{resource->second.find(request.name)};
+  assert(site != resource->second.cend());
+  return {answered->second, site->second};
 }
 
 /// A reference naming the given pointer inside the given resource. The pointer
@@ -563,8 +735,7 @@ auto reference_into(const std::string_view resource,
   return result.recompose();
 }
 
-using RecursiveCopy =
-    std::pair<std::string_view, std::optional<std::string_view>>;
+using RecursiveCopy = std::pair<std::string_view, RecursiveContext>;
 
 /// Where a plain reference inside a resource leads, in the coordinates of the
 /// resource it lands in rather than of the document
@@ -582,8 +753,9 @@ struct RecursiveResourcePlan {
   std::map<sourcemeta::core::Pointer, std::string_view> nested;
   /// Where each plain reference inside this resource leads
   std::map<sourcemeta::core::Pointer, RecursiveDestination> plain;
-  /// The subschemas inside this resource that state a recursive reference
-  std::set<sourcemeta::core::Pointer> recursive;
+  /// What each subschema inside this resource that states such a reference
+  /// asks of the scope, by its place inside the resource
+  std::map<sourcemeta::core::Pointer, RecursiveRequest> recursive;
 };
 
 /// Emit one copy of each resource per slot it can be entered under, which is
@@ -595,21 +767,20 @@ struct RecursiveResourcePlan {
 /// reference does, and only a reference can tell one copy of it from another
 auto specialise_recursive_references(
     sourcemeta::core::JSON &schema, const sourcemeta::core::SchemaFrame &frame,
-    const std::set<std::string_view> &anchored,
-    const std::map<std::string_view, std::set<std::optional<std::string_view>>>
-        &slots,
+    const RecursiveAnchors &anchored,
+    const std::map<std::string_view, std::set<RecursiveContext>> &contexts,
     const sourcemeta::core::SchemaResolver &resolver,
     const std::string_view root_base) -> void {
   // One key per copy. They are the whole of the definitions of the document
   // this builds, so nothing the author wrote can collide with one
   std::map<RecursiveCopy, sourcemeta::core::JSON::String> keys;
-  for (const auto &entry : slots) {
-    for (const auto &slot : entry.second) {
+  for (const auto &entry : contexts) {
+    for (const auto &context : entry.second) {
       // A copy stays a resource of its own, which section 3.1 of the paper
       // keys by an absolute URI. Carrying one lets every reference below stay
       // in the form it was written in, and leaves `$anchor` and `$schema`
       // meaning inside a copy what they meant inside the resource it came from
-      keys.emplace(RecursiveCopy{entry.first, slot},
+      keys.emplace(RecursiveCopy{entry.first, context},
                    "tag:sourcemeta.com,2026:canonicalizer:recursive:" +
                        std::to_string(keys.size()));
     }
@@ -654,8 +825,9 @@ auto specialise_recursive_references(
           plan.erasures.emplace(within, "$recursiveAnchor");
         }
 
-        if (states_recursive_reference(subschema, vocabularies)) {
-          plan.recursive.insert(within);
+        const auto request{request_of(schema, frame, location, resolver)};
+        if (request.has_value()) {
+          plan.recursive.emplace(within, request.value());
         }
       });
 
@@ -688,7 +860,7 @@ auto specialise_recursive_references(
   auto definitions{sourcemeta::core::JSON::make_object()};
   for (const auto &entry : keys) {
     const auto &resource{entry.first.first};
-    const auto &slot{entry.first.second};
+    const auto &context{entry.first.second};
     const auto root_match{resource_roots.find(resource)};
     assert(root_match != resource_roots.cend());
     auto copy{sourcemeta::core::get(schema, root_match->second)};
@@ -697,7 +869,8 @@ auto specialise_recursive_references(
     if (plan != plans.cend()) {
       for (const auto &item : plan->second.nested) {
         const auto target{keys.find(RecursiveCopy{
-            item.second, slot_after_entering(anchored, item.second, slot)})};
+            item.second,
+            context_after_entering(anchored, item.second, context)})};
         auto stub{sourcemeta::core::JSON{true}};
         if (target != keys.cend()) {
           stub = sourcemeta::core::JSON::make_object();
@@ -718,7 +891,7 @@ auto specialise_recursive_references(
       for (const auto &item : plan->second.plain) {
         const auto target{keys.find(RecursiveCopy{
             item.second.resource,
-            slot_after_entering(anchored, item.second.resource, slot)})};
+            context_after_entering(anchored, item.second.resource, context)})};
         if (target == keys.cend()) {
           continue;
         }
@@ -728,19 +901,18 @@ auto specialise_recursive_references(
                                 target->second, item.second.within)});
       }
 
-      for (const auto &within : plan->second.recursive) {
-        // A resource that carries the keyword sends the reference to the slot,
-        // and one that does not leaves it pointing at its own root
-        // Entering an anchored resource sets the slot, so a copy of one is
-        // never emitted without a slot to send the reference to
-        assert(!anchored.contains(resource) || slot.has_value());
-        const auto destination{anchored.contains(resource)
-                                   ? RecursiveCopy{slot.value(), slot}
-                                   : RecursiveCopy{resource, slot}};
-        const auto target{keys.find(destination)};
+      for (const auto &item : plan->second.recursive) {
+        // Landing in a resource puts it in the scope just as descending into
+        // one does, so the copy this reaches for is the one that resource is
+        // entered under rather than the one the reference was written in
+        const auto answer{answer_of(anchored, context, item.second)};
+        const auto target{keys.find(RecursiveCopy{
+            answer.first,
+            context_after_entering(anchored, answer.first, context)})};
         assert(target != keys.cend());
-        const sourcemeta::core::JSON::String reference{target->second + "#"};
-        auto &subschema{sourcemeta::core::get(copy, within)};
+        const sourcemeta::core::JSON::String reference{
+            target->second + "#" + sourcemeta::core::to_string(answer.second)};
+        auto &subschema{sourcemeta::core::get(copy, item.first)};
 
         // A resource that states both keywords may have them land on the same
         // copy, and two references to one place assert what one of them does.
@@ -749,6 +921,7 @@ auto specialise_recursive_references(
         if (subschema.defines("$ref") && subschema.at("$ref").is_string() &&
             subschema.at("$ref").to_string() == reference) {
           subschema.erase("$recursiveRef");
+          subschema.erase("$dynamicRef");
           continue;
         }
 
@@ -767,9 +940,11 @@ auto specialise_recursive_references(
           branches.push_back(std::move(resolved));
           subschema.erase("$ref");
           subschema.erase("$recursiveRef");
+          subschema.erase("$dynamicRef");
           subschema.assign("allOf", std::move(branches));
         } else {
           subschema.erase("$recursiveRef");
+          subschema.erase("$dynamicRef");
           subschema.assign("$ref", sourcemeta::core::JSON{reference});
         }
       }
@@ -779,8 +954,9 @@ auto specialise_recursive_references(
     definitions.assign(std::to_string(definitions.size()), std::move(copy));
   }
 
-  const auto entry_key{keys.find(RecursiveCopy{
-      root_base, slot_after_entering(anchored, root_base, std::nullopt)})};
+  const auto entry_key{keys.find(
+      RecursiveCopy{root_base, context_after_entering(anchored, root_base,
+                                                      RecursiveContext{})})};
   assert(entry_key != keys.cend());
   auto replacement{sourcemeta::core::JSON::make_object()};
   if (schema.defines("$schema")) {
@@ -843,7 +1019,9 @@ auto eliminate_recursive_references(
               core::get(schema, core::to_pointer(location.pointer))};
           const auto &vocabularies{frame.vocabularies(location, resolver)};
           if (states_recursive_reference(subschema, vocabularies) ||
-              states_recursive_anchor(subschema, vocabularies)) {
+              states_recursive_anchor(subschema, vocabularies) ||
+              states_dynamic_reference(subschema, vocabularies) ||
+              states_dynamic_anchor(subschema, vocabularies).has_value()) {
             states_either = true;
           }
         });
@@ -884,14 +1062,24 @@ auto eliminate_recursive_references(
     // carry no more than one of them. Nothing asks it to sit at a resource
     // root: section 8.2.4.2.2 speaks of "the containing schema object", and the
     // root-only rule that section 8.1.1 states is written for `$schema` alone
-    std::set<std::string_view> anchored;
+    RecursiveAnchors anchored;
     frame.for_each_subschema(
         [&anchored, &schema, &frame,
          &resolver](const core::SchemaFrame::Location &location) -> void {
-          if (states_recursive_anchor(
-                  core::get(schema, core::to_pointer(location.pointer)),
-                  frame.vocabularies(location, resolver))) {
-            anchored.insert(location.base);
+          const auto pointer{core::to_pointer(location.pointer)};
+          const auto &subschema{core::get(schema, pointer)};
+          const auto &vocabularies{frame.vocabularies(location, resolver)};
+          if (states_recursive_anchor(subschema, vocabularies)) {
+            anchored[location.base].emplace(RECURSIVE_ANCHOR_NAME,
+                                            core::Pointer{});
+          }
+
+          // Section 8.2.2 of JSON Schema 2020-12 has the name answer for the
+          // subschema carrying it rather than for the resource around it
+          const auto name{states_dynamic_anchor(subschema, vocabularies)};
+          if (name.has_value()) {
+            anchored[location.base].emplace(
+                name.value(), pointer.slice(location.relative_pointer));
           }
         });
 
@@ -938,7 +1126,8 @@ auto eliminate_recursive_references(
             const core::SchemaFrame::Reference &reference) -> void {
           assert(!origin.empty() && origin.back().is_property());
           const auto &keyword{origin.back().to_property()};
-          if (keyword != "$ref" && keyword != "$recursiveRef") {
+          if (keyword != "$ref" && keyword != "$recursiveRef" &&
+              keyword != "$dynamicRef") {
             return;
           }
 
@@ -950,16 +1139,16 @@ auto eliminate_recursive_references(
           }
         });
 
-    // Every slot each resource can be entered under, as a reachability
+    // Every scope each resource can be entered under, as a reachability
     // fixpoint rather than an enumeration of the contexts: Theorem 9 bounds
-    // the latter at one per anchored resource plus one, and the reachable part
-    // of that is normally a small fraction
-    std::map<std::string_view, std::set<std::optional<std::string_view>>> slots;
-    std::vector<std::pair<std::string_view, std::optional<std::string_view>>>
-        pending;
+    // the latter at one class per anchored resource plus one for each name,
+    // and the reachable part of that is normally a small fraction
+    std::map<std::string_view, std::set<RecursiveContext>> contexts;
+    std::vector<RecursiveCopy> pending;
     const auto &root_base{root.value().get().base};
-    const auto initial{slot_after_entering(anchored, root_base, std::nullopt)};
-    slots[root_base].insert(initial);
+    const auto initial{
+        context_after_entering(anchored, root_base, RecursiveContext{})};
+    contexts[root_base].insert(initial);
     pending.emplace_back(root_base, initial);
     while (!pending.empty()) {
       const auto current{pending.back()};
@@ -970,19 +1159,19 @@ auto eliminate_recursive_references(
       }
 
       for (const auto &target : match->second) {
-        const auto next{slot_after_entering(anchored, target, current.second)};
-        if (slots[target].insert(next).second) {
-          pending.emplace_back(target, next);
+        auto next{context_after_entering(anchored, target, current.second)};
+        if (contexts[target].insert(next).second) {
+          pending.emplace_back(target, std::move(next));
         }
       }
     }
 
-    // A resource reached under one slot resolves its references to that slot
+    // A resource reached under one scope resolves its references the same way
     // wherever the evaluation came from, and a document whose resources are all
     // like that is answered where it stands. One reached under several is not,
-    // and telling those paths apart is what asks for a copy of it per slot
+    // and telling those paths apart is what asks for a copy of it per scope
     auto resolves_by_the_path{false};
-    for (const auto &entry : slots) {
+    for (const auto &entry : contexts) {
       if (entry.second.size() > 1) {
         resolves_by_the_path = true;
         break;
@@ -990,56 +1179,49 @@ auto eliminate_recursive_references(
     }
 
     if (resolves_by_the_path) {
-      specialise_recursive_references(schema, frame, anchored, slots, resolver,
-                                      root.value().get().base);
+      specialise_recursive_references(schema, frame, anchored, contexts,
+                                      resolver, root.value().get().base);
       return;
     }
 
-    std::map<std::string_view, std::string_view> resolved;
-    for (const auto &entry : slots) {
-      if (!anchored.contains(entry.first)) {
-        continue;
+    frame.for_each_subschema([&reference_changes, &anchored, &contexts, &schema,
+                              &frame, &resolver](
+                                 const core::SchemaFrame::Location &location)
+                                 -> void {
+      const auto request{request_of(schema, frame, location, resolver)};
+      if (!request.has_value()) {
+        return;
       }
 
-      // Entering an anchored resource sets the slot, so one reached at all is
-      // never reached without one
-      assert(entry.second.size() == 1 && entry.second.cbegin()->has_value());
-      resolved.emplace(entry.first, entry.second.cbegin()->value());
-    }
+      // A reference reads the scope its own resource was entered under,
+      // and every resource here is entered under one scope alone. One the
+      // evaluation never reaches answers for nothing, so its references
+      // are left where they resolved on their own
+      const auto reached{contexts.find(location.base)};
+      const auto answer{
+          reached == contexts.cend()
+              ? std::pair<std::string_view, core::Pointer>{request->resource,
+                                                           request->within}
+              : answer_of(anchored, *reached->second.cbegin(),
+                          request.value())};
 
-    frame.for_each_subschema(
-        [&reference_changes, &resolved, &schema, &frame,
-         &resolver](const core::SchemaFrame::Location &location) -> void {
-          const auto pointer{core::to_pointer(location.pointer)};
-          const auto &subschema{core::get(schema, pointer)};
-          if (!states_recursive_reference(
-                  subschema, frame.vocabularies(location, resolver))) {
-            return;
-          }
-
-          // Section 8.2.4.2.1 resolves `#` against the current base URI and
-          // examines what it finds for the keyword: a resource that does not
-          // carry it leaves the reference pointing at its own root
-          // A resource that carries no anchor leaves the reference pointing at
-          // its own root, and so does one the evaluation never reaches, whose
-          // references answer for nothing
-          const auto match{resolved.find(location.base)};
-          const auto target{match == resolved.cend() ? location.base
-                                                     : match->second};
-          auto reference{core::JSON::String{target}};
-          reference.push_back('#');
-          reference_changes.insert_or_assign(
-              pointer, ReferenceChange{.destination = std::move(reference),
-                                       .gathers = subschema.defines("$ref")});
-        });
+      auto reference{core::JSON::String{answer.first}};
+      reference.push_back('#');
+      reference.append(core::to_string(answer.second));
+      const auto pointer{core::to_pointer(location.pointer)};
+      reference_changes.insert_or_assign(
+          pointer, ReferenceChange{
+                       .destination = std::move(reference),
+                       .gathers = core::get(schema, pointer).defines("$ref")});
+    });
     frame.for_each_subschema(
         [&anchor_owners, &schema, &frame,
          &resolver](const core::SchemaFrame::Location &location) -> void {
           const auto pointer{core::to_pointer(location.pointer)};
           const auto &subschema{core::get(schema, pointer)};
-          if (reads_recursive_keywords(
-                  frame.vocabularies(location, resolver)) &&
-              subschema.is_object() && subschema.defines("$recursiveAnchor")) {
+          const auto &vocabularies{frame.vocabularies(location, resolver)};
+          if (reads_recursive_keywords(vocabularies) && subschema.is_object() &&
+              subschema.defines("$recursiveAnchor")) {
             anchor_owners.insert(pointer);
           }
         });
@@ -1068,14 +1250,22 @@ auto eliminate_recursive_references(
 
       subschema.erase("$ref");
       subschema.erase("$recursiveRef");
+      subschema.erase("$dynamicRef");
       subschema.assign("allOf", std::move(branches));
       continue;
     }
 
     subschema.erase("$recursiveRef");
+    subschema.erase("$dynamicRef");
     subschema.assign("$ref", core::JSON{change.destination});
   }
 
+  // A `$dynamicAnchor` is not erased here. Section 8.2.2 of JSON Schema
+  // 2020-12 has it name a fragment of its resource just as `$anchor` does, and
+  // section 7.4 has a plain reference read that fragment as it reads any
+  // other, so taking it away now would leave such a reference naming nothing.
+  // What is left of it once no reference resolves a second time is a name and
+  // nothing more, and the pass that answers the names takes it away with them
   for (const auto &owner : anchor_owners) {
     core::get(schema, owner).erase("$recursiveAnchor");
   }
@@ -1179,6 +1369,15 @@ auto eliminate_identifiers(sourcemeta::core::JSON &schema,
           if (subschema.defines("$anchor")) {
             identifier_owners.emplace_back(core::to_pointer(location.pointer),
                                            "$anchor");
+          }
+
+          // 2020-12 spells a second one that names a fragment the same way.
+          // Whatever made it more than a name is gone by the time this runs,
+          // since the pass that answers references resolving a second time
+          // comes first and leaves nothing of the sort behind
+          if (subschema.defines("$dynamicAnchor")) {
+            identifier_owners.emplace_back(core::to_pointer(location.pointer),
+                                           "$dynamicAnchor");
           }
         });
   }
