@@ -1,0 +1,41 @@
+{
+  "schema": {
+    "$ref": "#/$defs/wrapper/properties/leaf",
+    "$defs": {
+      "wrapper": {
+        "properties": {
+          "leaf": {
+            "type": "integer",
+            "minimum": 3
+          }
+        }
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
+  },
+  "expected": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "allOf": [
+      {
+        "$ref": "#/$defs/0"
+      }
+    ],
+    "$defs": {
+      "0": {
+        "type": "integer",
+        "minimum": 3,
+        "multipleOf": 1
+      }
+    }
+  },
+  "examples": [
+    3,
+    4,
+    100
+  ],
+  "counterExamples": [
+    2,
+    "a",
+    null
+  ]
+}

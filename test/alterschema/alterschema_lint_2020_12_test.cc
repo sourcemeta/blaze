@@ -7730,6 +7730,102 @@ TEST(orphan_definitions_37) {
   EXPECT_EQ(document, expected);
 }
 
+TEST(orphan_definitions_38) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/base",
+    "$ref": "inner#/$defs/leaf",
+    "$defs": {
+      "inner": {
+        "$id": "inner",
+        "$defs": {
+          "leaf": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/base",
+    "$ref": "inner#/$defs/leaf",
+    "$defs": {
+      "inner": {
+        "$id": "inner",
+        "$defs": {
+          "leaf": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
+TEST(orphan_definitions_39) {
+  sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/chain",
+    "$ref": "first#/$defs/stuff",
+    "$defs": {
+      "first": {
+        "$id": "first",
+        "$defs": {
+          "stuff": {
+            "$ref": "second#/$defs/stuff"
+          }
+        }
+      },
+      "second": {
+        "$id": "second",
+        "$defs": {
+          "stuff": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  LINT_AND_FIX(document, result, traces);
+
+  EXPECT_FALSE(result.first);
+
+  const sourcemeta::core::JSON expected = sourcemeta::core::parse_json(R"JSON({
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.com/chain",
+    "$ref": "first#/$defs/stuff",
+    "$defs": {
+      "first": {
+        "$id": "first",
+        "$defs": {
+          "stuff": {
+            "$ref": "second#/$defs/stuff"
+          }
+        }
+      },
+      "second": {
+        "$id": "second",
+        "$defs": {
+          "stuff": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  })JSON");
+
+  EXPECT_EQ(document, expected);
+}
+
 TEST(unnecessary_allof_wrapper_unevaluated_properties_depends_on_properties) {
   sourcemeta::core::JSON document = sourcemeta::core::parse_json(R"JSON({
     "$schema": "https://json-schema.org/draft/2020-12/schema",
